@@ -26,6 +26,18 @@ Rezultatul e în `dist\PhotoFusionHub\` (și `.zip`), cu `SHA256SUMS.txt` pentru
 * Videoclipurile cer `ffmpeg` și `ffprobe`, care nu intră în pachet.
 * Pachetul cu model e mare (~2,4 GB).
 
+## Ce o face diferită
+
+Trei lucruri pe care galeriile foto le fac rar împreună și în jurul cărora a fost construită aplicația:
+
+**1. Arbore genealogic în galerie.** Majoritatea aplicațiilor foto se opresc la „fața asta e Ana”. Aici o persoană are un profil complet (nume, date de naștere/deces chiar parțiale, loc, note, poză de profil) și relații părinte/copil și partener, validate pe loc (fără cicluri, cel mult doi părinți biologici, avertismente la date contradictorii). Familia apare ca arbore clepsidră, extins sau cronologic, iar un click pe o persoană deschide pozele ei și locurile în care apare. Totul se importă și se exportă în **GEDCOM 5.5.1**, deci nu ești blocat în aplicație. Funcția e opțională, oprită implicit, iar datele sunt vizibile doar pentru administratori și editori.
+
+**2. Evenimente sugerate, ca albumele să se facă aproape singure.** Aplicația grupează pozele pe timp și loc în evenimente (un weekend, o excursie, o aniversare), după data pozelor și GPS, cu nume de locuri rezolvate offline. Deschizi sugestiile, dai click pe un eveniment, iar **„Creează album”** îl transformă într-un album dintr-un pas (opțional cu videoclipurile lui). Verifici și ajustezi, în loc să pornești de la un album gol. Unde pozele nu au GPS, un grup preia locul celei mai apropiate poze care are.
+
+**3. Repararea datei și a locației pe care aplicațiile de mesagerie le șterg.** Pozele trecute prin WhatsApp sau aplicații similare ajung de obicei fără EXIF, deci apar în anul greșit sau pe nicio hartă. Selectezi una sau mai multe poze și setezi data, locația (latitudine/longitudine) sau ambele. Valorile se scriu **în EXIF-ul fișierului** (JPEG, WebP și TIFF), atomic (fișier temporar, apoi redenumire, păstrând data de modificare), deci rămân la reindexare și călătoresc cu fișierul. Formatele în care nu se poate scrie (PNG, HEIC, GIF, BMP, video) sunt raportate pe fiecare fișier, nu ratate în tăcere. Doar pentru administratori; fiecare modificare e înregistrată în jurnal.
+
+Toate trei funcționează offline, pe fișierele tale, fără cont. Separat, alte unelte fac părți din asta (digiKam editează metadatele în masă; PhotoPrism face albume automate după dată și loc); nu am găsit altă galerie foto self-hosted care să le combine cu un arbore genealogic integrat, dar nu am putut verifica toate produsele, deci consideră asta „rar”, nu „unic”.
+
 ## Căutare
 
 * **După sens:** scrii „câine pe plajă” și primești pozele și videoclipurile potrivite, ordonate după asemănare. Modelul (EmbeddingGemma, pe CPU) rulează local.

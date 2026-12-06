@@ -23,6 +23,7 @@ flowchart LR
 * **Private.** Nothing is sent anywhere: the model runs locally, and the map and place names are built in.
 * **Find what you mean.** Search by meaning (text → photos/videos), "similar photos", natural-language periods and manual tags.
 * **Portable.** One folder (the app, its data and, if you like, your photos) that you can copy to an external drive, a USB stick or a NAS: see [Portable edition](#portable-edition). The data is two SQLite files you can copy or back up at any time.
+* **More than a gallery.** A built-in family tree (GEDCOM import/export), suggested events that turn into albums in one click, and bulk editing of date and location written into the file's EXIF, to repair photos whose metadata WhatsApp-style apps stripped. See [`docs/FEATURES.md`](docs/FEATURES.md#what-sets-it-apart).
 * **Your photos stay safe.** Deletions go through a trash with scheduled emptying, and originals are never modified (rotations are non-destructive).
 
 ## Portable edition

@@ -26,6 +26,18 @@ The result is in `dist\PhotoFusionHub\` (and a `.zip`), with `SHA256SUMS.txt` fo
 * Videos need `ffmpeg` and `ffprobe`, which are not in the package.
 * The package with the model is big (~2.4 GB).
 
+## What sets it apart
+
+Three things that photo galleries rarely do together, and that this app was built around:
+
+**1. A family tree inside the gallery.** Most photo apps stop at "this face is Anna". Here a person is a full profile (name, partial birth/death dates, place, notes, profile photo) with parent/child and partner relationships, validated as you type (no cycles, at most two biological parents, warnings on contradictory dates). You see the family as an hourglass, extended or timeline tree, and clicking a person opens their photos and the places they appear in. Everything imports and exports as **GEDCOM 5.5.1**, so it is not locked in. It is optional, off by default, and the data is visible only to administrators and editors.
+
+**2. Suggested events, so albums almost make themselves.** The app groups your photos by time and place into events (a weekend, a trip, a birthday) using the photo dates and GPS, with place names resolved offline. You open the suggestions, click an event, and **Create album** turns it into an album in one step (optionally including its videos). You review and trim instead of starting from an empty album. Where photos have no GPS, a group borrows the place of the nearest photo that has one.
+
+**3. Fixing the date and location that messaging apps strip.** Photos that went through WhatsApp or similar apps usually arrive with their EXIF removed, so they land in the wrong year or on no map. Select one or many photos in the gallery and set the date, the location (latitude/longitude) or both. The values are written **into the file's EXIF** (JPEG, WebP and TIFF), atomically (a temporary file, then a rename, keeping the file's modification time), so they survive re-indexing and travel with the file. Formats that cannot be written (PNG, HEIC, GIF, BMP, video) are reported per file instead of failing silently. Administrators only; each change is logged.
+
+All three work offline, on your own files, with no account. Individually, other tools do parts of this (digiKam edits metadata in bulk; PhotoPrism builds albums automatically from date and place); I did not find another self-hosted photo gallery that combines them with a built-in family tree, but I could not check every product, so treat that as "uncommon", not "unique".
+
 ## Search
 
 * **By meaning:** type "dog on the beach" and get the matching photos and videos, ordered by similarity. The model (EmbeddingGemma, on the CPU) runs locally.
