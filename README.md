@@ -34,7 +34,7 @@ The app is built around a simple idea: **your memories live on a medium you cont
 3. **Run `run.bat`** on any Windows computer: it checks the installation, starts the server and opens the gallery in your browser.
 4. **Browse and present:** semantic search, timeline, offline map, "On this day", exportable albums, slideshow.
 
-**When you move the folder,** photos are recognised by content: search vectors, thumbnails, tags, albums and favourites are kept (covered by an automated test). The first scan after a move reads each file once. **Limits:** Windows only for now; a folder added from the interface is stored with its full path, so if the drive gets a different letter you add it again (no photos are lost); videos need `ffmpeg` installed separately. Details: [`docs/FUNCTIONALITATI.md`](docs/FUNCTIONALITATI.md) (in Romanian).
+**When you move the folder,** photos are recognised by content: search vectors, thumbnails, tags, albums and favourites are kept (covered by an automated test). The first scan after a move reads each file once. **Limits:** Windows only for now; a folder added from the interface is stored with its full path, so if the drive gets a different letter you add it again (no photos are lost); videos need `ffmpeg` installed separately. Details: [`docs/FEATURES.md`](docs/FEATURES.md).
 
 ## Features
 
@@ -76,7 +76,7 @@ The app is built around a simple idea: **your memories live on a medium you cont
    ```
    powershell -ExecutionPolicy Bypass -File scripts\get-models.ps1
    ```
-   Put `onnxruntime.dll` (Microsoft, MIT) next to `pfh.exe` or in `runtime\` (see [`MODEL.md`](MODEL.md), in Romanian).
+   Put `onnxruntime.dll` (Microsoft, MIT) next to `pfh.exe` or in `runtime\` (see [`MODEL.md`](MODEL.md)).
 3. Check the installation and start:
    ```
    target\release\pfh check
@@ -164,16 +164,17 @@ tests/                         integration tests
 * Tested on **Windows**. Linux and Docker support (including NAS) is planned: [`cross-platform.md`](cross-platform.md).
 * HEIC is tested on a generated file, not on real iPhone photos; the decoder (`heic`) is young.
 * Near-duplicate search is brute force (no BLAS): fast for thousands of photos, slower for tens of thousands.
-* Most of the documentation is in Romanian (the UI has an English option).
+* Source-code comments and some script messages are in Romanian; the documentation is bilingual (`*.md` English, `*.ro.md` Romanian).
 
 ## Documentation
 
-Most documents are in Romanian.
+Every document has an English version and a Romanian one (`*.ro.md`).
 
 * [`MODEL.md`](MODEL.md): the model, files, hashes, download
 * [`THIRD_PARTY.md`](THIRD_PARTY.md): third-party components, licences, patents
 * [`cross-platform.md`](cross-platform.md): the plan for Linux, Docker and low-resource systems
-* [`docs/FUNCTIONALITATI.md`](docs/FUNCTIONALITATI.md): the full feature overview, including the portable edition
+* [`docs/FEATURES.md`](docs/FEATURES.md): the full feature overview, including the portable edition
+* [`.env.example`](.env.example): every setting, with comments
 
 ## License
 

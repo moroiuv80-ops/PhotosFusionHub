@@ -29,9 +29,9 @@ foreach ($f in $ort) {
     if (Test-Path $f) { Copy-Item $f $dest } elseif ($f -like "*onnxruntime.dll") { throw "lipsește $f (necesar)" }
 }
 Copy-Item scripts\run-portable.bat (Join-Path $dest "run.bat")
-Copy-Item .env.example, README.md, README.ro.md, MODEL.md, models.sha256, THIRD_PARTY.md $dest
+Copy-Item .env.example, .env.example.ro, README.md, README.ro.md, MODEL.md, MODEL.ro.md, models.sha256, THIRD_PARTY.md, THIRD_PARTY.ro.md $dest
 New-Item -ItemType Directory -Force (Join-Path $dest "docs") | Out-Null
-Copy-Item docs\FUNCTIONALITATI.md (Join-Path $dest "docs")   # README trimite la el
+Copy-Item docs\FEATURES.md, docs\FEATURES.ro.md (Join-Path $dest "docs")   # README trimite la ele
 New-Item -ItemType Directory -Force (Join-Path $dest "models\onnx") | Out-Null
 if (Test-Path models\faces) {   # modelele de fețe (~39 MB, opționale): se copiază mereu, sunt mici
     New-Item -ItemType Directory -Force (Join-Path $dest "models\faces") | Out-Null

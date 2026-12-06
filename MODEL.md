@@ -1,60 +1,62 @@
-# Modelul (EmbeddingGemma 2, ONNX fp32)
+# The model (EmbeddingGemma 2, ONNX fp32)
 
-Aplicația rulează **offline**, prin ONNX Runtime, trei grafuri exportate o singură dată din modelul Google EmbeddingGemma 2.
-Grafurile sunt **artefacte fixe**: proiectul nu conține și nu are nevoie de Python, PyTorch sau scripturi de export.
-Scripturile de export (Python) nu fac parte din depozit; fișierele gata exportate se descarcă (vezi mai jos).
+**English** · **[Română](MODEL.ro.md)**
 
-## Descărcare
+The app runs **offline**, through ONNX Runtime, on three graphs exported once from Google's EmbeddingGemma 2 model.
+The graphs are **fixed artefacts**: the project neither contains nor needs Python, PyTorch or export scripts.
+The (Python) export scripts are not part of the repository; the ready-made files are downloaded (see below).
 
-Fișierele nu sunt în git (peste 100 MB fiecare), ci atașate unui **Release** al depozitului (`models-v1`). Script cu verificare SHA-256:
+## Download
+
+The files are not in git (each is over 100 MB); they are attached to a **Release** of the repository (`models-v1`). A script downloads them and verifies SHA-256:
 
 ```
 powershell -ExecutionPolicy Bypass -File scripts\get-models.ps1
 pfh model verify
 ```
 
-Modelul rămâne sub **termenii de utilizare Gemma** ai Google: i se aplică și grafurilor ONNX derivate din el. Citește-i pe Hugging Face
-(pagina EmbeddingGemma) înainte să descarci sau să redistribui fișierele. Exportul în ONNX este o modificare a modelului original.
+The model stays under Google's **Gemma terms of use**, which also apply to the ONNX graphs derived from it. Read them on Hugging Face
+(the EmbeddingGemma page) before downloading or redistributing the files. Exporting to ONNX is a modification of the original model.
 
-## Fișiere necesare în `models\onnx\` (~2,4 GB)
+## Files required in `models\onnx\` (~2.4 GB)
 
-| Fișier | Rol | SHA-256 |
+| File | Role | SHA-256 |
 |---|---|---|
-| `lm.onnx` + `lm.onnx.data` | text și fuziunea imagine+text | `73e375fe…2b550` / `62d80161…105e5` |
-| `vision_140.onnx` + `.data` | imagini (140 soft tokens) | `dcfd9507…8e281` / `2b25ffda…94fb6` |
-| `vision_70.onnx` + `.data` | cadre de video (70 soft tokens, opțional) | `6e8cf939…17f19` / `fb0bf6fc…c841` |
-| `tokenizer.json` | tokenizer (crate Rust `tokenizers`) | `4d777ef5…28be4` |
+| `lm.onnx` + `lm.onnx.data` | text, and image+text fusion | `73e375fe…2b550` / `62d80161…105e5` |
+| `vision_140.onnx` + `.data` | images (140 soft tokens) | `dcfd9507…8e281` / `2b25ffda…94fb6` |
+| `vision_70.onnx` + `.data` | video frames (70 soft tokens, optional) | `6e8cf939…17f19` / `fb0bf6fc…c841` |
+| `tokenizer.json` | tokenizer (Rust crate `tokenizers`) | `4d777ef5…28be4` |
 
-Hash-urile complete sunt în `models.sha256` (format `sha256sum`). Fiecare `.onnx` își găsește `.onnx.data` în același folder;
-nu redenumi și nu muta separat fișierele.
+The full hashes are in `models.sha256` (`sha256sum` format). Each `.onnx` finds its `.onnx.data` in the same folder;
+do not rename the files or move them separately.
 
-## Alte componente necesare
+## Other required components
 
-* `onnxruntime.dll` (+ `onnxruntime_providers_shared.dll`): căutate în ordinea `ORT_DYLIB_PATH`, lângă `pfh.exe`, folderul curent,
-  `runtime\` din proiect. O copie este în `runtime\`.
-* `ffmpeg` / `ffprobe` (opțional): doar pentru videoclipuri.
+* `onnxruntime.dll` (+ `onnxruntime_providers_shared.dll`): searched in the order `ORT_DYLIB_PATH`, next to `pfh.exe`, the current folder,
+  `runtime\` in the project. A copy is in `runtime\`.
+* `ffmpeg` / `ffprobe` (optional): for videos only.
 
-## Verificare
+## Verification
 
 ```
-pfh check --full     # încarcă modelul și măsoară viteza
+pfh check --full     # loads the model and measures speed
 ```
 
-Doar fp32 este suportat. Variantele int8 au fost eliminate: câștig de viteză ~1,3×, dar vectorii de imagine ajungeau la
-similaritate ~0,86–0,88 față de fp32.
+Only fp32 is supported. The int8 variants were dropped: about 1.3× faster, but image vectors only reached
+~0.86–0.88 similarity to fp32.
 
-Modificarea oricărui parametru care schimbă vectorii (`IMAGE_SOFT_TOKENS`, `EMBED_DIM`) cere un index nou.
+Changing any parameter that changes the vectors (`IMAGE_SOFT_TOKENS`, `EMBED_DIM`) requires a new index.
 
-## Modele pentru persoane (opțional, ~39 MB) — `models\faces\`
+## Models for people (optional, ~39 MB) — `models\faces\`
 
-Recunoașterea facială (secțiunea „Persoane”) folosește două modele mici din [OpenCV Zoo](https://github.com/opencv/opencv_zoo), fp32:
+Face recognition (the "People" section) uses two small fp32 models from [OpenCV Zoo](https://github.com/opencv/opencv_zoo):
 
-| Fișier | Rol | Mărime | Licență | SHA-256 |
+| File | Role | Size | Licence | SHA-256 |
 |---|---|---|---|---|
-| `yunet.onnx` (`face_detection_yunet_2023mar.onnx`) | detecție + 5 repere (intrare fixă 640×640) | 0,2 MB | MIT | `8f2383e4…52fa4` |
-| `sface.onnx` (`face_recognition_sface_2021dec.onnx`) | vector de 128 valori per față | 37 MB | Apache-2.0 | `0ba9fbfa…34e79` |
+| `yunet.onnx` (`face_detection_yunet_2023mar.onnx`) | detection + 5 landmarks (fixed 640×640 input) | 0.2 MB | MIT | `8f2383e4…52fa4` |
+| `sface.onnx` (`face_recognition_sface_2021dec.onnx`) | 128-value vector per face | 37 MB | Apache-2.0 | `0ba9fbfa…34e79` |
 
-Descarcă-le de la `https://huggingface.co/opencv/face_detection_yunet` și `https://huggingface.co/opencv/face_recognition_sface`
-(fișierele `.onnx`) și redenumește-le. Fără ele aplicația merge normal, iar „Persoane” rămâne oprită (`pfh check` o raportează ca opțională).
-Funcția se pornește din Panou → „Persoane (recunoaștere facială)” și e oprită implicit: sunt date biometrice, vizibile doar pentru
-administrator și editor. Prag de grupare: cosinus ≥ 0,45 (vezi `faces::MATCH`).
+Download them from `https://huggingface.co/opencv/face_detection_yunet` and `https://huggingface.co/opencv/face_recognition_sface`
+(the `.onnx` files) and rename them. Without them the app works normally and "People" stays off (`pfh check` reports it as optional).
+The feature is switched on from the Panel → "People (face recognition)" and is off by default: it is biometric data, visible only to
+administrators and editors. Grouping threshold: cosine ≥ 0.45 (see `faces::MATCH`).

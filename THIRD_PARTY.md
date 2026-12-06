@@ -1,25 +1,27 @@
-# Componente terțe și note
+# Third-party components and notes
 
-* **EmbeddingGemma 2** (Google) — modelul de embeddings. Licența și termenii de utilizare ai modelului se aplică și
-  grafurilor ONNX derivate din el; acceptă-i pe Hugging Face înainte de a-l descărca. Grafurile ONNX nu sunt în istoricul git:
-  se distribuie separat, ca fișiere ale unui Release (vezi `MODEL.md`), cu aceiași termeni. Exportul în ONNX e o modificare a modelului.
-* **ONNX Runtime** (Microsoft, MIT) — `onnxruntime.dll`, încărcat la rulare.
-* **GeoNames** `cities1000` (CC BY 4.0, https://www.geonames.org) — nume de orașe/țări pentru GPS, încorporate în
-  binar din `resources/geo/` (vezi `resources/geo/LICENSE.txt`).
-* **Natural Earth** 50m `admin_0_countries` (domeniu public, https://www.naturalearthdata.com) — contururile de țări de pe hartă, simplificate în `web/geo/world.json`.
-* **Natural Earth** 50m `rivers_lake_centerlines` (domeniu public) — râurile de pe hartă, simplificate în `web/geo/rivers.json`.
-* **FFmpeg** (LGPL/GPL, în funcție de build) — folosit ca proces extern (`ffmpeg`, `ffprobe`) pentru videoclipuri;
-  nu este inclus în pachet.
-* **heic** (decodor HEIC/HEIF, Rust pur) — licență `AGPL-3.0-only OR LicenseRef-Imazen-Commercial`; se folosește sub AGPL-3.0, deci `pfh` este AGPL-3.0-only:
-  aplicația e de uz familial; dacă o oferi altora (inclusiv prin rețea), le datorezi sursa completă sub aceeași licență.
-* **Brevete:** HEVC/H.265 (HEIC/HEIF) și H.264 pot fi acoperite de brevete terțe. Decodorul HEIC (`heic`) acordă doar
-  drepturi de autor, nu licențe de brevet. Folosește aceste formate conform legislației și licențelor din jurisdicția ta.
-* **Biblioteci Rust** (axum, tokio, rusqlite/SQLite, image, tokenizers, ort, notify, zip, scrypt, rayon, chrono etc.) —
-  licențe permisive (MIT / Apache-2.0 / BSD); lista completă: `cargo tree`.
-* **Interfața web** (`web/`) provine din aplicația Python PhotoFusionHub și nu are dependențe externe (fără CDN).
+**English** · **[Română](THIRD_PARTY.ro.md)**
 
-## Modele de fețe (opțional)
+* **EmbeddingGemma 2** (Google): the embeddings model. Its licence and terms of use also apply to the ONNX graphs derived from it;
+  accept them on Hugging Face before downloading it. The ONNX graphs are not in the git history: they are distributed separately,
+  as files of a Release (see `MODEL.md`), under the same terms. Exporting to ONNX is a modification of the model.
+* **ONNX Runtime** (Microsoft, MIT): `onnxruntime.dll`, loaded at run time.
+* **GeoNames** `cities1000` (CC BY 4.0, https://www.geonames.org): city/country names for GPS, embedded in the
+  binary from `resources/geo/` (see `resources/geo/LICENSE.txt`).
+* **Natural Earth** 50m `admin_0_countries` (public domain, https://www.naturalearthdata.com): the country outlines on the map, simplified in `web/geo/world.json`.
+* **Natural Earth** 50m `rivers_lake_centerlines` (public domain): the rivers on the map, simplified in `web/geo/rivers.json`.
+* **FFmpeg** (LGPL/GPL, depending on the build): used as an external process (`ffmpeg`, `ffprobe`) for videos;
+  it is not included in the package.
+* **heic** (HEIC/HEIF decoder, pure Rust): licence `AGPL-3.0-only OR LicenseRef-Imazen-Commercial`; used under AGPL-3.0, so `pfh` is AGPL-3.0-only:
+  if you offer the application to others (including over a network), you owe them the complete source under the same licence.
+* **Patents:** HEVC/H.265 (HEIC/HEIF) and H.264 may be covered by third-party patents. The HEIC decoder (`heic`) grants copyright
+  rights only, not patent licences. Use these formats in accordance with the law and licences of your jurisdiction.
+* **Rust libraries** (axum, tokio, rusqlite/SQLite, image, tokenizers, ort, notify, zip, scrypt, rayon, chrono, etc.):
+  permissive licences (MIT / Apache-2.0 / BSD); the full list: `cargo tree`.
+* **Web interface** (`web/`): it comes from the Python PhotoFusionHub application and has no external dependencies (no CDN).
 
-* **YuNet** (`face_detection_yunet_2023mar.onnx`, MIT) și **SFace** (`face_recognition_sface_2021dec.onnx`, Apache-2.0), din OpenCV Zoo.
-  Rulate local cu ONNX Runtime; nu se trimite nimic în afara calculatorului. Licența SFace e cea declarată de OpenCV Zoo; verific-o în
-  fișierul `LICENSE` din directorul modelului înainte de redistribuire comercială.
+## Face models (optional)
+
+* **YuNet** (`face_detection_yunet_2023mar.onnx`, MIT) and **SFace** (`face_recognition_sface_2021dec.onnx`, Apache-2.0), from OpenCV Zoo.
+  Run locally with ONNX Runtime; nothing is sent outside the computer. The SFace licence is the one declared by OpenCV Zoo; check it in the
+  model directory's `LICENSE` file before any commercial redistribution.

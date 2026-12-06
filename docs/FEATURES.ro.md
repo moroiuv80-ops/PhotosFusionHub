@@ -1,8 +1,10 @@
 # Funcționalități PhotoFusionHub
 
+**[English](FEATURES.md)** · Română
+
 PhotoFusionHub este o galerie foto și video **locală**: își citește folderele cu poze, le face căutabile după sens și le arată într-o interfață web pe care o deschizi în browser. Nimic nu pleacă de pe calculatorul tău.
 
-Documentul descrie ce poate aplicația, în ordinea în care o folosești. Pentru instalare și configurare vezi [`README.md`](../README.md); pentru model, [`MODEL.md`](../MODEL.md).
+Documentul descrie ce poate aplicația, în ordinea în care o folosești. Pentru instalare și configurare vezi [`README.md`](../README.ro.md); pentru model, [`MODEL.ro.md`](../MODEL.ro.md).
 
 ## Varianta portabilă: amintirile tale, oriunde
 
@@ -14,12 +16,12 @@ Ideea de la care pornește aplicația: **amintirile tale stau pe un mediu pe car
 ```
 powershell -ExecutionPolicy Bypass -File scripts\package.ps1 -IncludeModels -Zip
 ```
-Rezultatul e în `dist\PhotoFusionHub\` (și `.zip`), cu `SHA256SUMS.txt` pentru verificarea după copiere. Fără `-IncludeModels` pachetul e mic, iar modelul (~2,4 GB) îl pui separat în `models\onnx\` (vezi [`MODEL.md`](../MODEL.md)); fără model nu merge căutarea după sens.
+Rezultatul e în `dist\PhotoFusionHub\` (și `.zip`), cu `SHA256SUMS.txt` pentru verificarea după copiere. Fără `-IncludeModels` pachetul e mic, iar modelul (~2,4 GB) îl pui separat în `models\onnx\` (vezi [`MODEL.ro.md`](../MODEL.ro.md)); fără model nu merge căutarea după sens.
 
 **Ce se întâmplă când muți folderul.** Pozele se recunosc după **conținut**, nu după cale. La prima scanare după mutare aplicația le găsește la noua locație și păstrează vectorii de căutare, miniaturile, etichetele, albumele și favoritele. Costul: citește o dată fiecare fișier, ceea ce pe un disc extern lent durează. Comportamentul e acoperit de un test automat (`library_survives_relocation_to_a_new_root`).
 
 **Limite, spuse deschis:**
-* Doar pentru Windows acum. Linux, Docker și NAS: [`cross-platform.md`](../cross-platform.md).
+* Doar pentru Windows acum. Linux, Docker și NAS: [`cross-platform.md`](../cross-platform.ro.md).
 * Un folder adăugat din interfață se salvează cu **cale completă** (`D:\Amintiri`). Dacă pe alt calculator discul primește altă literă, folderul vechi apare indisponibil (pozele rămân în index, nu se pierd); adaugi folderul nou din interfață, iar mutările se recunosc după conținut. Cu folderul implicit `photos\` de lângă aplicație nu apare problema.
 * Videoclipurile cer `ffmpeg` și `ffprobe`, care nu intră în pachet.
 * Pachetul cu model e mare (~2,4 GB).

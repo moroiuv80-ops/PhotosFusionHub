@@ -4,7 +4,6 @@
 
 **Galerie foto locală cu căutare semantică, 100% offline.** Scrii „câine pe plajă”, „vara 2023 munte” sau „iarna 2021” și găsești pozele și videoclipurile potrivite, fără cloud, fără cont și fără ca vreun fișier să iasă din calculatorul tău.
 
-> **English:** PhotoFusionHub is a self-hosted, fully offline photo and video gallery written in Rust, designed to travel with your memories: one folder you can copy to an external drive, a USB stick or a NAS. It indexes your library with the EmbeddingGemma model (ONNX Runtime, CPU) so you can search it in natural language. One executable with the web UI embedded, two SQLite files, no Python, no cloud. Currently built and tested on Windows; Linux/Docker support is planned (see [`cross-platform.md`](cross-platform.md)). The interface and documentation are in Romanian, with an English UI option.
 
 ```mermaid
 flowchart LR
@@ -34,7 +33,7 @@ Aplicația a fost gândită pornind de la o idee simplă: **amintirile tale stau
 3. **Rulezi `run.bat`** pe orice calculator Windows: verifică instalarea, pornește serverul și deschide galeria în browser.
 4. **Răsfoiești și prezinți:** căutare după sens, cronologie, hartă offline, „În această zi”, albume exportabile, slideshow.
 
-**La mutare** pozele se recunosc după conținut: se păstrează vectorii de căutare, miniaturile, etichetele, albumele și favoritele (acoperit de un test automat); prima scanare după mutare citește o dată fiecare fișier. **Limite:** doar Windows deocamdată; un folder adăugat din interfață se salvează cu cale completă, deci dacă discul primește altă literă îl adaugi din nou (pozele nu se pierd); videoclipurile cer `ffmpeg` separat. Detalii: [`docs/FUNCTIONALITATI.md`](docs/FUNCTIONALITATI.md).
+**La mutare** pozele se recunosc după conținut: se păstrează vectorii de căutare, miniaturile, etichetele, albumele și favoritele (acoperit de un test automat); prima scanare după mutare citește o dată fiecare fișier. **Limite:** doar Windows deocamdată; un folder adăugat din interfață se salvează cu cale completă, deci dacă discul primește altă literă îl adaugi din nou (pozele nu se pierd); videoclipurile cer `ffmpeg` separat. Detalii: [`docs/FEATURES.ro.md`](docs/FEATURES.ro.md).
 
 ## Ce poate
 
@@ -76,7 +75,7 @@ Aplicația a fost gândită pornind de la o idee simplă: **amintirile tale stau
    ```
    powershell -ExecutionPolicy Bypass -File scripts\get-models.ps1
    ```
-   `onnxruntime.dll` (Microsoft, MIT) îl pui lângă `pfh.exe` sau în `runtime\` (vezi [`MODEL.md`](MODEL.md)).
+   `onnxruntime.dll` (Microsoft, MIT) îl pui lângă `pfh.exe` sau în `runtime\` (vezi [`MODEL.ro.md`](MODEL.ro.md)).
 3. Verifică instalarea și pornește:
    ```
    target\release\pfh check
@@ -106,7 +105,7 @@ Variabilele se pun în `.env` (copiază `.env.example`) sau în mediu. Preceden�
 | `ORT_DYLIB_PATH` | lângă executabil | calea către ONNX Runtime |
 | `MAX_UPLOAD_MB`, `WATCH_QUIET`, `WATCH_TICK` | `2048`, `20`, `2` | încărcări și urmărirea folderelor |
 
-Lista completă, cu explicații: [`.env.example`](.env.example).
+Lista completă, cu explicații: [`.env.example.ro`](.env.example.ro).
 
 ## Linia de comandă
 
@@ -161,19 +160,19 @@ tests/                         teste de integrare
 ## Limitări cunoscute
 
 * Doar CPU și doar fp32 (varianta int8 a fost eliminată: ~1,3× mai rapidă, dar vectori mult mai puțin fideli). GPU nu e încercat.
-* Testat pe **Windows**. Suportul pentru Linux și Docker (inclusiv NAS) e planificat: [`cross-platform.md`](cross-platform.md).
+* Testat pe **Windows**. Suportul pentru Linux și Docker (inclusiv NAS) e planificat: [`cross-platform.ro.md`](cross-platform.ro.md).
 * HEIC e testat pe un fișier generat, nu pe fotografii reale de iPhone; decodorul (`heic`) e tânăr.
 * Căutarea de aproape-duplicate e brute-force (fără BLAS): rapidă la mii de poze, mai lentă la zeci de mii.
 
 ## Documentație
 
-* [`MODEL.md`](MODEL.md): modelul, fișierele, hash-urile, descărcarea
-* [`THIRD_PARTY.md`](THIRD_PARTY.md): componente terțe, licențe, brevete
-* [`cross-platform.md`](cross-platform.md): planul pentru Linux, Docker și sisteme slabe
-* [`docs/FUNCTIONALITATI.md`](docs/FUNCTIONALITATI.md): prezentarea completă a funcționalităților, inclusiv varianta portabilă
+* [`MODEL.ro.md`](MODEL.ro.md): modelul, fișierele, hash-urile, descărcarea
+* [`THIRD_PARTY.ro.md`](THIRD_PARTY.ro.md): componente terțe, licențe, brevete
+* [`cross-platform.ro.md`](cross-platform.ro.md): planul pentru Linux, Docker și sisteme slabe
+* [`docs/FEATURES.ro.md`](docs/FEATURES.ro.md): prezentarea completă a funcționalităților, inclusiv varianta portabilă
 
 ## Licență
 
 Codul este sub **GNU AGPL-3.0-only** ([`LICENSE`](LICENSE)). Motivul: decodorul HEIC (`heic`) este AGPL-3.0 (sau licență comercială); dacă oferi aplicația altora, inclusiv prin rețea, le datorezi sursa completă.
 
-**Modelul nu face parte din licența codului.** EmbeddingGemma este un model Google, sub termenii de utilizare Gemma; fișierele ONNX derivate din el rămân sub acești termeni. Detalii și celelalte componente: [`THIRD_PARTY.md`](THIRD_PARTY.md).
+**Modelul nu face parte din licența codului.** EmbeddingGemma este un model Google, sub termenii de utilizare Gemma; fișierele ONNX derivate din el rămân sub acești termeni. Detalii și celelalte componente: [`THIRD_PARTY.ro.md`](THIRD_PARTY.ro.md).
