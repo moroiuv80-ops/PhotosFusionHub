@@ -1,0 +1,72 @@
+// ---------- accesibilitate ----------
+// Carduri: focusabile și deschise cu Enter / Spațiu (conțin un buton — inimioara — deci nu primesc role=button).
+// Enter deschide cardul; Space la fel, sau, dacă `onSpace` e dat (galerie), bifează/debifează selecția.
+function kbCard(c, label, onSpace) {
+  c.tabIndex = 0; c.setAttribute('role', 'group'); c.setAttribute('aria-label', label);
+  c.addEventListener('keydown', e => {
+    if (e.target !== c || (e.key !== 'Enter' && e.key !== ' ')) return;
+    e.preventDefault();
+    if (e.key === ' ' && onSpace) onSpace(e); else c.click();
+  });
+}
+// Nume pentru câmpuri / butoane fără text (etichete în română, aplicate la pornire).
+const ARIA = { q: 'Caută în bibliotecă', btnClr: 'Șterge căutarea', btnHelp: 'Scurtături de tastatură', sort: 'Ordinea rezultatelor', k: 'Număr de rezultate',
+  evGap: 'Pauza maximă între poze', evMin: 'Minim de poze într-un eveniment', evKm: 'Distanța la care se desparte un eveniment', evTrip: 'Unește zile din aceeași zonă',
+  tagFind: 'Caută etichetă', newTag: 'Adaugă etichetă', btnNav: 'Bara de navigare',
+  newPill: 'Arată pozele noi', emptyBtn: 'Acțiune', lbPrev: 'Poza precedentă', lbNext: 'Poza următoare', ssSlider: 'Durata unei poze în prezentare',
+  dashClose: 'Închide', impClose: 'Închide', lbClose: 'Închide', albPickClose: 'Închide', dupClose: 'Închide', cmpClose: 'Închide', helpClose: 'Închide',
+  newFolder: 'Folder nou de scanat', benchN: 'Număr de poze pentru test', setDays: 'Zile de păstrare în coș', setSched: 'Ora scanării zilnice', setEmbFrom: 'Începutul ferestrei de noapte pentru indexare', setEmbUntil: 'Sfârșitul ferestrei de noapte pentru indexare',
+  newUserName: 'Nume utilizator nou', newUserPw: 'Parola utilizatorului nou', newUserRole: 'Rolul utilizatorului nou', impSource: 'Folderul sursă',
+  impEvent: 'Numele evenimentului', impTags: 'Etichete, separate prin virgulă', albPickNew: 'Numele albumului nou', dupThr: 'Pragul de asemănare' };
+function labelControls(root) {
+  (root || document).querySelectorAll('button, a.btn, .iconbtn').forEach(b => {
+    if (b.hasAttribute('aria-label')) return; const txt = b.textContent.trim();
+    if ((!txt || /^[×✕✖xX+\-]$/.test(txt)) && b.title) b.setAttribute('aria-label', b.title);
+  });
+  (root || document).querySelectorAll('input, select, textarea').forEach(i => {
+    if (i.type === 'hidden' || i.type === 'file' || i.hasAttribute('aria-label') || (i.labels && i.labels.length)) return;
+    const n = i.title || i.placeholder; if (n) i.setAttribute('aria-label', n);
+  });
+}
+Object.entries(ARIA).forEach(([id, l]) => { const e = document.getElementById(id); if (e && !e.hasAttribute('aria-label')) e.setAttribute('aria-label', l); });
+labelControls();
+(function () {                                    // butoanele create dinamic (carduri, chip-uri, etichete) primesc nume la fel
+  let pending = new Set(), queued = false;
+  new MutationObserver(ms => {
+    ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1) pending.add(n); }));
+    if (queued || !pending.size) return; queued = true;
+    requestAnimationFrame(() => { const nodes = [...pending]; pending = new Set(); queued = false; nodes.forEach(n => { if (n.matches && n.matches('button, a.btn, .iconbtn')) labelControls(n.parentNode); labelControls(n); }); });
+  }).observe(document.body, { childList: true, subtree: true });
+})();
+// Ferestre: rol de dialog, focus în fereastră la deschidere și înapoi la închidere (un singur observator pe clasa „open”).
+(function () {
+  const NAMES = { lb: 'Vizualizare fișier', cmp: 'Comparare', dash: 'Panou', imp: 'Import', dup: 'Duplicate', help: 'Scurtături de tastatură', albPick: 'Adaugă la album' };
+  document.querySelectorAll('.overlay').forEach(ov => {
+    const modal = ov.querySelector('.modal'); if (!modal) return;
+    const hd = modal.querySelector('.mh b, h3'), name = (hd && hd.textContent.trim()) || NAMES[ov.id] || ov.id;
+    modal.setAttribute('role', 'dialog'); modal.setAttribute('aria-modal', 'true'); modal.setAttribute('aria-label', NAMES[ov.id] || name); modal.tabIndex = -1;
+    let back = null, was = ov.classList.contains('open');
+    // capcană de focus: Tab / Shift+Tab rămân în fereastră
+    modal.addEventListener('keydown', e => {
+      if (e.key !== 'Tab') return;
+      const f = [...modal.querySelectorAll('a[href], button, input, select, textarea, [tabindex]')].filter(x => x.tabIndex >= 0 && !x.disabled && x.offsetParent !== null);
+      if (!f.length) { e.preventDefault(); modal.focus(); return; }
+      const first = f[0], last = f[f.length - 1], cur = document.activeElement;
+      if (e.shiftKey && (cur === first || cur === modal)) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && cur === last) { e.preventDefault(); first.focus(); }
+    });
+    new MutationObserver(() => {
+      const open = ov.classList.contains('open');
+      if (open && !was) { back = document.activeElement; modal.focus({ preventScroll: true }); }
+      else if (!open && was && back && document.contains(back)) { try { back.focus({ preventScroll: true }); } catch (e) {} back = null; }
+      was = open;
+    }).observe(ov, { attributes: true, attributeFilter: ['class'] });
+  });
+})();
+
+// ---------- pornire ----------
+$('#sort').value = 'similarity'; initShell(); loadTags(); loadColl(); loadSaved(); loadGallery(true); refreshStatus(); refreshImport(); loadPeople();
+
+// ---------- service worker (doar pe localhost / HTTPS; în rest browserul îl refuză și aplicația merge normal) ----------
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+

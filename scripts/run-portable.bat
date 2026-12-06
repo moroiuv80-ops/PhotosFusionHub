@@ -1,0 +1,23 @@
+@echo off
+rem PhotoFusionHub - instalare portabilă: pornește serverul și deschide browserul.
+rem Setările se pun în .env (copiază .env.example) sau în variabile de mediu.
+cd /d "%~dp0"
+
+if not exist "models\onnx\lm.onnx" (
+  echo Lipsesc grafurile ONNX din "%~dp0models\onnx".
+  echo Copiaza folderul models\onnx ^(lm.onnx, vision_140.onnx, vision_70.onnx, tokenizer.json^) sau vezi README.md.
+  pause
+  exit /b 1
+)
+
+pfh.exe check >nul 2>&1
+if errorlevel 1 (
+  echo Verificarea instalarii a gasit probleme:
+  pfh.exe check
+  pause
+  exit /b 1
+)
+
+start "" cmd /c "timeout /t 3 >nul & start http://127.0.0.1:8000"
+pfh.exe serve
+pause

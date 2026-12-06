@@ -1,0 +1,17 @@
+/target
+/data
+/models
+/tools/venv
+/dist
+.env
+.env.*
+!.env.example
+*.zip
+*.pem
+*.key
+*.db
+*.db-wal
+*.db-shm
+/photos
+/runtime
+/docs/HANDOFF.md

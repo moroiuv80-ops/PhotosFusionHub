@@ -1,0 +1,248 @@
+// ---------- fișa persoanei: date, relații de rudenie, GEDCOM ----------
+// Date private (persoane în viață): serverul le dă doar administratorului și editorilor. Graful (persoane + relații) se cere întreg
+// la fiecare deschidere; frații și restul rudelor se deduc aici din relațiile părinte→copil și partener.
+const FAM = { g: null, by: new Map(), id: null };
+const apiJ = (url, method, body) => api(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+const famYears = p => { const y = s => (s || '').slice(0, 4); return p.birth || p.death ? `${y(p.birth) || '?'}–${y(p.death)}` : ''; };
+const byFamName = (a, b) => personName(a).localeCompare(personName(b), LOCALE);
+
+async function famLoad() { FAM.g = await api('/api/people/graph'); FAM.by = new Map(FAM.g.people.map(p => [p.id, p])); return FAM.g; }
+
+function famRels(id) {
+  const g = FAM.g, get = i => FAM.by.get(i), ok = r => r.p;
+  const parents = g.parents.filter(e => e.child === id).map(e => ({ p: get(e.parent), kind: e.kind })).filter(ok);
+  const children = g.parents.filter(e => e.parent === id).map(e => ({ p: get(e.child), kind: e.kind })).filter(ok);
+  const partners = g.partners.filter(x => x.a === id || x.b === id).map(x => ({ p: get(x.a === id ? x.b : x.a), kind: x.kind, start: x.start, end: x.end })).filter(ok);
+  const mine = new Set(parents.map(r => r.p.id));
+  const sibs = [...new Set(g.parents.filter(e => mine.has(e.parent) && e.child !== id).map(e => e.child))].map(get).filter(Boolean).map(p => ({ p }));
+  return { parents, children, partners, sibs };
+}
+
+// Ce se schimbă după orice modificare: graful, lista de persoane (și panoul „Persoane”, prin `renderPeople`), fișa și arborele, dacă sunt deschise.
+// Relațiile se schimbă fără a redesena formularul: ce ai scris în câmpuri și nu ai salvat încă rămâne pe loc.
+async function famRelChanged() {
+  await famLoad(); await loadPeople();
+  if ($('#pprof').classList.contains('open') && FAM.relsBox && FAM.by.get(FAM.id)) fillRels(FAM.relsBox, FAM.by.get(FAM.id));
+  if ($('#tree').classList.contains('open')) renderTree();
+}
+// Modificări nesalvate în fișă: întrebăm înainte să le pierdem (închidere, trecere la o rudă, arbore, galerie).
+function famLeave() { if (!FAM.dirty) return true; if (!confirm('Ai modificări nesalvate în fișă. Renunți la ele?')) return false; FAM.dirty = false; return true; }
+async function famChanged() {
+  await famLoad(); await loadPeople();
+  if ($('#pprof').classList.contains('open')) renderProfile();
+  if ($('#tree').classList.contains('open')) renderTree();
+}
+
+function relNote(type, r) {
+  if (type === 'partner') return (r.kind === 'married' ? tr('căsătoriți') : tr('parteneri')) + (r.start ? ' · ' + tr('din') + ' ' + r.start : '') + (r.end ? ' · ' + tr('până în') + ' ' + r.end : '');
+  return r.kind === 'adoptive' ? tr('adoptiv') : '';
+}
+
+function relAdder(type, taken) {
+  const row = el('div', 'row'); row.style.gap = '6px';
+  const sel = el('select', 'field'); sel.setAttribute('aria-label', 'Adaugă relație');
+  sel.append(new Option('Adaugă…', ''), ...FAM.g.people.filter(o => !taken.has(o.id)).sort(byFamName).map(o => new Option(personName(o) + (famYears(o) ? ' (' + famYears(o) + ')' : ''), o.id)), new Option('＋ Persoană nouă…', 'new'));
+  const how = el('select', 'field'); how.setAttribute('aria-label', 'Tipul relației');
+  how.append(...(type === 'partner' ? [['married', 'Căsătoriți'], ['partner', 'Parteneri']] : [['bio', 'Biologic'], ['adoptive', 'Adoptiv']]).map(([v, t]) => new Option(t, v)));
+  const start = type === 'partner' ? datePick('', 'Din data') : null;
+  sel.onchange = async () => {
+    const v = sel.value; sel.value = ''; if (!v) return;
+    try {
+      let other = +v;
+      if (v === 'new') { const n = (prompt('Numele persoanei noi:') || '').trim(); if (!n) return; other = (await apiJ('/api/people', 'POST', { name: n })).id; }
+      const r = await apiJ(`/api/people/${FAM.id}/relations`, 'POST', { type, other, how: how.value, start: start ? start.val() : '' });
+      if (r.warnings.length) toast(r.warnings.join(' '), 7000);
+      await famRelChanged();
+    } catch (e) { toast(e.message, 6000); }
+  };
+  row.append(sel, how); if (start) row.append(start); return row;
+}
+
+function relSection(title, type, items, editable) {
+  const box = el('div', 'rsec'), list = el('div', 'col'); list.style.gap = '4px';
+  box.append(el('b', '', title), list);
+  if (!items.length) list.append(el('span', 'sub', '—'));
+  items.forEach(r => {
+    const row = el('div', 'row'), go = el('button', 'chip', personName(r.p)); row.style.gap = '8px';
+    go.onclick = () => { if (!famLeave()) return; FAM.id = r.p.id; renderProfile(); };
+    row.append(avatar(r.p, 'pface'), go, el('span', 'sub', famYears(r.p)), el('span', 'sub', relNote(type, r)));
+    if (editable) {
+      const x = el('button', 'iconbtn', '×'); x.title = 'Scoate relația'; x.setAttribute('aria-label', 'Scoate relația');
+      x.onclick = async () => { try { await apiJ(`/api/people/${FAM.id}/relations/remove`, 'POST', { type, other: r.p.id }); await famRelChanged(); } catch (e) { toast(e.message, 6000); } };
+      row.append(x);
+    }
+    list.append(row);
+  });
+  if (editable) box.append(relAdder(type, new Set([FAM.id, ...items.map(r => r.p.id)])));
+  return box;
+}
+
+// Dată parțială cu picker nativ: selector de precizie (An / Lună / Zi) + câmpul potrivit (număr, lună sau calendar), ca în filtrul de date
+// din galerie. Valoarea e `AAAA`, `AAAA-LL` sau `AAAA-LL-ZZ` (`''` = necunoscută), exact ce acceptă serverul (`check_date`).
+// shortcut: Firefox desktop nu are `type=month` (cade pe text, cu `pattern` AAAA-LL); de înlocuit cu două selectoare dacă devine o problemă.
+const DATE_MODES = [['year', 'An', 4], ['month', 'Lună', 7], ['day', 'Zi', 10]];
+function datePick(value, label) {
+  const wrap = el('div', 'dpick'), prec = el('select', 'field'), inp = el('input', 'field'); wrap.setAttribute('role', 'group'); wrap.setAttribute('aria-label', label);
+  prec.setAttribute('aria-label', 'Precizia datei: ' + label); prec.append(...DATE_MODES.map(([m, t]) => new Option(t, m)));
+  inp.setAttribute('aria-label', label);
+  let mode = value.length === 4 ? 'year' : value.length === 7 ? 'month' : 'day', min = '';
+  const fit = (v, len) => v.length >= len ? v.slice(0, len) : !v ? '' : len === 7 ? v + '-01' : v.length === 4 ? v + '-01-01' : v + '-01';   // grosier→fin: prima lună/zi, vizibilă în câmp
+  const paint = v => {
+    prec.value = mode; inp.type = mode === 'year' ? 'number' : mode === 'month' ? 'month' : 'date';
+    if (mode === 'year') { inp.min = min.slice(0, 4) || 1000; inp.max = 2999; inp.step = 1; inp.placeholder = 'AAAA'; inp.removeAttribute('pattern'); }
+    else { inp.removeAttribute('max'); inp.removeAttribute('step'); inp.placeholder = mode === 'month' ? 'AAAA-LL' : ''; inp.setAttribute('pattern', mode === 'month' ? '\\d{4}-\\d{2}' : '\\d{4}-\\d{2}-\\d{2}');
+      inp.min = fit(min, mode === 'month' ? 7 : 10) || ''; if (!inp.min) inp.removeAttribute('min'); }
+    inp.value = v;
+  };
+  wrap.val = () => { const v = inp.value.trim(); return mode === 'year' ? (/^\d{4}$/.test(v) ? v : '') : v; };
+  wrap.setMin = v => { min = v || ''; paint(wrap.val()); };
+  prec.onchange = () => { const len = DATE_MODES.find(m => m[0] === prec.value)[2]; mode = prec.value; paint(fit(inp.value.trim().slice(0, 10), len)); };
+  wrap.append(prec, inp); paint(value); return wrap;
+}
+
+const PROFILE_FIELDS = [['first_name', 'Prenume'], ['last_name', 'Nume de familie'], ['birth_name', 'Nume la naștere'], ['birth', 'Data nașterii'], ['death', 'Data decesului'], ['birth_place', 'Locul nașterii']];
+
+function fillRels(rels, p) {
+  const r = famRels(p.id);
+  rels.replaceChildren(relSection('Părinți', 'parent', r.parents, true), relSection('Parteneri', 'partner', r.partners, true), relSection('Copii', 'child', r.children, true), relSection('Frați și surori (deduși)', 'sib', r.sibs, false));
+}
+
+function renderProfile() {
+  const p = FAM.by.get(FAM.id), body = $('#pprofBody'); if (!p) { closeProfile(); return; }
+  $('#pprofTitle').textContent = personName(p);
+  const head = el('div', 'row'), who = el('div'); head.style.gap = '14px';
+  who.append(el('b', '', personName(p)), el('div', 'sub', [famYears(p), p.photos ? `${p.photos.toLocaleString(LOCALE)} poze` : 'fără poze'].filter(Boolean).join(' · ')));
+  const av = avatar(p, 'pbig'); FAM.avatarEl = av; head.append(av, who);
+  const pick = el('div', 'avpick'); pick.hidden = true;
+  if (p.face != null) {                                      // fotografia de profil se alege dintre fețele persoanei
+    const chg = el('button', 'btn sm', 'Schimbă fotografia'); chg.type = 'button'; chg.setAttribute('aria-expanded', 'false'); chg.style.marginTop = '6px';
+    chg.onclick = () => { pick.hidden = !pick.hidden; chg.setAttribute('aria-expanded', String(!pick.hidden)); if (!pick.hidden) famAvatarPicker(p, pick); };
+    who.append(chg);
+  }
+
+  const form = el('div', 'fgrid'), inp = {};
+  PROFILE_FIELDS.forEach(([k, label]) => {
+    if (k === 'birth' || k === 'death') {
+      const dp = datePick(p[k] || '', label); inp[k] = dp; const lab = el('div', 'flab'); lab.append(el('span', 'sub', label), dp); form.append(lab);
+      return;
+    }
+    const i = el('input', 'field'); i.value = p[k] || ''; i.maxLength = 120;
+    inp[k] = i; const lab = el('label', 'flab'); lab.append(el('span', 'sub', label), i); form.append(lab);
+  });
+  // decesul nu poate fi înaintea nașterii: calendarul îl limitează (serverul avertizează oricum)
+  const syncMin = () => { if (inp.death) inp.death.setMin(inp.birth.val()); };
+  inp.birth.addEventListener('change', syncMin); syncMin();
+  const sex = el('select', 'field'); sex.append(new Option('—', ''), new Option('Bărbat', 'm'), new Option('Femeie', 'f')); sex.value = p.sex || '';
+  const slab = el('label', 'flab'); slab.append(el('span', 'sub', 'Sex'), sex); form.append(slab);
+  const notes = el('textarea', 'field'); notes.value = p.notes || ''; notes.maxLength = 4000; notes.rows = 3;
+  const nlab = el('label', 'flab'); nlab.style.gridColumn = '1 / -1'; nlab.append(el('span', 'sub', 'Notițe'), notes); form.append(nlab);
+
+  const save = el('button', 'btn pri sm', 'Salvează'), dirtyHint = el('span', 'sub', '● modificări nesalvate'); dirtyHint.hidden = true; FAM.dirty = false;
+  form.addEventListener('input', () => { FAM.dirty = true; dirtyHint.hidden = false; }); form.addEventListener('change', () => { FAM.dirty = true; dirtyHint.hidden = false; });
+  save.onclick = async () => {
+    const b = { sex: sex.value, notes: notes.value }; PROFILE_FIELDS.forEach(([k]) => { b[k] = inp[k].val ? inp[k].val() : inp[k].value; });
+    try { const r = await apiJ('/api/people/' + p.id, 'PATCH', b); if (r.warnings.length) toast(r.warnings.join(' '), 7000); else toast('Salvat.'); await famChanged(); } catch (e) { toast(e.message, 6000); }
+  };
+
+  const rels = el('div', 'rgrid'); fillRels(rels, p); FAM.relsBox = rels;
+
+  const acts = el('div', 'row'); acts.style.gap = '8px';
+  const tree = el('button', 'btn sm', 'Arbore'); tree.onclick = () => { if (!famLeave()) return; closeProfile(); openTree(p.id); };
+  acts.append(save, dirtyHint, tree);
+  const others = FAM.g.people.filter(o => o.id !== p.id);
+  if (others.length) {                                     // unirea (mutată din vechea fereastră): fețele, relațiile și câmpurile goale trec la cealaltă persoană
+    const mg = el('select', 'field'); mg.setAttribute('aria-label', 'Unește cu'); mg.append(new Option('Unește cu…', ''), ...others.sort(byFamName).map(o => new Option(personName(o) + (famYears(o) ? ' (' + famYears(o) + ')' : ''), o.id)));
+    mg.onchange = async () => {
+      const into = +mg.value; mg.value = ''; if (!into) return; const target = FAM.by.get(into);
+      if (!confirm(`Unești „${personName(p)}” cu „${personName(target)}”? Nu se poate desface.`)) return;
+      try { await impPost('/api/people/merge', { from: p.id, into }); if (S.person && S.person.id === p.id) S.person = null; FAM.id = into; await famChanged(); refilter(); } catch (e) { toast(e.message, 6000); }
+    };
+    acts.append(mg);
+  }
+  if (p.photos) {
+    const ph = el('button', 'btn sm', 'Arată pozele'); ph.onclick = () => { if (famLeave()) showPerson(p); };
+    acts.append(ph);
+  }
+  if (ME && ME.role === 'admin') {
+    const del = el('button', 'btn bad sm', 'Șterge persoana'); del.style.marginLeft = 'auto';
+    del.onclick = async () => {
+      if (!confirm(`Ștergi „${personName(p)}” și relațiile ei? Pozele nu se modifică.`)) return;
+      try { await api('/api/people/' + p.id, { method: 'DELETE' }); closeProfile(); await loadPeople(); await famChanged(); refilter(); } catch (e) { toast(e.message, 6000); }
+    };
+    acts.append(del);
+  }
+  const loc = el('div', 'rsec'); loc.hidden = true; loc.id = 'pprofPlaces';
+  body.replaceChildren(head, pick, form, acts, loc, rels);
+  if (p.photos) famPlaces(p, loc);
+}
+
+// Fotografia de profil: decupajele fețelor persoanei (cele mai bune întâi); clic = devine avatarul. „Automat” revine la alegerea implicită.
+async function famAvatarPicker(p, box) {
+  box.replaceChildren(el('span', 'sub', 'Se încarcă…'));
+  let r; try { r = await api(`/api/people/${p.id}/faces`); } catch (e) { box.replaceChildren(el('span', 'sub', e.message)); return; }
+  if (FAM.id !== p.id || !box.isConnected) return;
+  const choose = async face => {
+    try { await apiJ(`/api/people/${p.id}/avatar`, 'POST', { face }); box.hidden = true; await famAvatarChanged(); toast(face === null ? 'Fotografia de profil: alegere automată.' : 'Fotografia de profil a fost schimbată.'); }
+    catch (e) { toast(e.message, 6000); }
+  };
+  const list = el('div', 'avlist'); list.setAttribute('role', 'group'); list.setAttribute('aria-label', 'Fețele persoanei');
+  r.faces.forEach(x => {
+    const b = el('button', 'avopt' + (x.id === r.current ? ' on' : '')), im = el('img'); b.type = 'button'; im.src = '/api/face/' + x.id; im.alt = ''; im.loading = 'lazy';
+    const when = x.taken ? new Date(x.taken * 1000).toLocaleDateString(LOCALE) : ''; b.title = [x.name, when].filter(Boolean).join(' · ') || 'Față'; b.setAttribute('aria-label', b.title); b.setAttribute('aria-pressed', String(x.id === r.current));
+    b.onclick = () => choose(x.id); b.append(im); list.append(b);
+  });
+  const auto = el('button', 'btn sm', 'Automat'); auto.type = 'button'; auto.title = 'Folosește cea mai mare și mai clară față'; auto.onclick = () => choose(null);
+  box.replaceChildren(el('div', 'sub', r.faces.length > 1 ? 'Alege fața care apare ca fotografie de profil:' : 'Persoana are o singură față detectată.'), list, auto);
+}
+// după schimbarea avatarului: se reîmprospătează doar imaginea din antet (formularul rămâne cu ce ai scris), panoul și arborele
+async function famAvatarChanged() {
+  await famLoad(); await loadPeople();
+  const p = FAM.by.get(FAM.id), old = FAM.avatarEl;
+  if (p && old && old.isConnected) { const n = avatar(p, 'pbig'); old.replaceWith(n); FAM.avatarEl = n; }
+  if ($('#tree').classList.contains('open')) renderTree();
+}
+
+// „Locații vizitate”: țări -> localități în care apare persoana (din localitatea pozelor ei, calculată din GPS). Un clic filtrează galeria pe persoană + loc.
+async function famPlaces(p, box) {
+  let r; try { r = await api(`/api/people/${p.id}/places`); } catch (e) { return; }
+  if (FAM.id !== p.id || !box.isConnected) return;                       // între timp s-a deschis altă fișă
+  const span = (a, b) => !a ? '' : (!b || a.slice(0, 4) === b.slice(0, 4) ? (a === b ? fmtYm(a) : a.slice(0, 4)) : a.slice(0, 4) + '–' + b.slice(0, 4));
+  const head = el('b', '', 'Locații vizitate'), list = el('div', 'col'); list.style.gap = '6px'; list.setAttribute('role', 'list'); list.setAttribute('aria-label', 'Locații vizitate');
+  if (!r.countries.length) list.append(el('span', 'sub', 'Nicio locație cunoscută (pozele nu au GPS).'));
+  r.countries.forEach(c => {
+    const row = el('div', 'loc-c'); row.setAttribute('role', 'listitem');
+    const cb = el('button', 'chip', c.country); cb.title = 'Arată pozele din această țară'; cb.onclick = () => showPerson(p, { type: 'country', key: c.cc, label: c.country });
+    const top = el('div', 'row'); top.style.gap = '8px'; top.append(cb, el('span', 'sub', [tr(`${c.n.toLocaleString(LOCALE)} poze`), span(c.first, c.last)].filter(Boolean).join(' · '))); row.append(top);
+    const cities = el('div', 'loc-cities');
+    c.cities.forEach(t => { const x = el('div', 'row'), b = el('button', 'chip', t.city); x.style.gap = '8px'; b.title = 'Arată pozele din această localitate';
+      b.onclick = () => showPerson(p, { type: 'city', key: t.key, label: `${t.city}, ${c.country}` });
+      x.append(b, el('span', 'sub', [tr(`${t.n.toLocaleString(LOCALE)} poze`), span(t.first, t.last)].filter(Boolean).join(' · '))); cities.append(x); });
+    row.append(cities); list.append(row);
+  });
+  if (r.countries.length && r.no_place) list.append(el('span', 'sub', tr(`+ ${r.no_place.toLocaleString(LOCALE)} poze fără locație`)));
+  box.replaceChildren(head, list); box.hidden = false;
+}
+const fmtYm = ym => new Date(+ym.slice(0, 4), +ym.slice(5, 7) - 1, 1).toLocaleDateString(LOCALE, { month: 'short', year: 'numeric' });
+
+async function openProfile(id) {
+  try { await famLoad(); } catch (e) { toast(e.message, 5000); return; }
+  FAM.id = id; renderProfile(); $('#pprof').classList.add('open');
+}
+function closeProfile() { $('#pprof').classList.remove('open'); FAM.dirty = false; }
+$('#pprofClose').onclick = () => { if (famLeave()) closeProfile(); };
+$('#pprof').addEventListener('click', e => { if (e.target.id === 'pprof' && famLeave()) closeProfile(); });
+
+// ---------- acțiuni din panoul „Persoane”: persoană nouă, import GEDCOM ----------
+async function famNewPerson() {
+  const n = (prompt('Numele persoanei noi:') || '').trim(); if (!n) return;
+  try { const r = await apiJ('/api/people', 'POST', { name: n }); await famChanged(); openProfile(r.id); } catch (e) { toast(e.message, 6000); }
+}
+async function famImportGedcom(f) {
+  if (!confirm('Importul adaugă persoane NOI din fișier (nu le unește cu cele existente). Continui?')) return;
+  try {
+    const r = await api('/api/people/gedcom', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: f });
+    toast(`Import: ${r.people} persoane, ${r.relations} relații.`, 6000);
+    if (r.skipped.length) alert('Nu s-au putut prelua:\n' + r.skipped.slice(0, 20).join('\n') + (r.skipped.length > 20 ? `\n… și încă ${r.skipped.length - 20}` : ''));
+    await famChanged();
+  } catch (err) { toast(err.message, 8000); }
+}

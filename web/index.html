@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="ro" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PhotoFusionHub — galerie foto cu căutare semantică (local)</title>
+<link rel="icon" type="image/png" href="/static/icons/icon-96x96.png">
+<link rel="apple-touch-icon" href="/static/icons/icon-192x192.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<meta name="color-scheme" content="dark light">
+<script>try { var t = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'); document.documentElement.dataset.theme = t; } catch (e) {}</script>
+<link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body>
+<header class="glass"><div class="hrow">
+  <button class="iconbtn hbtn" id="btnNav" title="Bara de navigare ( B )" aria-label="Bara de navigare ( B )"><span id="icMenu" style="display:flex"></span></button>
+  <a class="brand" href="/" title="PhotoFusionHub"><img class="brandimg logo-d" src="/static/logo-dark.png" alt=""><img class="brandimg logo-l" src="/static/logo.png" alt="">
+    <span class="bt"><b>PhotoFusionHub</b><span class="sub">Galerie foto cu căutare semantică · 100% local</span></span></a>
+  <div class="search" id="hsearch">
+    <span class="lead" id="icWand"></span>
+    <input id="q" type="text" autocomplete="off" placeholder="Caută: „câine pe plajă”, „vara 2023 munte”…   ( / )" autofocus>
+    <div class="tail"><button class="clr" id="btnClr" hidden><span id="icClr" style="display:flex"></span></button>
+      <button class="btn pri sm" id="btnSearch"><span id="icSearch" style="display:flex"></span>Caută</button></div>
+    <div id="sugg"></div>
+  </div>
+  <span class="dot" id="mDot" role="img" aria-label="Model: se încarcă…" title="Model: se încarcă…" style="flex:none"></span>
+  <button class="btn pri" id="btnImport"><span id="icUp"></span><span class="lbl">Importă</span></button>
+  <button class="btn" id="btnDash"><span id="icCpu" style="color:#c084fc;display:flex"></span><span class="lbl">Panou</span></button>
+  <button class="btn" id="btnHelp" title="Scurtături de tastatură ( ? )">?</button>
+</div></header>
+
+<div id="shell">
+<aside id="nav" class="glass" aria-label="Navigare">
+  <div class="ns" data-k="lib"><button class="nsh"><span class="car">▾</span>Bibliotecă</button><div class="nsb" id="navLib"></div></div>
+  <div class="ns" data-k="alb"><button class="nsh"><span class="car">▾</span>Albume</button><div class="nsb" id="navAlbums"></div></div>
+  <div class="ns" data-k="saved"><button class="nsh"><span class="car">▾</span>Căutări salvate</button><div class="nsb" id="navSaved"></div></div>
+  <div class="ns" data-k="fold"><button class="nsh"><span class="car">▾</span>Foldere</button><div class="nsb"><div id="navFolders"></div></div></div>
+  <div class="ns" data-k="geo"><button class="nsh"><span class="car">▾</span>Locație</button><div class="nsb">
+    <div id="navPlaces"></div>
+    <details class="coordbox" style="margin:6px 4px 8px"><summary class="sub" style="cursor:pointer;font-size:11px">După coordonate</summary>
+    <div class="box" style="margin:6px 0 0;gap:6px"><label class="sub" style="font-size:11px">Latitudine</label><input type="number" class="field" id="geoLat" step="any" min="-90" max="90" placeholder="44.4268" style="width:100%;min-width:0">
+      <label class="sub" style="font-size:11px">Longitudine</label><input type="number" class="field" id="geoLon" step="any" min="-180" max="180" placeholder="26.1025" style="width:100%;min-width:0">
+      <label class="sub" style="font-size:11px">Rază</label><select class="field" id="geoR" style="width:100%"><option value="1">1 km</option><option value="5" selected>5 km</option><option value="25">25 km</option><option value="100">100 km</option><option value="500">500 km</option></select>
+      <div class="row" style="gap:6px"><button class="btn pri sm" id="geoApply">Aplică</button><button class="btn sm" id="geoClear">Șterge</button></div>
+      <span class="sub" style="font-size:11px">Doar pozele cu locație (GPS). Sau deschide o poză cu locație și apasă „Poze din apropiere”.</span></div></details></div></div>
+  <div class="ns" data-k="tags"><button class="nsh"><span class="car">▾</span>Etichete</button><div class="nsb">
+    <input class="field" id="tagFind" placeholder="Caută etichetă…" style="width:calc(100% - 8px);margin:0 4px 6px"><div id="navTags"></div></div></div>
+  <div id="navUser" hidden>
+    <button class="nu-main" id="navUserBtn" title="Profil"><span class="avatar" id="navAvatar">?</span><span class="nu-t"><b id="navName">—</b><small id="navRole"></small></span></button>
+    <button class="iconbtn" id="navLogout" title="Ieși din cont" aria-label="Ieși din cont" hidden><span id="icOut" style="display:flex"></span></button>
+  </div>
+</aside>
+<div id="navScrim"></div>
+
+<main>
+  <button class="btn pri" id="newPill"></button>
+  <section id="searchPanel">
+    <div class="row tb">
+      <div class="vt"><h2 id="viewTitle">Toată biblioteca</h2><span class="sub" id="viewCount"></span></div>
+      <span id="albTools" class="row" style="gap:6px" hidden>
+        <button class="btn sm" id="albRename">Redenumește</button><button class="btn sm" id="albExport">Exportă în folder…</button><a class="btn sm" id="albZip" href="#" download style="text-decoration:none">Descarcă .zip</a><button class="btn sm bad" id="albDelete">Șterge albumul</button></span>
+      <div class="grow"></div>
+      <label class="sub">Sortează</label>
+      <select id="sort"><option value="similarity">Potrivire semantică</option><option value="date-desc">Dată (cele mai noi)</option><option value="date-asc">Dată (cele mai vechi)</option><option value="title">Nume fișier</option></select>
+      <label class="sub" title="Numărul maxim de rezultate la căutare">Rezultate</label>
+      <select id="k"><option>24</option><option selected>60</option><option>120</option><option>300</option><option>1000</option></select>
+      <label class="chkl" id="vidWrap" hidden title="Căutarea caută implicit doar în poze; bifează ca să caute și în videoclipuri"><input type="checkbox" id="vidInc"> Include videoclipuri</label>
+      <label class="sub dens">Mărime</label><input type="range" id="dens" min="140" max="380" step="20" value="230" title="Mărimea miniaturilor" style="width:90px">
+      <button class="btn sm" id="btnSave" title="Salvează căutarea și filtrele curente în bara laterală (se actualizează singură)" hidden>★ Salvează</button>
+      <button class="btn sm" id="btnSel" title="Selectează mai multe poze (sau Ctrl/Shift + click pe o poză)">Selectează</button>
+    </div>
+    <div id="actBar" class="row" style="gap:6px;margin-top:8px" hidden></div>
+  </section>
+
+  <div id="stats"><span id="statsTxt"></span><span class="row" style="gap:10px"><b id="statsCnt"></b><button class="btn sm" id="nlIgnore" hidden>Ignoră perioada detectată</button><button class="btn sm" id="simClear" hidden>Ieși din „similare”</button></span></div>
+  <div id="trashBar" class="glass panel" hidden style="padding:12px 16px">
+    <div class="row" style="justify-content:space-between;gap:10px">
+      <div class="row" style="gap:10px"><button class="btn sm" id="trBack">← Înapoi la bibliotecă</button><b>Coș</b><span class="sub" id="trInfo"></span></div>
+      <div class="row" style="gap:8px"><button class="btn sm" id="trSelMode">Selectează</button><button class="btn sm bad" id="trEmpty">Golește coșul</button></div>
+    </div>
+    <div class="sub" style="margin-top:6px">Fișierele din coș nu apar în căutări. Restaurează-le sau șterge-le definitiv; restul se elimină automat după perioada setată.</div>
+  </div>
+  <div id="evBar" class="glass panel" hidden style="padding:12px 16px">
+    <div class="row" style="justify-content:space-between;gap:10px">
+      <div class="row" style="gap:10px"><button class="btn sm" id="evBack">← Înapoi la bibliotecă</button><b>Evenimente</b><span class="sub" id="evInfo"></span></div>
+      <div class="row" style="gap:8px"><label class="sub">Pauză maximă între poze</label>
+        <select id="evGap"><option value="3">3 ore</option><option value="6">6 ore</option><option value="12" selected>12 ore</option><option value="24">24 de ore</option><option value="72">3 zile</option></select>
+        <label class="sub">Minim</label><select id="evMin"><option>3</option><option selected>5</option><option>10</option><option>20</option></select><span class="sub">poze</span>
+        <label class="sub" title="Dacă două poze cu GPS consecutive sunt mai departe de atât, încep evenimente diferite">Desparte la</label>
+        <select id="evKm"><option value="0">ignoră locul</option><option value="10">10 km</option><option value="50" selected>50 km</option><option value="200">200 km</option></select>
+        <label class="sub" title="Zile apropiate făcute în aceeași zonă se unesc într-o singură excursie">Excursii</label>
+        <select id="evTrip"><option value="0">oprit</option><option value="2">până la 2 zile pauză</option><option value="3" selected>până la 3 zile pauză</option><option value="7">până la 7 zile pauză</option></select>
+        <label class="chkl" title="Videoclipurile din interval intră în evenimente și în albumele create din ele"><input type="checkbox" id="evVid" checked> Include videoclipuri</label></div>
+    </div>
+    <div class="sub" style="margin-top:6px">Pozele făcute aproape una de alta în timp sunt grupate automat (după data din EXIF, altfel data fișierului), iar când au GPS se ține cont și de loc: evenimentul se desparte la o schimbare de loc, iar zilele din aceeași zonă se pot uni într-o excursie. <span id="evGeoNote"></span> Click pe un eveniment ca să-l deschizi; „Creează album” îl salvează ca album.</div>
+  </div>
+  <div id="spaceView" class="rep" hidden></div>
+  <div id="mapView" hidden></div>
+  <div id="peopleView" class="rep" hidden></div>
+  <div id="skel" hidden aria-hidden="true"></div>
+  <div id="memories" hidden></div>
+  <section id="grid"></section>
+  <div id="empty"><div class="ico" id="icEmpty"></div><b id="emptyTitle" style="color:var(--fg)"></b><span id="emptyTxt" style="max-width:420px"></span><button class="btn" id="emptyBtn"></button></div>
+  <div id="sentinel" style="height:1px"></div>
+</main>
+</div>
+
+<!-- Profil -->
+<div class="overlay" id="prof"><div class="modal" style="max-width:480px" role="dialog" aria-modal="true" aria-labelledby="profTitle" tabindex="-1">
+  <div class="mh"><div class="row" style="gap:10px"><span class="avatar" id="profAvatar">?</span>
+    <div><b id="profTitle">Profil</b><div class="sub" id="profSub"></div></div></div>
+    <button class="iconbtn" id="profClose" aria-label="Închide"><span id="icX9" style="display:flex"></span></button></div>
+  <div class="mb">
+    <form class="box" id="profForm" autocomplete="off">
+      <b>Cont</b>
+      <label class="sub">Utilizator<input class="field" id="profUser" disabled style="width:100%"></label>
+      <div class="row" style="gap:8px">
+        <label class="sub" style="flex:1">Prenume<input class="field" id="profFirst" maxlength="40" style="width:100%"></label>
+        <label class="sub" style="flex:1">Nume<input class="field" id="profLast" maxlength="40" style="width:100%"></label></div>
+      <div class="row" style="justify-content:flex-end"><button class="btn pri sm" type="submit">Salvează</button></div>
+    </form>
+    <form class="box" id="pwForm" autocomplete="off">
+      <b>Schimbă parola</b>
+      <input type="text" id="pwUser" autocomplete="username" hidden tabindex="-1">
+      <input class="field" id="pwCur" type="password" placeholder="Parola curentă" autocomplete="current-password">
+      <input class="field" id="pwNew" type="password" placeholder="Parola nouă (min. 10 caractere)" autocomplete="new-password">
+      <input class="field" id="pwNew2" type="password" placeholder="Repetă parola nouă" autocomplete="new-password">
+      <div class="row" style="justify-content:flex-end"><button class="btn pri sm" type="submit">Schimbă parola</button></div>
+    </form>
+    <div class="box">
+      <b>Aspect</b>
+      <div class="seg" id="themeSeg" role="group" aria-label="Temă">
+        <button class="btn sm" data-t="light" type="button">Luminoasă</button>
+        <button class="btn sm" data-t="dark" type="button">Întunecată</button>
+        <button class="btn sm" data-t="system" type="button">Sistem</button></div>
+      <b style="margin-top:6px">Limbă</b>
+      <div class="seg" id="langSeg" role="group" aria-label="Limbă">
+        <button class="btn sm" data-l="ro" type="button">Română</button>
+        <button class="btn sm" data-l="en" type="button">English</button></div>
+    </div>
+    <div class="box" id="profLocal" hidden><span class="sub">Ești pe calculatorul gazdă (administrator local): nu ai cont personal, deci nu există nume sau parolă de modificat aici.</span></div>
+    <div class="row" style="justify-content:flex-end"><button class="btn" id="profLogout" type="button" hidden>Ieși din cont</button></div>
+  </div>
+</div></div>
+
+<!-- Panou Local AI -->
+<div class="overlay" id="dash"><div class="modal">
+  <div class="mh"><div class="row" style="gap:10px"><span style="color:#c084fc;display:flex" id="icCpu2"></span>
+    <div><b>Panou control Local AI</b><div class="sub">EmbeddingGemma 2 multimodal + index FAISS (rulează pe calculatorul tău)</div></div></div>
+    <button class="iconbtn" id="dashClose" aria-label="Închide"><span id="icX1" style="display:flex"></span></button></div>
+  <div class="mb">
+    <div class="cards4">
+      <div class="stat"><small>Model</small><b id="sModel">—</b><em id="sModelSub">—</em></div>
+      <div class="stat"><small>Dimensiune vector</small><b id="sDim">—</b><em>float32 · cosine (IP, L2-norm)</em></div>
+      <div class="stat"><small>Vectori în index</small><b id="sVec">0</b><em>FAISS IndexFlatIP · exact</em></div>
+      <div class="stat"><small>Memorie proces (RAM)</small><b id="sRam">—</b><em>măsurată real</em></div>
+    </div>
+    <div class="box">
+      <div class="row" style="justify-content:space-between"><b style="display:flex;gap:6px;align-items:center"><span id="icFolderS" style="color:var(--acc2);display:flex"></span>Scanare și indexare</b>
+        <span class="mono sub" id="scanStatus">Inactiv</span></div>
+      <div class="prog"><i id="scanBar"></i></div>
+      <div class="row" style="justify-content:space-between"><span class="sub mono" id="scanDetail">—</span>
+        <span class="row" style="gap:8px"><button class="btn sm bad" id="btnStop" hidden><span id="icStop" style="display:flex"></span>Oprește</button>
+        <button class="btn sm" id="btnFaces" hidden title="Analizează doar fețele (persoanele), fără să calculeze vectorii pentru căutare">Analizează fețele</button>
+        <button class="btn sm" id="btnEmbed" title="Calculează doar vectorii pentru căutarea semantică, fără fețe">Indexează pentru căutare</button>
+        <button class="btn pri sm" id="btnScan"><span id="icRef" style="display:flex"></span><span id="btnScanTxt">Scanează poze noi</span></button></span></div>
+      <div class="sub" id="scanBacklog" hidden></div>
+      <div class="sub">Se procesează doar pozele noi sau modificate. Poți opri oricând: progresul se salvează și scanarea continuă de unde a rămas. Fețele și vectorii pentru căutare sunt etape separate: poți porni oricare singură.</div>
+    </div>
+    <div class="box">
+      <b>Foldere scanate</b><div id="folders" style="display:flex;flex-direction:column;gap:6px"></div>
+      <div class="row" style="gap:8px"><input class="field grow" id="newFolder" placeholder="Adaugă folder, ex: D:\Poze\Vacante"><button class="btn sm" id="btnAddFolder">Adaugă</button></div>
+    </div>
+    <div class="box">
+      <b>Test de viteză</b>
+      <div class="sub">Măsoară pe calculatorul tău cât ar dura indexarea (cu modelul real), fără să scrie nimic în index. Se compară setarea curentă cu una mai rapidă (IMAGE_SOFT_TOKENS=70).</div>
+      <div class="row" style="gap:8px"><input type="number" class="field" id="benchN" value="16" min="2" max="64" style="width:80px"><span class="sub">poze din folderele tale</span><button class="btn pri sm" id="benchRun">Măsoară</button></div>
+      <div class="sub mono" id="benchOut"></div>
+    </div>
+    <div class="box">
+      <b>Ștergere și coș</b>
+      <label class="radio"><input type="radio" name="delMode" value="trash"><span>Când elimin o poză (din galerie sau din duplicate): <b>mută fișierul în coș</b> (recomandat)</span></label>
+      <label class="radio"><input type="radio" name="delMode" value="library"><span>Doar o scot din bibliotecă; fișierul rămâne pe disc unde e</span></label>
+      <div class="row" style="gap:8px"><span class="sub">Fișierele din coș se șterg definitiv după</span><input type="number" class="field" id="setDays" min="0" max="3650" style="width:80px"><span class="sub">zile (0 = nu se golește automat)</span></div>
+      <div class="row" style="gap:8px"><span class="sub mono" id="trashInfo">Coș: —</span><button class="btn sm" id="btnTrash">Deschide coșul</button></div>
+    </div>
+    <div class="box" id="facesBox">
+      <b>Persoane (recunoaștere facială)</b>
+      <label class="radio"><input type="checkbox" id="setFaces"><span>Recunoaște fețele din poze (oprit implicit). Datele rămân doar pe acest calculator și se arată numai administratorului și editorilor. <span class="sub" id="setFacesInfo"></span></span></label>
+      <div class="row" style="gap:8px"><button class="btn sm" id="facesScan">Scanează fețele</button><button class="btn sm" id="facesClear">Șterge datele faciale</button></div>
+    </div>
+    <div class="box">
+      <b>Indexare și automatizare</b>
+      <label class="radio"><input type="checkbox" id="setLow"><span>Prioritate scăzută pentru indexare (calculatorul rămâne fluid; recomandat)</span></label>
+      <label class="radio"><input type="checkbox" id="setYield"><span>Pauză automată cât timp alte programe folosesc mult procesorul</span></label>
+      <label class="radio"><input type="checkbox" id="setPlug"><span>Pauză cât laptopul funcționează pe baterie <span class="sub" id="setPlugInfo"></span></span></label>
+      <label class="radio"><input type="checkbox" id="setWatch"><span>Urmărește folderele și indexează automat pozele noi <span class="sub" id="setWatchInfo"></span></span></label>
+      <div class="row" style="gap:8px"><span class="sub">Scanare programată zilnic la</span><input type="time" class="field" id="setSched"><span class="sub">(gol = oprită)</span></div>
+      <b class="sub" style="margin-top:6px">Indexarea pentru căutare (vectori)</b>
+      <label class="radio"><input type="radio" name="embedWhen" value="auto"><span>Automat, după fiecare scanare</span></label>
+      <label class="radio"><input type="radio" name="embedWhen" value="night"><span>Doar noaptea, în fereastra de mai jos (analiza fețelor nu așteaptă după ea)</span></label>
+      <label class="radio"><input type="radio" name="embedWhen" value="manual"><span>Doar manual, cu butonul „Indexează pentru căutare”</span></label>
+      <div class="row" style="gap:8px" id="embedNight"><span class="sub">Fereastra de noapte: de la</span><input type="time" class="field" id="setEmbFrom"><span class="sub">până la</span><input type="time" class="field" id="setEmbUntil"><span class="sub">(gol = până termină; progresul se păstrează de la o noapte la alta)</span></div>
+      <div class="sub">Până se termină indexarea, căutarea semantică acoperă doar pozele deja indexate; căutarea după nume, persoane și etichete merge oricum.</div>
+      <div class="sub" id="setHeic"></div>
+    </div>
+    <div class="box">
+      <b>Biblioteca ta (date personale)</b><div class="sub mono" id="libStats">—</div>
+      <div class="sub">Etichetele manuale, etichetele automate șterse de tine și pozele excluse sunt păstrate separat de index (<span class="mono">data/library.db</span>)
+        și legate de <b>conținutul</b> pozei: supraviețuiesc mutărilor, redenumirilor și „Resetează indexul". Backup automat în <span class="mono">data/backups</span>.</div>
+      <div class="row" style="gap:8px"><a class="btn sm" id="libExport" href="/api/library/export" download style="text-decoration:none">Exportă (JSON)</a>
+        <button class="btn sm" id="libImportBtn">Importă…</button><input type="file" id="libFile" accept=".json,application/json" hidden></div>
+    </div>
+    <div class="box" id="usersBox">
+      <div class="row" style="justify-content:space-between;margin-bottom:8px"><b>Utilizatori (acces din rețea)</b></div>
+      <div class="sub">Rol: <b>administrator</b> = tot; <b>editor</b> = etichete, favorite, albume, căutări salvate; <b>vizitator</b> = doar vede. Toți văd toată biblioteca. Calculatorul gazdă rămâne mereu administrator, fără parolă.
+        <span id="usersLan"></span></div>
+      <div id="userList" style="display:flex;flex-direction:column;gap:6px;margin-top:10px"></div>
+      <form id="userForm" class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap" autocomplete="off">
+        <input class="field" id="newUserName" placeholder="utilizator" autocapitalize="none" spellcheck="false" style="flex:1;min-width:110px">
+        <input class="field" id="newUserPw" type="password" placeholder="parolă (min. 10)" autocomplete="new-password" style="flex:1;min-width:130px">
+        <select class="field" id="newUserRole"><option value="viewer">vizitator</option><option value="editor">editor</option><option value="admin">administrator</option></select>
+        <button class="btn sm pri" type="submit">+ Adaugă</button>
+      </form>
+    </div>
+    <div><div class="row" style="justify-content:space-between;margin-bottom:6px"><label class="sub" style="font-weight:600;text-transform:uppercase;letter-spacing:.06em">Jurnal procesare</label>
+      <button class="iconbtn sub" id="btnClrLogs" style="font-size:12px" aria-label="Șterge jurnalul">Golește</button></div><div id="logs"></div></div>
+    <div class="row" style="justify-content:space-between;border-top:1px solid var(--line);padding-top:14px;font-size:12px">
+      <span class="sub row" style="gap:8px"><span id="icHdd" style="display:flex"></span>Indexul (vectori, miniaturi) e în <span class="mono">data/</span> și se poate reface oricând. Pozele tale nu sunt modificate niciodată.</span>
+      <button class="btn bad sm" id="btnReset">Resetează indexul</button></div>
+  </div>
+</div></div>
+
+<!-- Import structurat -->
+<div class="overlay" id="imp"><div class="modal" style="max-width:720px">
+  <div class="mh"><div><b>Importă poze</b><div class="sub">Se aranjează automat în <span class="mono" id="impDest"></span></div></div>
+    <button class="iconbtn" id="impClose" aria-label="Închide"><span id="icX3" style="display:flex"></span></button></div>
+  <div class="mb">
+    <div id="impSetup" class="col">
+      <div id="impMsg" style="color:var(--bad);font-size:13px" hidden></div>
+      <div class="box"><b>Sursa</b>
+        <div class="row" style="gap:8px"><button class="btn sm" id="impPick">Alege fișiere…</button><span class="sub" id="impPickInfo"></span></div>
+        <div class="sub">sau un folder de pe calculator (recomandat pentru colecții mari: nu se încarcă prin browser):</div>
+        <input class="field" id="impSource" placeholder="Folder sursă, ex: D:\Telefon\DCIM"></div>
+      <div class="box"><b>Detalii (opționale)</b>
+        <input class="field" id="impEvent" placeholder="Nume eveniment, ex: Grecia - Naxos">
+        <input class="field" id="impTags" placeholder="Etichete, separate prin virgulă"></div>
+      <div class="box"><b>Opțiuni</b>
+        <label class="radio"><input type="radio" name="impMode" value="copy" checked><span>Copiază: originalele rămân neatinse</span></label>
+        <label class="radio"><input type="radio" name="impMode" value="move"><span>Mută: originalul se șterge doar după ce copia e verificată prin hash (doar pentru folder sursă)</span></label>
+        <label class="radio"><input type="radio" name="impNodate" value="file" checked><span>Poze fără dată EXIF: folosește data fișierului</span></label>
+        <label class="radio"><input type="radio" name="impNodate" value="folder"><span>Poze fără dată EXIF: pune-le în „Fără dată”</span></label></div>
+      <div><button class="btn pri" id="impAnalyze">Analizează</button> <span class="sub">Nimic nu se scrie până nu confirmi previzualizarea.</span></div>
+    </div>
+    <div id="impProg" class="col" hidden>
+      <b id="impProgTitle"></b><div class="prog"><i id="impBar"></i></div><div class="sub mono" id="impProgDetail"></div>
+      <div><button class="btn sm bad" id="impStop">Anulează</button></div>
+    </div>
+    <div id="impPrev" class="col" hidden>
+      <b>Previzualizare</b><div id="impPrevBody" class="col" style="gap:2px"></div>
+      <div class="row" style="gap:8px"><button class="btn pri" id="impRun">Importă</button><button class="btn" id="impBack">Anulează</button></div>
+    </div>
+    <div id="impDone" class="col" hidden>
+      <b id="impDoneTitle"></b><div id="impDoneBody" class="col" style="gap:2px"></div>
+      <div><button class="btn pri" id="impOk">Închide</button></div>
+    </div>
+  </div>
+</div></div>
+
+<!-- Lightbox -->
+<div class="overlay hasinfo" id="lb"><div class="modal">
+  <button class="iconbtn lbctl" id="lbClose" style="position:absolute;top:10px;right:10px;z-index:3;background:rgba(2,6,23,.7);border-radius:50%" aria-label="Închide"><span id="icX2" style="display:flex"></span></button>
+  <div id="lbImgBox"><img id="lbThumb" alt=""><img id="lbImg" alt=""><div id="lbFaces"></div><div id="lbLoading" class="lbctl">Se încarcă…</div>
+    <div id="lbVid" hidden><video id="lbVideo" controls playsinline preload="metadata"></video><button id="lbPlay" title="Redă / pauză (Spațiu)" aria-label="Redă">▶</button><div id="lbVidMsg" hidden></div></div>
+    <button class="nav lbctl" id="lbPrev" style="left:12px" aria-label="Anterior"><span id="icL" style="display:flex"></span></button>
+    <button class="nav lbctl" id="lbNext" style="right:12px" aria-label="Următor"><span id="icR" style="display:flex"></span></button>
+    <div id="lbBar" class="lbctl glass">
+      <button class="iconbtn" id="rotCCW" title="Rotește stânga (Shift+R)" aria-label="Rotește stânga (Shift+R)">↺</button>
+      <button class="iconbtn" id="rotCW" title="Rotește dreapta (R)" aria-label="Rotește dreapta (R)">↻</button>
+      <span id="rotIndicator" class="mono" hidden>0°</span>
+      <button class="iconbtn" id="zOut" title="Micșorează ( − )" aria-label="Micșorează ( − )"><span id="icZm" style="display:flex"></span></button><span id="zPct" class="mono">100%</span>
+      <button class="iconbtn" id="zIn" title="Mărește ( + )" aria-label="Mărește ( + )"><span id="icZp" style="display:flex"></span></button>
+      <button class="btn sm" id="zFit" title="Potrivește în fereastră ( 0 )">Fit</button><button class="btn sm" id="z11" title="Mărime reală, 100% ( 1 )">1:1</button>
+      <button class="iconbtn" id="ssPlay" title="Pornește slideshow (Spațiu)" aria-label="Pornește slideshow (Spațiu)">▶</button>
+      <button class="iconbtn" id="ssSettings" title="Setări slideshow" aria-label="Setări slideshow">⚙</button>
+      <button class="iconbtn" id="zFull" title="Ecran complet ( F )" aria-label="Ecran complet ( F )"><span id="icFs" style="display:flex"></span></button>
+      <button class="iconbtn on" id="zInfo" title="Arată / ascunde detaliile ( I )" aria-label="Arată / ascunde detaliile ( I )"><span id="icIn" style="display:flex"></span></button></div>
+    <div id="ssOverlay" class="lbctl">
+      <label style="font-size:12px;color:#e2e8f0">Interval:</label>
+      <input type="range" id="ssSlider" min="1" max="10" step="0.5" value="3">
+      <span id="ssValue">3s</span>
+    </div></div>
+  <div class="side" id="lbSideTrash" hidden>
+    <div><div class="row" style="justify-content:space-between"><span class="mono" id="ltPos" style="color:var(--acc2);font-size:12px"></span><span class="sub" id="ltDate" style="margin-right:38px"></span></div>
+      <h3 id="ltTitle" style="margin:4px 0 0;word-break:break-word"></h3></div>
+    <div class="simbox show" style="border-color:rgba(251,191,36,.45);background:rgba(251,191,36,.1);color:var(--warn)"><span>În coș</span><b id="ltLeft" style="font-size:12px"></b></div>
+    <div><label>Locația originală</label><div class="loc" id="ltLoc"></div></div>
+    <div><label>Detalii</label><div class="det"><div>Dimensiune: <b id="ltSize"></b></div><div>Motiv: <b id="ltReason"></b></div></div></div>
+    <button class="btn pri sm" id="ltRestore" style="margin-top:auto">Restaurează în bibliotecă</button>
+    <div class="row" style="justify-content:flex-end;padding-top:12px;border-top:1px solid var(--line)"><button class="btn bad sm" id="ltPurge">Șterge definitiv</button></div>
+  </div>
+  <div class="side" id="lbSide">
+    <div><div class="row" style="justify-content:space-between"><span class="row" style="gap:6px"><button class="iconbtn heartbtn" id="lbFav" title="Favorită" aria-label="Favorită"></button><button class="iconbtn" id="lbArchive" title="Arhivează" aria-label="Arhivează"></button><span class="mono" id="lbId" style="color:var(--acc2);font-size:12px"></span></span><span class="sub" id="lbDate"></span></div>
+      <h3 id="lbTitle" style="margin:4px 0 0;word-break:break-word"></h3></div>
+    <div class="simbox" id="lbSim"><span style="display:flex;gap:6px;align-items:center"><span id="icSp2" style="display:flex"></span>Potrivire semantică</span><b class="mono" id="lbSimV"></b></div>
+    <div><label>Locație</label><div class="loc" id="lbLoc"></div><button class="btn sm" id="btnMeta" style="margin-top:6px" title="Scrie data și locația în fișier (EXIF)">Setează data/locația…</button></div>
+    <div><label>Etichete</label><div id="lbTags"></div>
+      <div class="row" style="gap:6px;margin-top:6px"><input class="field grow" id="newTag" placeholder="Adaugă etichetă…"><button class="btn pri sm" id="btnAddTag">Adaugă</button></div></div>
+    <div><label>Albume</label><div id="lbAlbums"></div><button class="btn sm" id="btnAlbAdd">+ Adaugă la album</button></div>
+    <div id="lbStackBox" hidden><label>Stivă</label><div class="sub" id="lbStackTxt"></div>
+      <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px"><button class="btn sm" id="stkOpen">Deschide stiva</button><button class="btn sm" id="stkCover">Folosește ca copertă</button><button class="btn sm" id="stkOut">Scoate din stivă</button><button class="btn sm bad" id="stkDel">Desface stiva</button></div></div>
+    <div id="lbCamBox" hidden><label>Cameră și setări</label><div class="det" id="lbCam" style="grid-template-columns:1fr"></div></div>
+    <div><label>Detalii fișier</label><div class="det">
+      <div>Rezoluție: <b id="lbRes"></b></div><div>Dimensiune: <b id="lbSize"></b></div>
+      <div>Format: <b id="lbFmt"></b></div><div>Vector: <b id="lbDim"></b></div>
+      <div id="lbPlaceRow" hidden style="grid-column:1/-1">Locație: <button class="chip" id="lbPlace" title="Arată pozele din această localitate"></button></div>
+      <div id="lbGpsRow" hidden style="grid-column:1/-1">Coordonate: <b id="lbGps" class="mono"></b>
+        <a id="lbGpsLink" href="#" target="_blank" rel="noopener noreferrer" title="Se deschide în browser, pe openstreetmap.org (necesită internet)">Deschide în hartă ↗</a>
+        <button class="btn sm" id="lbNear" style="margin-top:6px" title="Arată pozele făcute în apropiere de această locație">Poze din apropiere</button></div></div></div>
+    <button class="btn sm" id="rotReset" hidden>Resetează rotația</button>
+    <button class="btn pri sm" id="btnSim" style="margin-top:auto">Găsește poze similare</button>
+    <div class="row" style="justify-content:space-between;padding-top:12px;border-top:1px solid var(--line)">
+      <button class="btn bad sm" id="btnDel" title="Scoate poza din bibliotecă. Fișierul de pe disc NU se șterge."><span id="icTr" style="display:flex"></span><span class="delTxt">Elimină din bibliotecă</span></button>
+      <a class="btn sm" id="btnDl" href="#" style="text-decoration:none"><span id="icDl" style="display:flex"></span>Descarcă</a></div>
+  </div>
+</div></div>
+
+<div id="selBar" class="glass"><b id="selCount"></b>
+  <button class="btn sm" id="selFav">♥ Favorite</button><button class="btn sm" id="selArchive">Arhivează</button><button class="btn sm" id="selStack" title="Strânge pozele selectate într-o singură miniatură">Stivuiește</button><button class="btn sm" id="selTagAdd">+ Etichetă</button><button class="btn sm" id="selTagDel">− Etichetă</button>
+  <button class="btn sm" id="selMeta" title="Scrie data și locația în fișierele selectate (EXIF)">Dată/locație…</button><button class="btn sm" id="selAlbum">Album…</button><button class="btn sm" id="selAlbumDel" hidden>Scoate din album</button>
+  <button class="btn sm bad" id="selExclude"><span class="delTxt">Elimină din bibliotecă</span></button><button class="btn sm" id="selAll">Selectează tot</button><button class="btn pri sm" id="selClear">Gata</button></div>
+
+<div id="trBar" class="glass"><b id="trCount"></b>
+  <button class="btn pri sm" id="trRestore">Restaurează</button><button class="btn sm bad" id="trPurge">Șterge definitiv</button>
+  <button class="btn sm" id="trAll">Selectează tot</button><button class="btn sm" id="trDone">Gata</button></div>
+
+<div class="overlay" id="pprof"><div class="modal" style="max-width:760px">
+  <div class="mh"><b id="pprofTitle">Persoană</b><button class="iconbtn" id="pprofClose" aria-label="Închide"><span id="icX11" style="display:flex"></span></button></div>
+  <div class="mb" id="pprofBody"></div>
+</div></div>
+<div class="overlay" id="tree"><div class="modal" style="max-width:1200px;height:88vh">
+  <div class="mh"><b>Arbore genealogic</b>
+    <div class="row" style="gap:8px"><label class="sub">Vedere <select id="treeMode" class="field"><option value="hourglass">Clepsidră</option><option value="extended">Extins (toate rudele)</option><option value="timeline">Cronologie</option></select></label><label class="sub">Centrat pe <select id="treeRoot" class="field"></select></label>
+      <label class="sub">Strămoși <select id="treeUp" class="field"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
+      <label class="sub">Descendenți <select id="treeDown" class="field"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option></select></label>
+      <button class="btn sm" id="treeIn" aria-label="Mărește">＋</button><button class="btn sm" id="treeOut" aria-label="Micșorează">－</button><button class="btn sm" id="treeFit">Potrivește</button></div>
+    <button class="iconbtn" id="treeClose" aria-label="Închide"><span id="icX12" style="display:flex"></span></button></div>
+  <div class="mb" style="flex:1;padding:0;overflow:hidden"><div id="treeHost"></div><div class="sub" style="padding:6px 14px">Clic pe o persoană = o centrează; clic pe cea centrată = fișa ei. Trage pentru a muta, rotița pentru zoom.</div></div>
+</div></div>
+<div class="overlay" id="albPick"><div class="modal" style="max-width:420px"><div class="mh"><b>Adaugă la album</b><button class="iconbtn" id="albPickClose" aria-label="Închide"><span id="icX4" style="display:flex"></span></button></div>
+  <div class="mb"><div id="albPickList" class="col" style="gap:6px"></div>
+    <div class="row" style="gap:8px"><input class="field grow" id="albPickNew" placeholder="Album nou…"><button class="btn pri sm" id="albPickCreate">Creează</button></div></div></div></div>
+
+<div class="overlay" id="stk"><div class="modal" style="max-width:1000px">
+  <div class="mh"><div><b>Stive propuse</b><div class="sub">Perechi (același nume, formate diferite) și rafale. Nimic nu se grupează fără acceptarea ta; pozele rămân în bibliotecă și le poți desface oricând.</div></div>
+    <button class="iconbtn" id="stkClose" aria-label="Închide">✕</button></div>
+  <div class="mb">
+    <div class="box">
+      <div class="row" style="gap:10px"><label class="sub">Prag de similaritate pentru rafale</label><input type="range" id="stkThr" min="0.70" max="0.99" step="0.01" value="0.99"><b class="mono" id="stkThrV">0.99</b>
+        <button class="btn pri sm" id="stkScan">Caută</button><button class="btn sm" id="stkAll" hidden>Acceptă toate</button></div>
+      <div class="sub mono" id="stkStat">—</div>
+      <div class="sub">Rafală = poze făcute la cel mult 3 secunde una după alta, în același folder, foarte asemănătoare cu prima din grup. Prag mare = doar cadre aproape identice; prag mic = mai multe grupuri, cu risc să prindă și cadre diferite.</div>
+    </div>
+    <div id="stkList" class="col" style="gap:14px"></div>
+    <div><button class="btn" id="stkMore" hidden>Arată mai multe</button></div>
+  </div>
+</div></div>
+<div class="overlay" id="dup"><div class="modal" style="max-width:1000px">
+  <div class="mh"><div><b>Duplicate și poze asemănătoare</b><div class="sub" id="dupSub">„Păstrează” scoate celelalte copii din bibliotecă.</div></div>
+    <button class="iconbtn" id="dupClose" aria-label="Închide"><span id="icX5" style="display:flex"></span></button></div>
+  <div class="mb">
+    <div class="row" style="gap:8px"><button class="chip on" id="dupTabExact">Identice</button><button class="chip" id="dupTabNear">Asemănătoare</button></div>
+    <div id="dupExactInfo" class="sub">Fișiere cu exact același conținut (hash identic), indiferent de nume sau folder.</div>
+    <div id="dupNearCtl" class="box" hidden>
+      <div class="row" style="gap:10px"><label class="sub">Prag de similaritate</label><input type="range" id="dupThr" min="0.70" max="0.99" step="0.01" value="0.95"><b class="mono" id="dupThrV">0.95</b>
+        <button class="btn pri sm" id="dupScan">Caută</button><button class="btn sm bad" id="dupCancel" hidden>Anulează</button><button class="btn sm" id="dupCalBtn" title="Vezi ce înseamnă fiecare scor pe pozele tale">Calibrează pragul</button></div>
+      <div class="prog"><i id="dupBar"></i></div><div class="sub mono" id="dupStat">—</div>
+      <div id="dupCal" class="col" hidden></div>
+      <div class="sub">Prag mare = doar poze foarte apropiate (rafale, versiuni redimensionate). Prag mic = mai multe grupuri, inclusiv scene asemănătoare. Pragul bun depinde de colecția ta: începe de la 0.95 și coboară treptat.</div>
+    </div>
+    <div id="dupList" class="col" style="gap:14px"></div>
+    <div><button class="btn" id="dupMore" hidden>Arată mai multe</button></div>
+  </div>
+</div></div>
+
+<div class="overlay" id="cmp"><div class="modal" style="max-width:none;width:100%;height:100%;max-height:none">
+  <div class="mh" style="padding:10px 16px;border-bottom:1px solid var(--line)">
+    <div style="display:flex;align-items:center;gap:12px">
+      <b>Comparare</b>
+      <button class="btn sm" id="cmpSwap">↔ Inversează</button>
+      <button class="chip" id="cmpSync">Zoom sincronizat</button>
+      <button class="chip on" id="cmpInfo">Info</button>
+      <span id="cmpZoom" class="mono" style="font-size:12px;color:var(--dim)">100%</span>
+    </div>
+    <button class="iconbtn" id="cmpClose" aria-label="Închide"><span id="icX6" style="display:flex"></span></button>
+  </div>
+  <div style="display:flex;flex:1;min-height:0">
+    <div class="cmp-side" id="cmpBoxL">
+      <img id="cmpThumbL" class="cmp-thumb">
+      <img id="cmpImgL" class="cmp-img">
+      <div id="cmpLoadL" class="cmp-loading" hidden>Se încarcă…</div>
+      <div class="cmp-label" id="cmpLabelL">Stânga</div>
+      <div id="cmpNavL" class="cmp-nav" hidden>
+        <button class="nav" id="cmpNavLL" aria-label="Anterior">←</button>
+        <button class="nav" id="cmpNavLR" aria-label="Următor">→</button>
+      </div>
+      <div id="cmpMetaL" class="cmp-meta"></div>
+    </div>
+    <div style="width:2px;background:var(--line);flex:none"></div>
+    <div class="cmp-side" id="cmpBoxR">
+      <img id="cmpThumbR" class="cmp-thumb">
+      <img id="cmpImgR" class="cmp-img">
+      <div id="cmpLoadR" class="cmp-loading" hidden>Se încarcă…</div>
+      <div class="cmp-label" id="cmpLabelR">Dreapta</div>
+      <div id="cmpNavR" class="cmp-nav" hidden>
+        <button class="nav" id="cmpNavRL" aria-label="Anterior">←</button>
+        <button class="nav" id="cmpNavRR" aria-label="Următor">→</button>
+      </div>
+      <div id="cmpMetaR" class="cmp-meta"></div>
+    </div>
+  </div>
+</div></div>
+
+<input type="file" id="file" accept="image/*,.heic,.heif,.cr2,.cr3,.nef,.arw,.dng,.raf,.orf,.rw2,.pef,.srw" multiple hidden>
+<div class="overlay" id="help"><div class="modal" style="max-width:640px">
+  <div class="mh"><b>Scurtături de tastatură</b><button class="iconbtn" id="helpClose" aria-label="Închide"><span id="icX8" style="display:flex"></span></button></div>
+  <div class="mb">
+    <div class="box"><b>General</b><div class="det" style="grid-template-columns:70px 1fr;font-size:12px"><b>/</b><span>caută (mută cursorul în bara de căutare)</span><b>B</b><span>arată / ascunde bara de navigare</span><b>?</b><span>această fereastră</span><b>Ctrl / Shift + click</b><span>selectează poze (Shift = interval)</span></div></div>
+    <div class="box"><b>Vizualizare imagine</b><div class="det" style="grid-template-columns:70px 1fr;font-size:12px"><b>← →</b><span>poza precedentă / următoare (oprește slideshow)</span><b>+ −</b><span>mărește / micșorează (și roata mouse-ului)</span><b>0 / 1</b><span>potrivit în fereastră / mărime reală (100%)</span><b>Spațiu</b><span>pornește / oprește slideshow</span><b>R</b><span>rotește dreapta (90°)</span><b>Shift+R</b><span>rotește stânga (90°)</span><b>C</b><span>compară cu poza următoare</span><b>F</b><span>full view / ecran complet</span><b>I</b><span>arată / ascunde detaliile</span><b>Dublu-click</b><span>zoom rapid; trage pentru a muta imaginea</span><b>Esc</b><span>ieși din full view / închide</span></div></div>
+    <div class="box"><b>Comparare</b><div class="det" style="grid-template-columns:70px 1fr;font-size:12px"><b>Q / E</b><span>navigare imagine stânga (←/→)</span><b>A / D</b><span>navigare imagine dreapta (←/→)</span><b>S</b><span>zoom sincronizat on/off</span><b>X</b><span>inversează stânga ↔ dreapta</span><b>I</b><span>arată / ascunde informații fișier</span><b>Roată</b><span>zoom independent pe fiecare parte</span><b>Trage</b><span>panoramare independentă</span><b>Esc</b><span>închide compararea</span></div></div>
+  </div></div></div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script defer src="/static/js/i18n-en.js"></script>
+<script defer src="/static/js/i18n.js"></script>
+<script defer src="/static/js/core.js"></script>
+<script defer src="/static/js/gallery.js"></script>
+<script defer src="/static/js/timeline.js"></script>
+<script defer src="/static/js/viewer.js"></script>
+<script defer src="/static/js/stacks.js"></script>
+<script defer src="/static/js/panels.js"></script>
+<script defer src="/static/js/organize.js"></script>
+<script defer src="/static/js/map.js"></script>
+<script defer src="/static/js/admin.js"></script>
+<script defer src="/static/js/profile.js"></script>
+<script defer src="/static/js/people.js"></script>
+<script defer src="/static/js/family.js"></script>
+<script defer src="/static/js/tree.js"></script>
+<script defer src="/static/js/boot.js"></script>
+</body>
+</html>
