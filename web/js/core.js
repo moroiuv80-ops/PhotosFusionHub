@@ -26,7 +26,7 @@ async function api(url, opt) {
   const r = await fetch(url, { ...(opt || {}), headers: { 'X-PFH': '1', ...((opt && opt.headers) || {}) } }); let d = null;
   try { d = await r.json(); } catch (e) {}
   if (r.status === 401) { location.replace('/login'); throw new Error((d && d.detail) || r.statusText); }   // sesiune expirată (inactivitate) sau închisă
-  if (!r.ok) throw new Error((d && d.detail) || r.statusText);
+  if (!r.ok) { const e = new Error((d && d.detail) || r.statusText); e.status = r.status; throw e; }
   return d;
 }
 function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }

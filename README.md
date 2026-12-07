@@ -61,7 +61,7 @@ The app is built around a simple idea: **your memories live on a medium you cont
 **Family** (optional, off by default)
 * people: offline face detection and recognition with small models (YuNet + SFace), automatic grouping, naming, merging
 * person profiles and an interactive family tree; GEDCOM 5.5.1 import/export
-* private data: visible only to administrators and editors
+* personal data: administrators and editors manage it; viewers can only browse people and the family tree (read-only)
 
 **Multi-user**
 * accounts with roles (administrator / editor / viewer) and network access with sessions

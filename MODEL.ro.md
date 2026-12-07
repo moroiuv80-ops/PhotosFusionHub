@@ -58,5 +58,5 @@ Recunoașterea facială (secțiunea „Persoane”) folosește două modele mici
 
 Descarcă-le de la `https://huggingface.co/opencv/face_detection_yunet` și `https://huggingface.co/opencv/face_recognition_sface`
 (fișierele `.onnx`) și redenumește-le. Fără ele aplicația merge normal, iar „Persoane” rămâne oprită (`pfh check` o raportează ca opțională).
-Funcția se pornește din Panou → „Persoane (recunoaștere facială)” și e oprită implicit: sunt date biometrice, vizibile doar pentru
-administrator și editor. Prag de grupare: cosinus ≥ 0,45 (vezi `faces::MATCH`).
+Funcția se pornește din Panou → „Persoane (recunoaștere facială)” și e oprită implicit: sunt date biometrice, gestionate de
+administrator și editor (vizitatorii pot doar vedea persoanele cu nume și arborele genealogic). Prag de grupare: cosinus ≥ 0,45 (vezi `faces::MATCH`).

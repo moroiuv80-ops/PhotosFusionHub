@@ -93,7 +93,7 @@ All three work offline, on your own files, with no account. Individually, other 
 
 ## People and family tree (optional)
 
-Off by default: this is biometric and personal data, visible only to administrators and editors.
+Off by default: this is biometric and personal data. Administrators and editors manage it; viewers can browse the people (named ones only) and the family tree, read-only, with no GEDCOM export, face boxes in photos or editing.
 * **Offline face recognition** (small YuNet and SFace models): face detection, automatic grouping, names, merging groups and moving a face to another person. "Delete face data" removes them completely.
 * **Person profile:** name, birth and death dates (partial too: year only), place, notes, a chosen profile photo, and the places they appear in photos.
 * **Relationships:** parent/child and partner, with validation (no cycles, at most two biological parents, warnings on contradictory dates).

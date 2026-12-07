@@ -420,6 +420,17 @@ fn is_people(path: &str, query: Option<&str>) -> bool {
     path.starts_with("/api/people") || path.starts_with("/api/face/") || path.starts_with("/api/faces/") || (path.starts_with("/api/photo/") && path.ends_with("/faces")) || query.is_some_and(|q| q.split('&').any(|p| p.starts_with("person=")))
 }
 
+/// Vizitatorul poate CITI persoanele și arborele (lista, graful, locațiile unei persoane, decupajul feței ca avatar și filtrul `person=`).
+/// Rămân doar pentru administrator și editor: exportul GEDCOM, alegerea avatarului, chenarele fețelor din poze, datele faciale și orice scriere.
+fn viewer_reads_people(method: &Method, path: &str) -> bool {
+    if !is_safe(method) {
+        return false;
+    }
+    let places = path.strip_prefix("/api/people/").and_then(|r| r.strip_suffix("/places")).is_some_and(|id| !id.is_empty() && id.bytes().all(|b| b.is_ascii_digit()));
+    let people_path = path.starts_with("/api/people") || path.starts_with("/api/face") || path.ends_with("/faces");
+    path == "/api/people" || path == "/api/people/graph" || places || path.starts_with("/api/face/") || !people_path // `!people_path`: doar filtrul person= pe o rută obișnuită
+}
+
 /// Control de acces pentru clienți non-locali. `Err` = răspuns de refuz; `Ok(rol)` = cererea poate continua.
 /// Profilul propriu (nume, parolă) e permis oricărui rol autentificat.
 fn is_profile(method: &Method, path: &str) -> bool {
@@ -439,7 +450,7 @@ fn access(st: &AppState, headers: &HeaderMap, path: &str, query: Option<&str>, m
         }
         return Err(with_headers((StatusCode::FOUND, [(header::LOCATION, "/login")]).into_response()));
     };
-    if role == "viewer" && is_people(path, query) {
+    if role == "viewer" && is_people(path, query) && !viewer_reads_people(method, path) {
         return Err(deny("Persoanele sunt disponibile doar pentru administrator și editor."));
     }
     if role == "viewer" && path == "/api/stacks/suggest" {

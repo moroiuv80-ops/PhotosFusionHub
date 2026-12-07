@@ -867,6 +867,8 @@ const I18N_EN = {
   'Arată mai puține': 'Show fewer',
   'Caută o țară sau o localitate…': 'Search a country or place…',
   'Caută o țară sau o localitate': 'Search a country or place',
+  'Clic pe o persoană = fișa ei (date, rude, locații).': 'Click a person to open their profile (details, relatives, places).',
+  'Nicio persoană încă.': 'No people yet.',
   '{} ani': '{1} years',
   '{} luni': '{1} months',
   '1 an': '1 year',

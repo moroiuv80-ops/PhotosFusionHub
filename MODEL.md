@@ -58,5 +58,5 @@ Face recognition (the "People" section) uses two small fp32 models from [OpenCV 
 
 Download them from `https://huggingface.co/opencv/face_detection_yunet` and `https://huggingface.co/opencv/face_recognition_sface`
 (the `.onnx` files) and rename them. Without them the app works normally and "People" stays off (`pfh check` reports it as optional).
-The feature is switched on from the Panel → "People (face recognition)" and is off by default: it is biometric data, visible only to
-administrators and editors. Grouping threshold: cosine ≥ 0.45 (see `faces::MATCH`).
+The feature is switched on from the Panel → "People (face recognition)" and is off by default: it is biometric data, managed by
+administrators and editors (viewers can only browse named people and the family tree). Grouping threshold: cosine ≥ 0.45 (see `faces::MATCH`).

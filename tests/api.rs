@@ -680,11 +680,23 @@ async fn people_are_for_admin_and_editor_and_filter_the_gallery() {
     let pid = r["people"][0]["id"].as_i64().unwrap();
     assert_eq!(r["people"][0]["count"], 3);
 
-    // vizitatorul nu vede nimic legat de persoane: nici rutele, nici filtrul
-    assert_eq!(lan(&vi, "GET", "/api/people".into(), None).await.status, 403);
-    assert_eq!(lan(&vi, "GET", format!("/api/photos?person={pid}"), None).await.status, 403);
-    assert_eq!(lan(&vi, "GET", "/api/face/1".into(), None).await.status, 403);
+    // vizitatorul poate CITI persoanele și arborele (lista, graful, locațiile, decupajul feței, filtrul), nu și restul
+    assert_eq!(lan(&vi, "GET", "/api/people".into(), None).await.status, 200);
+    assert_eq!(lan(&vi, "GET", "/api/people/graph".into(), None).await.status, 200);
+    assert_eq!(lan(&vi, "GET", format!("/api/people/{pid}/places"), None).await.status, 200);
+    assert_eq!(lan(&vi, "GET", format!("/api/photos?person={pid}"), None).await.status, 200);
+    assert_ne!(lan(&vi, "GET", "/api/face/1".into(), None).await.status, 403);
     assert_eq!(lan(&vi, "GET", "/api/photos".into(), None).await.status, 200);
+    // ...dar nu exportul GEDCOM, datele faciale, chenarele din poze, alegerea avatarului și nicio scriere
+    assert_eq!(lan(&vi, "GET", "/api/people/gedcom".into(), None).await.status, 403);
+    assert_eq!(lan(&vi, "POST", "/api/people/gedcom".into(), Some(json!({}))).await.status, 403);
+    assert_eq!(lan(&vi, "GET", format!("/api/people/{pid}/faces"), None).await.status, 403);
+    assert_eq!(lan(&vi, "GET", "/api/photo/1/faces".into(), None).await.status, 403);
+    assert_eq!(lan(&vi, "POST", "/api/faces/clear".into(), None).await.status, 403);
+    assert_eq!(lan(&vi, "PATCH", format!("/api/people/{pid}"), Some(json!({"name": "X"}))).await.status, 403);
+    assert_eq!(lan(&vi, "DELETE", format!("/api/people/{pid}"), None).await.status, 403);
+    assert_eq!(lan(&vi, "POST", format!("/api/people/{pid}/relations"), Some(json!({}))).await.status, 403);
+    assert_eq!(lan(&vi, "POST", "/api/people".into(), Some(json!({"name": "X"}))).await.status, 403);
 
     // editorul vede și poate numi / uni, dar nu poate șterge datele sau porni funcția
     assert_eq!(lan(&ed, "GET", "/api/people".into(), None).await.status, 200);
@@ -802,10 +814,13 @@ async fn family_tree_api_roles_relations_and_errors() {
         async move { call(&app, m, &uri, LAN, &[("cookie", &tok), ("x-pfh", "1")], body).await }
     };
 
-    // vizitatorul nu vede și nu schimbă nimic din arbore
-    for (m, uri) in [("GET", "/api/people/graph"), ("GET", "/api/people/1/places"), ("POST", "/api/people"), ("POST", "/api/people/1/relations"), ("POST", "/api/faces/1/assign"), ("DELETE", "/api/people/1"), ("GET", "/api/people/gedcom"), ("POST", "/api/people/gedcom")] {
+    // vizitatorul poate doar citi arborele (graful, locațiile); nu schimbă nimic și nu exportă GEDCOM
+    for (m, uri) in [("POST", "/api/people"), ("POST", "/api/people/1/relations"), ("POST", "/api/faces/1/assign"), ("DELETE", "/api/people/1"), ("GET", "/api/people/gedcom"), ("POST", "/api/people/gedcom")] {
         assert_eq!(lan(&vi, m, uri.into(), Some(json!({}))).await.status, 403, "{m} {uri}");
     }
+    assert_eq!(lan(&vi, "GET", "/api/people/graph".into(), None).await.status, 200);
+    assert_eq!(lan(&vi, "GET", "/api/people/1/places".into(), None).await.status, 200);
+    assert_eq!(lan(&vi, "GET", "/api/people/gedcom".into(), None).await.status, 403);
 
     // editorul creează și leagă persoane; fișa se validează
     let mk = |name: &'static str, birth: &'static str| {

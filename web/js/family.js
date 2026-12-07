@@ -104,7 +104,7 @@ const PROFILE_FIELDS = [['first_name', 'Prenume'], ['last_name', 'Nume de famili
 
 function fillRels(rels, p) {
   const r = famRels(p.id);
-  rels.replaceChildren(relSection('Părinți', 'parent', r.parents, true), relSection('Parteneri', 'partner', r.partners, true), relSection('Copii', 'child', r.children, true), relSection('Frați și surori (deduși)', 'sib', r.sibs, false));
+  rels.replaceChildren(relSection('Părinți', 'parent', r.parents, !isViewer()), relSection('Parteneri', 'partner', r.partners, !isViewer()), relSection('Copii', 'child', r.children, !isViewer()), relSection('Frați și surori (deduși)', 'sib', r.sibs, false));
 }
 
 function renderProfile() {
@@ -114,12 +114,22 @@ function renderProfile() {
   who.append(el('b', '', personName(p)), el('div', 'sub', [famYears(p), p.photos ? `${p.photos.toLocaleString(LOCALE)} poze` : 'fără poze'].filter(Boolean).join(' · ')));
   const av = avatar(p, 'pbig'); FAM.avatarEl = av; head.append(av, who);
   const pick = el('div', 'avpick'); pick.hidden = true;
-  if (p.face != null) {                                      // fotografia de profil se alege dintre fețele persoanei
+  if (p.face != null && !isViewer()) {                       // fotografia de profil se alege dintre fețele persoanei
     const chg = el('button', 'btn sm', 'Schimbă fotografia'); chg.type = 'button'; chg.setAttribute('aria-expanded', 'false'); chg.style.marginTop = '6px';
     chg.onclick = () => { pick.hidden = !pick.hidden; chg.setAttribute('aria-expanded', String(!pick.hidden)); if (!pick.hidden) famAvatarPicker(p, pick); };
     who.append(chg);
   }
 
+  if (isViewer()) {                                          // vizitatorul: fișa doar de citire (fără formular, relații editabile sau acțiuni de modificare)
+    const ro = el('div', 'fgrid'), field = (label, txt) => { const d = el('div', 'flab'); d.append(el('span', 'sub', label), el('span', '', txt)); ro.append(d); return d; };
+    PROFILE_FIELDS.forEach(([k, label]) => { if (p[k]) field(label, p[k]); });
+    if (p.sex) field('Sex', p.sex === 'm' ? 'Bărbat' : 'Femeie');
+    if (p.notes) { const n = field('Notițe', p.notes); n.style.gridColumn = '1 / -1'; n.lastChild.style.whiteSpace = 'pre-wrap'; }
+    const acts = el('div', 'row'), tree = el('button', 'btn sm', 'Arbore'); acts.style.gap = '8px'; tree.onclick = () => { closeProfile(); openTree(p.id); }; acts.append(tree);
+    if (p.photos) { const ph = el('button', 'btn sm', 'Arată pozele'); ph.onclick = () => showPerson(p); acts.append(ph); }
+    const rels = el('div', 'rgrid'); fillRels(rels, p); FAM.relsBox = rels; const loc = el('div', 'rsec'); loc.hidden = true; loc.id = 'pprofPlaces';
+    body.replaceChildren(head, ro, acts, loc, rels); if (p.photos) famPlaces(p, loc); return;
+  }
   const form = el('div', 'fgrid'), inp = {};
   PROFILE_FIELDS.forEach(([k, label]) => {
     if (k === 'birth' || k === 'death') {

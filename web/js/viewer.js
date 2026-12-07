@@ -180,7 +180,7 @@ function lbAhead() {                         // 2 poze în direcția de mers, 1 
 // Chenare la trecerea cursorului peste fețe (doar admin/editor; vizitatorii nu au persoane). Pozițiile sunt fracții din imagine,
 // iar stratul #lbFaces are dimensiunea și transformarea imaginii, deci chenarele urmăresc zoom-ul, panoramarea și rotirea.
 async function lbFacesLoad(it, tok) {
-  if (S.view === 'trash' || !PPL.faces) return;
+  if (S.view === 'trash' || !PPL.faces || isViewer()) return;      // chenarele fețelor din poză: doar administrator și editor
   try {
     if (!it._faces) it._faces = (await api('/api/photo/' + it.id + '/faces')).faces;
     if (tok !== Z.tok) return;

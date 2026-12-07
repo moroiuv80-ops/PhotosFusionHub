@@ -59,7 +59,7 @@ Aplicația a fost gândită pornind de la o idee simplă: **amintirile tale stau
 **Familie** (opțional, oprit implicit)
 * persoane: detecție și recunoaștere facială offline cu modele mici (YuNet + SFace), grupare automată, nume, unire
 * fișa persoanei și arbore genealogic interactiv; import/export GEDCOM 5.5.1
-* date private: vizibile doar pentru administrator și editor
+* date personale: le gestionează administratorul și editorul; vizitatorii pot doar să vadă persoanele și arborele genealogic (doar citire)
 
 **Pentru mai mulți utilizatori**
 * conturi cu roluri (administrator / editor / vizitator) și acces din rețea cu sesiuni

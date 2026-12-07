@@ -93,7 +93,7 @@ Toate trei funcționează offline, pe fișierele tale, fără cont. Separat, alt
 
 ## Persoane și arbore genealogic (opțional)
 
-Oprite implicit: sunt date biometrice și personale, vizibile doar pentru administrator și editor.
+Oprite implicit: sunt date biometrice și personale. Administratorul și editorul le gestionează; vizitatorii pot vedea persoanele (doar cele cu nume) și arborele genealogic, doar pentru citire, fără export GEDCOM, chenarele fețelor din poze sau editare.
 * **Recunoaștere facială offline** (modele mici YuNet și SFace): detecția fețelor, gruparea lor automată, nume, unirea grupurilor și mutarea unei fețe la altă persoană. „Șterge datele faciale” le scoate complet.
 * **Fișa persoanei:** nume, date de naștere și deces (și parțiale: doar anul), loc, notițe, fotografie de profil aleasă, locurile în care apare în poze.
 * **Relații:** părinte/copil și partener, cu validări (fără cicluri, cel mult doi părinți biologici, avertismente la date contradictorii).
