@@ -105,7 +105,7 @@ function fmtDur(sec) {
 }
 function makeTile(it) {
   const c = el('div', 'card tile'), img = el('img');
-  img.loading = 'lazy'; img.decoding = 'async'; img.alt = it.name; img.src = '/api/thumb/' + it.id; c.appendChild(img);
+  img.loading = 'lazy'; img.decoding = 'async'; img.alt = it.name; img.src = '/api/thumb/' + it.id; fadeIn(img); c.appendChild(img);
   if (it.stack > 1) { const b = el('div', 'stackbadge'); b.innerHTML = ic('layers', 12) + '<span>' + it.stack + '</span>'; b.title = tr('Stivă de ' + it.stack + ' poze'); c.appendChild(b); }
   if (it.kind === 'video') c.appendChild(el('div', 'vbadge', fmtDur(it.duration)));
   if (it.score !== undefined) { const b = el('div', 'score', Math.round(it.score * 100) + '%'); b.title = 'Similaritate cosine: ' + it.score.toFixed(4); c.appendChild(b); }
@@ -135,7 +135,7 @@ async function memSync() {
   try {
     const r = await api('/api/memories'); if (seq !== S.mseq || !r.length) return;
     box.replaceChildren(...r.map(m => {
-      const b = el('button', 'mem'), img = el('img'); img.loading = 'lazy'; img.alt = ''; img.src = '/api/thumb/' + m.cover_id;
+      const b = el('button', 'mem'), img = el('img'); img.loading = 'lazy'; img.alt = ''; img.src = '/api/thumb/' + m.cover_id; fadeIn(img);
       b.append(img, el('span', '', tr('În această zi') + ' · ' + m.year + ' · ' + m.count));
       b.onclick = () => { S.df = S.dt = m.date; S.dlabel = m.date; loadColl(); refilter(); }; return b;
     }));

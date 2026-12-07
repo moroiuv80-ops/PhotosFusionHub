@@ -10,7 +10,7 @@ const mapScale = () => 256 * Math.pow(2, MAP.z);                     // pixeli p
 
 async function enterMap() {
   if (S.view === 'map') return; if (S.geo && S.geo.fromMap) { clearLoc(); renderActive(); } clearSel(); closeLb(); hidePill(); showEmpty(''); setView('map'); S.items = []; grid.replaceChildren(); window.scrollTo({ top: 0 });
-  const box = $('#mapView'); box.replaceChildren(el('div', 'sub', tr('Se încarcă…')));
+  const box = $('#mapView'); box.replaceChildren(loadingNode(tr('Se încarcă…')));
   try {
     const [pts, world, rivers] = await Promise.all([api('/api/map'), MAP.world || fetch('/static/geo/world.json').then(r => r.json()), MAP.rivers || fetch('/static/geo/rivers.json').then(r => r.json()).catch(() => [])]);
     if (S.view !== 'map') return; MAP.world = world; MAP.rivers = rivers; MAP.pts = pts;

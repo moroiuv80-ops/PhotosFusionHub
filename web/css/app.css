@@ -10,7 +10,7 @@
   :root { color-scheme:dark; --bg:#020617; --glass:rgba(30,41,59,.72); --card:#0f172a; --card2:#020617; --line:#1e293b; --line2:#334155;
           --fg:#f1f5f9; --mut:#94a3b8; --dim:#8190a8; --acc:#6366f1; --acc2:#818cf8; --accbg:rgba(99,102,241,.16);
           --ok:#34d399; --warn:#fbbf24; --bad:#fb7185; --shadow:rgba(99,102,241,.25);
-          --acc-btn:#4f46e5; --acc-line:var(--acc-line); }
+          --acc-btn:#4f46e5; --acc-line:rgba(99,102,241,.4); }
   [data-theme=light] { color-scheme:light; --bg:#f1f5f9; --glass:rgba(255,255,255,.85); --card:#ffffff; --card2:#f8fafc; --line:#e2e8f0; --line2:#cbd5e1;
           --fg:#0f172a; --mut:#475569; --dim:#566579; --acc2:#4f46e5; --accbg:rgba(99,102,241,.1); --shadow:rgba(99,102,241,.18);
           --ok:#047857; --warn:#b45309; --bad:#be123c; }
@@ -367,12 +367,8 @@
   .tbar.dim rect { stroke-dasharray:4 3; opacity:.7; } .tbar:hover rect, .tbar:focus rect, .tbar.root rect { stroke:var(--acc); stroke-width:2.5; }
   .tbar text { fill:var(--fg); font-size:12px; pointer-events:none; } .taxis text, .tcap { fill:var(--mut); font-size:12px; } .taxis path { stroke:var(--line); } .taxis .tminor { opacity:.35; }
   .tnode { cursor:pointer; outline:none; }
-  .tnode rect { fill:var(--card2); stroke:var(--line2); stroke-width:1.5; }
-  .tnode.m rect { stroke:#60a5fa; } .tnode.f rect { stroke:#f472b6; }
-  .tnode:hover rect, .tnode:focus rect { stroke:var(--acc); stroke-width:2.5; }
-  .tnode.root rect { stroke:var(--acc); stroke-width:3; }
   .tnode .tsil { fill:var(--line); } .tnode .tsilf { fill:var(--mut); }
-  .tnode text { fill:var(--fg); font-size:14px; font-weight:600; pointer-events:none; } .tnode .tgiven { font-weight:400; font-size:13px; } .tnode .tyears { fill:var(--mut); font-size:11px; font-weight:400; }
+  .tnode text { fill:var(--fg); font-size:15px; font-weight:700; pointer-events:none; }
   #lbWho { position:absolute; z-index:5; display:flex; flex-direction:column; width:min(92%,360px); gap:6px; padding:8px; background:var(--card); border:1px solid var(--line2); border-radius:10px; box-shadow:0 8px 24px rgba(0,0,0,.5); }
   /* ---------- treapta 2 (HIG): materiale translucide, tipografie de sistem, umbre pe straturi, mișcare ----------
      Doar CSS. Se dezactivează singură cu „reduce motion” / „reduce transparency”. Revenire: backup `web-before-tier2-2026-11-30`. */
@@ -447,8 +443,6 @@
   .pc-main { display:flex; flex-direction:column; align-items:center; gap:6px; width:100%; background:none; border:0; border-radius:var(--r-md); padding:4px; color:var(--fg); text-align:center; }
   .pc-main:hover .pc-name { color:var(--acc2); }
   .pc-name { font-weight:600; overflow-wrap:anywhere; } .pc-name.un { color:var(--mut); font-weight:500; }
-  .loc-c { display:flex; flex-direction:column; gap:6px; }
-  .loc-cities { display:flex; flex-direction:column; gap:6px; margin-left:var(--sp-3); padding-left:var(--sp-3); border-left:2px solid var(--line); }
   a.btn { text-decoration:none; }
   @media (max-width:560px) { .pp-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; } .pcard2 { padding:12px 8px; } }
   /* alegerea fotografiei de profil dintre fețele persoanei */
@@ -469,12 +463,7 @@
   #treeHost::before { content:''; position:absolute; inset:0; pointer-events:none; background-image:radial-gradient(var(--tree-grid) 1px, transparent 1.3px); background-size:22px 22px; }   /* punctele „stau” pe fundal, în spatele cardurilor */
   #treeHost .tsvg { position:relative; }
   .tedges path { stroke-linecap:round; }
-  .tnode rect { filter:url(#tshadow); transition:filter var(--t-base) var(--ease); }
-  .tnode:hover rect, .tnode:focus rect, .tnode.root rect { filter:url(#tshadow-hi); }
   .tsh-near { flood-color:var(--tree-near); flood-opacity:1; } .tsh-far { flood-color:var(--tree-far); flood-opacity:1; }
-  @media (prefers-reduced-motion:reduce) { .tnode rect { transition:none; } }
-  .tnode rect { fill:var(--card); }   /* mai deschis decât fundalul „din spate”, ca să se vadă cum plutesc */
-  [data-theme=light] .tnode rect { fill:#fff; }
 
   /* ---- hartă „atlas” (eliminabil singur): paleta canvasului din js/map.js ---- */
   :root { --map-sea-1:#16314f; --map-sea-2:#08111f; --map-land-1:#35506b; --map-land-2:#2a3f55; --map-coast:rgba(186,214,240,.55); --map-edge:rgba(186,214,240,.28); --map-glow:rgba(120,170,220,.35); --map-grid:rgba(186,214,240,.10); --map-ink:rgba(210,226,244,.75); --map-ring:#f4ead2; --map-pin1:#8b8ff5; --map-pin2:#4f46e5; --map-river:rgba(140,190,240,.85); }
@@ -485,7 +474,106 @@
   .stackbadge svg { width:12px; height:12px; } .stackbadge ~ .score { top:36px; }
   .card:has(.stackbadge) { box-shadow:4px -4px 0 -1px var(--card2), 8px -8px 0 -2px var(--line); }   /* două „foi” în spate: se vede că sunt mai multe */
 
-  /* ---- stive (eliminabil singur): insigna de pe copertă și panoul din vizualizator ---- */
-  .stackbadge { position:absolute; left:8px; top:8px; display:flex; align-items:center; gap:4px; padding:3px 9px 3px 7px; border-radius:999px; background:rgba(2,6,23,.78); color:#fff; font:600 var(--fs-2xs) ui-monospace,Consolas,monospace; pointer-events:none; }
-  .stackbadge svg { width:12px; height:12px; } .stackbadge ~ .score { top:36px; }
-  .card:has(.stackbadge) { box-shadow:4px -4px 0 -1px var(--card2), 8px -8px 0 -2px var(--line); }   /* două „foi” în spate: se vede că sunt mai multe */
+  /* ---- finisaje v2 (eliminabil singur): doar tokeni; respectă prefers-reduced-motion ---- */
+  [data-theme=light] { --acc-line:rgba(79,70,229,.35); }
+  /* imagini care apar cu fade (clasele le pune fadeIn() din core.js) */
+  img.fade { opacity:0; transition:opacity var(--t-base) var(--ease); } img.fade.ld { opacity:1; }
+  .thumb img.fade { transition:opacity var(--t-base) var(--ease), transform .4s; }
+  .tile img.fade { transition:opacity var(--t-base) var(--ease), transform .2s, filter .2s, border-radius .2s; }
+  /* schelet de încărcare în ritmul cardurilor */
+  #skel i { border-radius:var(--r-sm); background:linear-gradient(100deg, var(--card) 30%, var(--line) 50%, var(--card) 70%); background-size:300% 100%; }
+  /* cifre stabile: contoare, viteze, scoruri, date */
+  .score, .date, .ni .nc, #stats, #statsCnt, #scanDetail, .pill, .badge, .vbadge, .stackbadge, .tl-tick::before { font-variant-numeric:tabular-nums; }
+  h1, h2, h3, .mh b, #empty b, #emptyTitle { text-wrap:balance; } .sub, #emptyTxt, .modal p { text-wrap:pretty; }
+  /* controale native în culorile aplicației */
+  :root { accent-color:var(--acc); caret-color:var(--acc2); }
+  ::selection { background:var(--accbg); color:inherit; }
+  [data-theme=dark] ::selection { background:rgba(129,140,248,.35); }
+  nav, #nav, .modal, .mb, #memories, #collBar, .side, #sugg { scrollbar-width:thin; scrollbar-color:var(--line2) transparent; }
+  /* bara de sus: elevație după derulare */
+  header { transition:box-shadow var(--t-base) var(--ease), border-color var(--t-base) var(--ease); }
+  header.scrolled { box-shadow:var(--sh-2); border-color:var(--line2); }
+  /* cardurile se ridică discret doar pe dispozitive cu mouse */
+  @media (hover:hover) { .card:not(.tile) { transition:border-color .2s, box-shadow .2s, transform var(--t-base) var(--ease); } .card:not(.tile):hover { transform:translateY(-2px); } }
+  /* inimioara „sare” când o bifezi (clasa .pop o pune setFav) */
+  @keyframes pfh-heart { 0% { transform:scale(1); } 40% { transform:scale(1.35); } 100% { transform:scale(1); } }
+  .heart.pop svg { animation:pfh-heart .36s var(--ease); }
+  .card.sel .chk, .tile.sel .chk { animation:pfh-pop var(--t-base) var(--ease); }
+  /* încărcare cu spinner */
+  @keyframes pfh-spin { to { transform:rotate(360deg); } }
+  .loading { display:flex; align-items:center; gap:var(--sp-2); padding:var(--sp-4) 0; }
+  .spin { width:14px; height:14px; border-radius:50%; border:2px solid var(--line2); border-top-color:var(--acc2); animation:pfh-spin .8s linear infinite; flex:none; }
+  /* stări goale */
+  #empty .ico { background:radial-gradient(circle at 30% 25%, var(--accbg), var(--card) 70%); border-color:var(--acc-line); box-shadow:var(--sh-1); color:var(--acc2); }
+  #empty b { font-size:var(--fs-xl); letter-spacing:-.01em; }
+  /* suprafețe mereu întunecate (stau peste fotografie, în ambele teme): în tema luminoasă primesc tokenii întunecați, ca pictogramele
+     și textul (currentColor, --fg, --mut) să rămână vizibile; contrastul e verificat de scripts/contrast-audit.mjs */
+  [data-theme=light] #lbBar, [data-theme=light] #lbClose, [data-theme=light] #ssOverlay, [data-theme=light] #lb.full .side {
+    color-scheme:dark; color:#f1f5f9; --fg:#f1f5f9; --mut:#94a3b8; --dim:#8190a8; --card:#0f172a; --card2:#020617; --line:#1e293b; --line2:#334155;
+    --glass:rgba(15,23,42,.78); --acc2:#818cf8; --accbg:rgba(99,102,241,.16); --acc-line:rgba(99,102,241,.4); --ok:#34d399; --warn:#fbbf24; --bad:#fb7185; }
+  .ic-purple { color:#c084fc; } [data-theme=light] .ic-purple { color:#7e22ce; }   /* pictograma „Panou”: mov pe ambele teme */
+  .ni.on .nc { color:var(--mut); }   /* contorul de pe elementul ales stă pe fundal colorat: --dim nu ajunge la 4,5:1 */
+  /* telefon: antetul și bara de instrumente încap în lățimea ecranului (căutarea se strânge, nu împinge butoanele afară) */
+  @media (max-width:560px) {
+    header .search { flex:1 1 0; min-width:0; } header .search input { min-width:0; }
+    .tb { gap:var(--sp-2); } .tb .grow { flex-basis:100%; height:0; }
+    .tb #sort { flex:1 1 0; min-width:0; max-width:100%; } .tb #k { flex:none; }
+  }
+  @media (prefers-reduced-motion:reduce) { img.fade, img.fade.ld, .thumb img.fade, .tile img.fade { transition:none; } .heart.pop svg, .card.sel .chk, .tile.sel .chk, .spin { animation:none; } header { transition:none; } .card:not(.tile):hover { transform:none; } }
+
+  /* ---- persoane: carduri și „Locații vizitate” compacte ---- */
+  .pcard2 { position:relative; padding:0 12px 14px; overflow:hidden; transition:box-shadow var(--t-base) var(--ease), border-color var(--t-base) var(--ease), transform var(--t-base) var(--ease); }
+  .pcard2::before { content:''; align-self:stretch; height:44px; margin:0 -12px -30px; background:linear-gradient(135deg,var(--accbg),transparent 85%); }
+  .pc-av { display:inline-flex; border-radius:50%; box-shadow:0 0 0 3px var(--card); transition:transform var(--t-base) var(--ease); }
+  .pc-av .pbig { width:88px; height:88px; }
+  .pc-av.un { box-shadow:0 0 0 3px var(--card),0 0 0 5px var(--line2); }
+  .pc-av.un .pbig { opacity:.85; }
+  .pc-main:hover .pc-av { transform:scale(1.04); }
+  .pc-main:focus-visible { outline:2px solid var(--acc2); outline-offset:2px; }
+  .pc-name { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; text-wrap:balance; }
+  .pc-years { font-variant-numeric:tabular-nums; min-height:1.2em; }
+  .pc-badge { position:absolute; top:10px; right:10px; padding:2px 8px; border-radius:999px; background:var(--card); border:1px solid var(--line); color:var(--mut); font:600 var(--fs-xs,12px) system-ui,sans-serif; font-variant-numeric:tabular-nums; }
+  .pc-badge::before { content:'▣ '; opacity:.7; } .pc-badge.none { opacity:.6; }
+  .pc-quick { display:flex; gap:6px; width:100%; } .pc-quick .field { flex:1; min-width:0; } .pc-quick .btn { flex:none; padding-inline:10px; }
+  .pc-cnt { margin-left:4px; opacity:.75; font-variant-numeric:tabular-nums; }
+  @media (hover:hover) { .pcard2:hover { transform:translateY(-2px); } }
+  .loc-sum { font-variant-numeric:tabular-nums; margin:2px 0 var(--sp-2); }
+  .loc-q { width:100%; max-width:none; margin-bottom:var(--sp-2); }
+  .loc-list { display:flex; flex-direction:column; gap:4px; max-height:min(46vh,420px); overflow:auto; scrollbar-width:thin; padding-right:4px; }
+  .loc-c { border:1px solid var(--line); border-radius:var(--r-md); background:var(--card); }
+  .loc-c > summary { display:flex; align-items:center; gap:8px; padding:6px 10px; cursor:pointer; list-style:none; flex-wrap:wrap; }
+  .loc-c > summary::-webkit-details-marker { display:none; }
+  .loc-c > summary::after { content:''; margin-left:auto; width:7px; height:7px; border-right:2px solid var(--mut); border-bottom:2px solid var(--mut); transform:rotate(-45deg); transition:transform var(--t-fast) var(--ease); }
+  .loc-c[open] > summary::after { transform:rotate(45deg); }
+  .loc-c > summary:focus-visible { outline:2px solid var(--acc2); outline-offset:-2px; border-radius:var(--r-md); }
+  .loc-chips { display:flex; flex-wrap:wrap; gap:6px; padding:2px 10px 10px; }
+  .loc-n { margin-left:6px; opacity:.7; font-variant-numeric:tabular-nums; }
+  .loc-more { border-style:dashed; }
+  @media (max-width:560px) { .pcard2 { padding:0 8px 12px; } .pcard2::before { margin:0 -8px -30px; } .pc-av .pbig { width:76px; height:76px; } }
+
+  /* ---- arbore: carduri de persoană (banda de sex, avatar cu inel, pastila de ani, insigna de poze) ---- */
+  .tnode { --sx:var(--line2); } .tnode.m { --sx:#60a5fa; } .tnode.f { --sx:#f472b6; }
+  .tnode .tcard { fill:var(--card); stroke:var(--line2); stroke-width:1.5; filter:url(#tshadow); transition:filter var(--t-base) var(--ease), stroke var(--t-fast); }
+  [data-theme=light] .tnode .tcard { fill:#fff; }
+  .tnode .tband { fill:var(--sx); }
+  .tnode .tring { fill:none; stroke:var(--sx); stroke-width:2; opacity:.9; }
+  .tnode .tsil { fill:color-mix(in srgb, var(--sx) 24%, var(--line)); } .tnode .tsilf { fill:color-mix(in srgb, var(--sx) 45%, var(--mut)); }
+  .tnode.dead image { filter:grayscale(.55); opacity:.9; }
+  .tnode .tgiven { font-weight:400; font-size:12.5px; fill:var(--mut); }
+  .tnode .tpill { fill:var(--line); stroke:none; }
+  .tnode .tyears { fill:var(--fg); font-size:11px; font-weight:500; font-variant-numeric:tabular-nums; }
+  .tnode .tage { fill:var(--mut); font-size:11.5px; font-weight:600; font-variant-numeric:tabular-nums; }
+  .tnode .troot-dot { fill:var(--acc); }
+  .tlift { transition:transform var(--t-base) var(--ease); }
+  .tnode:hover .tcard, .tnode:focus-visible .tcard { stroke:var(--acc); stroke-width:2; filter:url(#tshadow-hi); }
+  .tnode.root .tcard { stroke:var(--acc); stroke-width:2.5; filter:url(#tshadow-hi); }
+  @media (hover:hover) { .tnode:hover .tlift { transform:translateY(-2px); } }
+  .tnode:focus-visible .tlift { transform:translateY(-2px); }
+  @media (prefers-reduced-motion:reduce) { .tlift, .tnode .tcard { transition:none; } }
+  /* arbore: iconițe de relație la mijlocul legăturilor */
+  .tedges path.tadopt { stroke-dasharray:4 3; }
+  .trel circle { fill:var(--card); stroke:var(--line2); stroke-width:1.5; }
+  .trel g { fill:none; stroke:var(--acc); stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+  [data-theme=light] .trel g { stroke:#4f46e5; }
+  .trel.adoptive g { stroke:var(--mut); }
+  .trel.ended { opacity:.6; } .trel .tslash { stroke:var(--mut); }

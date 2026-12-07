@@ -862,4 +862,13 @@ const I18N_EN = {
   'Ora trebuie să fie în formatul HH:MM (ex. 01:00).': 'Time must be in HH:MM format (e.g. 01:00).',
   'Începutul ferestrei de noapte pentru indexare': 'Start of the night window for indexing',
   'Sfârșitul ferestrei de noapte pentru indexare': 'End of the night window for indexing',
+  '{} țări · {} localități': '{1} countries · {2} places',
+  '+ {} localități': '+ {1} more places',
+  'Arată mai puține': 'Show fewer',
+  'Caută o țară sau o localitate…': 'Search a country or place…',
+  'Caută o țară sau o localitate': 'Search a country or place',
+  '{} ani': '{1} years',
+  '{} luni': '{1} months',
+  '1 an': '1 year',
+  '1 lună': '1 month',
 };

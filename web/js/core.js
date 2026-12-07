@@ -39,10 +39,30 @@ const fmtEta = s => s == null ? '—' : s >= 3600 ? `${Math.floor(s / 3600)}h ${
 // ---------- temă ----------
 const SYSLIGHT = matchMedia('(prefers-color-scheme: light)');
 const storedTheme = () => { try { return localStorage.getItem('theme'); } catch (e) { return null; } };
+let themeReady = false;
 function setTheme(t, persist) {                    // se salvează DOAR alegerea ta; fără ea, tema urmează sistemul
-  document.documentElement.dataset.theme = t;
-  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = t === 'dark' ? '#0f172a' : '#f1f5f9';
-  if (persist) { try { localStorage.setItem('theme', t); } catch (e) {} } }
+  const apply = () => {
+    document.documentElement.dataset.theme = t;
+    const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = t === 'dark' ? '#0f172a' : '#f1f5f9';
+    if (persist) { try { localStorage.setItem('theme', t); } catch (e) {} }
+  };
+  // după prima aplicare, schimbarea temei se face cu încrucișare (View Transitions), dacă browserul o știe și nu ai cerut mișcare redusă
+  if (themeReady && document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches && document.documentElement.dataset.theme !== t) document.startViewTransition(apply);
+  else apply();
+  themeReady = true;
+}
+// imagine care apare cu fade când s-a încărcat (apelată DUPĂ ce i-ai pus src); una deja în cache nu clipește
+function fadeIn(img) {
+  if (img.complete && img.naturalWidth) return img;
+  img.classList.add('fade');
+  const done = () => img.classList.add('ld');
+  img.addEventListener('load', done, { once: true }); img.addEventListener('error', done, { once: true });
+  return img;
+}
+// „Se încarcă…” cu spinner; textul trece prin același dicționar ca restul interfeței
+const loadingNode = txt => { const d = el('div', 'sub loading'); d.append(el('i', 'spin'), el('span', '', txt)); return d; };
+// bara de sus capătă umbră după ce derulezi
+window.addEventListener('scroll', () => { const h = document.querySelector('header'); if (h) h.classList.toggle('scrolled', window.scrollY > 4); }, { passive: true });
 setTheme(storedTheme() || (SYSLIGHT.matches ? 'light' : 'dark'));
 SYSLIGHT.addEventListener('change', e => { if (!storedTheme()) setTheme(e.matches ? 'light' : 'dark'); });
 function themeChoice() { return storedTheme() || 'system'; }            // 'light' | 'dark' | 'system'

@@ -55,7 +55,7 @@ function liveGallery(s) {
 async function setFav(items, value) {
   try {
     await impPost('/api/bulk/favorite', { ids: items.map(i => i.id), value });
-    items.forEach(it => { it.fav = value; if (it._heart) it._heart.classList.toggle('on', value); });
+    items.forEach(it => { it.fav = value; if (it._heart) { it._heart.classList.toggle('on', value); if (value) { it._heart.classList.add('pop'); setTimeout(() => it._heart && it._heart.classList.remove('pop'), 400); } } });
     if (S.items[S.cur] && items.includes(S.items[S.cur])) lbHeart(S.items[S.cur]);
     if (S.coll && S.coll.type === 'fav' && !value) items.forEach(it => { if (it._el && S.mode === 'gallery') it._el.style.opacity = '.35'; });
   } catch (e) { toast(e.message, 5000); }

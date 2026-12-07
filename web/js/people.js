@@ -1,6 +1,6 @@
 // Decupajul feței, sau o siluetă la persoanele fără nicio față (create manual, de ex. strămoși).
 function avatar(p, cls) {
-  if (p.face != null) { const im = el('img', cls); im.src = '/api/face/' + p.face; im.alt = ''; im.loading = 'lazy'; return im; }
+  if (p.face != null) { const im = el('img', cls); im.src = '/api/face/' + p.face; im.alt = ''; im.loading = 'lazy'; return fadeIn(im); }
   const s = el('span', cls + ' sil'); s.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/></svg>'; return s;
 }
 // ---------- persoane (recunoaștere facială) ----------
@@ -32,7 +32,7 @@ const plain = s => (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCas
 async function enterPeople() {
   if (S.view === 'people') return; layoutOff(); clearSel(); closeLb(); hidePill(); showEmpty(''); setView('people');
   S.items = []; grid.replaceChildren(); window.scrollTo({ top: 0 }); renderLib(true);
-  const box = $('#peopleView'); box.replaceChildren(el('div', 'sub', 'Se încarcă…'));
+  const box = $('#peopleView'); box.replaceChildren(loadingNode('Se încarcă…'));
   try { await famLoad(); } catch (e) { box.replaceChildren(el('div', 'sub', e.message)); return; }
   if (S.view === 'people') buildPeoplePanel();
 }
@@ -50,10 +50,10 @@ function buildPeoplePanel() {
   [['name', 'Nume (A–Z)'], ['photos', 'Număr de poze'], ['birth', 'An naștere']].forEach(([v, t]) => sort.append(new Option(t, v))); sort.value = PP.sort; sort.onchange = () => { PP.sort = sort.value; paintPeopleGrid(); };
   const chips = el('div', 'chips'); chips.style.margin = '0';
   [['all', 'Toate'], ['named', 'Cu nume'], ['unnamed', 'De identificat'], ['nophotos', 'Fără poze']].forEach(([v, t]) => {
-    const c = el('button', 'chip' + (PP.filter === v ? ' on' : ''), t); c.dataset.f = v; c.setAttribute('aria-pressed', String(PP.filter === v));
+    const c = el('button', 'chip' + (PP.filter === v ? ' on' : ''), t); c.dataset.f = v; c.dataset.t = t; c.setAttribute('aria-pressed', String(PP.filter === v));
     c.onclick = () => { PP.filter = v; chips.querySelectorAll('.chip').forEach(x => { x.classList.toggle('on', x.dataset.f === v); x.setAttribute('aria-pressed', String(x.dataset.f === v)); }); paintPeopleGrid(); }; chips.append(c);
   });
-  bar.append(q, sort, chips);
+  PP.chips = chips; bar.append(q, sort, chips);
   PP.grid = el('div', 'pp-grid'); box.replaceChildren(head, bar, el('div', 'sub pp-note', 'Clic pe o persoană = fișa ei (date, rude, locații). Persoanele „de identificat” sunt grupuri de fețe fără nume: scrie un nume ca să le salvezi.'), PP.grid);
   paintPeopleGrid();
 }
@@ -65,6 +65,8 @@ function paintPeopleGrid() {
   const byName = (a, b) => (!!b.name - !!a.name) || personName(a).localeCompare(personName(b), LOCALE);
   list.sort(PP.sort === 'photos' ? (a, b) => b.photos - a.photos || byName(a, b) : PP.sort === 'birth' ? (a, b) => (a.birth || '9').localeCompare(b.birth || '9') || byName(a, b) : byName);
   PP.info.textContent = `${list.length.toLocaleString(LOCALE)} / ${all.length.toLocaleString(LOCALE)}`;
+  const cnt = { all: all.length, named: all.filter(p => p.name).length, unnamed: all.filter(p => !p.name).length, nophotos: all.filter(p => !p.photos).length };
+  PP.chips.querySelectorAll('.chip').forEach(c => { c.textContent = tr(c.dataset.t) + ' '; c.append(el('span', 'pc-cnt', cnt[c.dataset.f].toLocaleString(LOCALE))); });
   if (!all.length) { PP.grid.replaceChildren(el('div', 'sub', PPL.enabled ? 'Nicio persoană încă. Fețele se analizează la scanare.' : 'Nicio persoană încă. Pornește recunoașterea facială din Panou sau adaugă manual o persoană.')); return; }
   if (!list.length) { PP.grid.replaceChildren(el('div', 'sub', 'Nicio persoană nu se potrivește.')); return; }
   // câte 120 de carduri odată: mii de grupuri de fețe „de identificat” ar fi mii de noduri cu imagine și câmp de text
@@ -78,10 +80,12 @@ function paintPeopleGrid() {
 
 function personCard(p) {
   const card = el('div', 'pcard2'), main = el('button', 'pc-main'); main.type = 'button'; main.title = 'Deschide fișa';
-  main.append(avatar(p, 'pbig'), el('span', 'pc-name' + (p.name ? '' : ' un'), p.name ? personName(p) : tr('De identificat')), el('span', 'sub', [famYears(p), tr(p.photos ? `${p.photos.toLocaleString(LOCALE)} poze` : 'fără poze')].filter(Boolean).join(' · ')));
+  const av = el('span', 'pc-av' + (p.name ? '' : ' un')); av.append(avatar(p, 'pbig'));
+  main.append(av, el('span', 'pc-name' + (p.name ? '' : ' un'), p.name ? personName(p) : tr('De identificat')), el('span', 'sub pc-years', famYears(p)));
+  card.append(el('span', 'pc-badge' + (p.photos ? '' : ' none'), p.photos ? p.photos.toLocaleString(LOCALE) : '0')); card.lastChild.title = tr(p.photos ? `${p.photos.toLocaleString(LOCALE)} poze` : 'fără poze');
   main.onclick = () => openProfile(p.id); card.append(main);
   if (!p.name) {                                         // etichetare rapidă direct pe card
-    const row = el('div', 'row'), inp = el('input', 'field'), ok = el('button', 'btn sm pri', 'Salvează'); row.style.cssText = 'gap:6px;width:100%;flex-wrap:nowrap'; inp.placeholder = 'Dă un nume'; inp.maxLength = 60; inp.setAttribute('aria-label', 'Numele persoanei'); inp.style.cssText = 'flex:1;min-width:0';
+    const row = el('div', 'pc-quick'), inp = el('input', 'field'), ok = el('button', 'btn sm pri'); ok.innerHTML = ic('check', 16); ok.title = tr('Salvează'); ok.setAttribute('aria-label', 'Salvează'); inp.placeholder = 'Dă un nume'; inp.maxLength = 60; inp.setAttribute('aria-label', 'Numele persoanei');
     const save = async () => { const n = inp.value.trim(); if (!n) { inp.focus(); return; } try { await apiJ('/api/people/' + p.id, 'PATCH', { name: n }); await loadPeople(); await famChanged(); } catch (e) { toast(e.message, 6000); } };
     ok.onclick = save; inp.addEventListener('keydown', e => { if (e.key === 'Enter') save(); }); row.append(inp, ok); card.append(row);
   }

@@ -23,7 +23,7 @@ function leaveView() {
 }
 function makeTrashCard(it) {
   const c = el('div', 'card'), th = el('div', 'thumb'), img = el('img');
-  img.loading = 'lazy'; img.decoding = 'async'; img.alt = it.name; img.src = `/api/trash/${it.id}/thumb`; th.appendChild(img);
+  img.loading = 'lazy'; img.decoding = 'async'; img.alt = it.name; img.src = `/api/trash/${it.id}/thumb`; fadeIn(img); th.appendChild(img);
   if (it.kind === 'video') th.appendChild(el('div', 'vbadge', 'video'));
   const b = el('div', 'score', it.days_left === null ? 'în coș' : `${it.days_left} zile`); b.title = it.days_left === null ? 'Rămâne până golești coșul' : `Se șterge definitiv în ${it.days_left} zile`; th.appendChild(b);
   const chk = el('div', 'chk'); chk.innerHTML = ic('check'); th.appendChild(chk);

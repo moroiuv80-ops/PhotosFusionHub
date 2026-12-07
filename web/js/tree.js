@@ -2,7 +2,7 @@
 // Aranjament „clepsidră” în jurul unei persoane: strămoșii deasupra, descendenții dedesubt, partenerii alături, frații în același rând.
 // SVG simplu (fără librării), cu panoramare și zoom prin viewBox. Datele vin din FAM (family.js).
 const TREE = { root: null, up: 3, down: 2, vb: null, bounds: null, mode: 'hourglass' };   // mode: hourglass | extended | timeline
-const TW = 204, TH = 68, TGX = 24, TGY = 56, TMAX = 400;       // lățimea / înălțimea nodului, goluri, limita de noduri afișate
+const TW = 204, TH = 68, TGX = 40, TGY = 56, TMAX = 400;       // lățimea / înălțimea nodului, goluri, limita de noduri afișate
 const SVGNS = 'http://www.w3.org/2000/svg';
 const sv = (tag, attrs, parent) => { const e = document.createElementNS(SVGNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.append(e); return e; };
 
@@ -124,22 +124,53 @@ function treeEdges(pos, svg) {
     // magistrală: din fiecare părinte în jos, din copil în sus, legate printr-o linie orizontală între ei
     const lanes = [...fam.get(cp.y)].sort((a, b) => a[1] - b[1]), busY = cp.y - TGY * (lanes.findIndex(([k]) => k === famKey(ps)) + 1) / (lanes.length + 1), cx = cp.x + TW / 2;
     const xs = [cx, ...above.map(p => pos.get(p).x + TW / 2)];
-    sv('path', { d: `M${cx},${cp.y} V${busY} M${Math.min(...xs)},${busY} H${Math.max(...xs)} ` + above.map(p => `M${pos.get(p).x + TW / 2},${busY} V${pos.get(p).y + TH}`).join(' ') }, edges);
+    const adopt = g.parents.some(e => e.child === c && e.kind === 'adoptive' && above.includes(e.parent));   // copil adoptiv: tulpina lui punctată, cu iconiță
+    if (adopt) { sv('path', { d: `M${cx},${cp.y} V${busY}`, class: 'tadopt' }, edges); relBadge(edges, cx, (busY + cp.y) / 2, 'adoptive', false, tr('adoptiv')); }
+    sv('path', { d: `${adopt ? '' : `M${cx},${cp.y} V${busY} `}M${Math.min(...xs)},${busY} H${Math.max(...xs)} ` + above.map(p => `M${pos.get(p).x + TW / 2},${busY} V${pos.get(p).y + TH}`).join(' ') }, edges);
   });
   g.partners.forEach(x => {
     const a = pos.get(x.a), b = pos.get(x.b); if (!a || !b || a.y !== b.y) return;
     const [l, r] = a.x < b.x ? [a, b] : [b, a];
     sv('path', { d: `M${l.x + TW},${l.y + TH / 2} H${r.x}`, class: x.kind === 'married' ? 'tmarried' : 'tpartner' }, edges);
+    relBadge(edges, (l.x + TW + r.x) / 2, l.y + TH / 2, x.kind === 'married' ? 'married' : 'partner', !!x.end, relNote('partner', x));
   });
 }
 
 // (prenume, nume): din fișă; altfel numele afișat împărțit la ultimul spațiu.
+// Vârsta la data vizualizării (sau la deces). Datele pot fi parțiale (AAAA, AAAA-LL): atunci rezultatul e aproximativ (~).
+// Fără naștere sau cu date contradictorii -> null; fără deces și peste 115 ani -> null (deces probabil necunoscut, nu afirmăm nimic).
+function treeAge(p, now = new Date()) {
+  const pd = s => { const m = /^(\d{4})(?:-(\d{2}))?(?:-(\d{2}))?/.exec(s || ''); return m ? { y: +m[1], m: m[2] ? +m[2] : 0, d: m[3] ? +m[3] : 0 } : null; };
+  const b = pd(p.birth), dd = pd(p.death), e = dd || { y: now.getFullYear(), m: now.getMonth() + 1, d: now.getDate() };
+  if (!b || b.y < 1) return null;
+  const exact = !!(b.m && b.d && e.m && e.d), bm = b.m || 1, bd = b.d || 1, em = e.m || 1, ed = e.d || 1;
+  const months = (e.y - b.y) * 12 + (em - bm) - (ed < bd ? 1 : 0);
+  if (months < 0 || (!dd && months >= 116 * 12)) return null;
+  return months < 24 ? { n: months, unit: 'm', approx: !exact, dead: !!dd } : { n: Math.floor(months / 12), unit: 'y', approx: !exact, dead: !!dd };
+}
+function treeAgeText(a) {
+  if (!a) return '';
+  const u = a.unit === 'm' ? (a.n === 1 ? tr('1 lună') : tr(`${a.n} luni`)) : (a.n === 1 ? tr('1 an') : tr(`${a.n} ani`));
+  return (a.dead ? '† ' : '') + (a.approx ? '~' : '') + u;
+}
+// pictograme de relație (căi în grila 24×24, desenate cu contur): inele = căsătoriți, inimă = parteneri, mână cu inimă = adoptiv
+const REL_ICON = {
+  married: '<circle cx="9" cy="12" r="5"/><circle cx="15" cy="12" r="5"/>',
+  partner: '<path d="M12 20s-7-4.4-9-9c-1.3-3 .5-6 3.5-6 2 0 3.5 1 5.5 3 2-2 3.5-3 5.5-3 3 0 4.8 3 3.5 6-2 4.6-9 9-9 9z"/>',
+  adoptive: '<path d="M12 11.5s-4-2.4-4-5a2.3 2.3 0 014-1.5 2.3 2.3 0 014 1.5c0 2.600-4 5-4 5z"/><path d="M3 15c3 0 4 3 7 3h4c1.5 0 2.5-1 2.5-2M21 14l-4 3.5"/>',
+};
+function relBadge(parent, cx, cy, kind, ended, tip) {
+  const g = sv('g', { class: 'trel ' + kind + (ended ? ' ended' : ''), transform: `translate(${cx},${cy})` }, parent);
+  sv('circle', { r: 12 }, g);
+  const ic = sv('g', { transform: 'translate(-9,-9) scale(.75)' }, g); ic.innerHTML = REL_ICON[kind] + (ended ? '<path d="M4 4l16 16" class="tslash"/>' : '');
+  sv('title', {}, g).textContent = tip;
+}
 function nameLines(p) {
   if (p.first_name || p.last_name) return [p.first_name, p.last_name];
   const n = personName(p), i = n.lastIndexOf(' ');
   return i < 0 ? ['', n] : [n.slice(0, i), n.slice(i + 1)];
 }
-const TEXT_W = TW - 66;
+const TX = 64, TEXT_W = TW - TX - 10;
 
 function renderTree() {
   const fits = [];
@@ -162,6 +193,7 @@ function renderTree() {
   TREE.vb = TREE.vb || { ...TREE.bounds };
   const svg = sv('svg', { class: 'tsvg', role: 'group', 'aria-label': 'Arbore genealogic' });
   const defs = sv('defs', {}, svg); sv('circle', { cx: .5, cy: .5, r: .5 }, sv('clipPath', { id: 'tclip', clipPathUnits: 'objectBoundingBox' }, defs));
+  sv('rect', { width: TW, height: TH, rx: 10 }, sv('clipPath', { id: 'tcardclip' }, defs));
   // adâncime: cardurile plutesc deasupra fundalului (umbră în două straturi); la hover/focus se ridică mai mult
   [['tshadow', 4, 9, 'tshadow-a'], ['tshadow-hi', 7, 16, 'tshadow-a']].forEach(([id, dy, blur]) => {
     const fl = sv('filter', { id, x: '-20%', y: '-25%', width: '140%', height: '160%', 'color-interpolation-filters': 'sRGB' }, defs);
@@ -171,17 +203,22 @@ function renderTree() {
   treeEdges(pos, svg);
   const nodes = sv('g', {}, svg);
   pos.forEach((v, id) => {
-    const p = FAM.by.get(id), n = sv('g', { class: 'tnode ' + (p.sex || '') + (id === TREE.root ? ' root' : ''), transform: `translate(${v.x},${v.y})`, tabindex: 0, role: 'button' }, nodes);
-    const yrs = famYears(p); n.setAttribute('aria-label', personName(p) + (yrs ? ', ' + yrs : ''));
-    sv('rect', { width: TW, height: TH, rx: 10 }, n);
-    const av = sv('g', { transform: 'translate(0,4)' }, n);
-    if (p.face != null) sv('image', { href: '/api/face/' + p.face, x: 9, y: 9, width: 40, height: 40, 'clip-path': 'url(#tclip)', preserveAspectRatio: 'xMidYMid slice' }, av);
-    else { sv('circle', { cx: 29, cy: 29, r: 20, class: 'tsil' }, av); sv('circle', { cx: 29, cy: 24, r: 6, class: 'tsilf' }, av); sv('path', { d: 'M17 44c1-7 6-10 12-10s11 3 12 10z', class: 'tsilf' }, av); }
-    // prenumele pe un rând, numele de familie pe al doilea, anii pe al treilea; un text prea lung se strânge să încapă
+    const p = FAM.by.get(id), n = sv('g', { class: 'tnode ' + (p.sex || '') + (p.death ? ' dead' : '') + (id === TREE.root ? ' root' : ''), transform: `translate(${v.x},${v.y})`, tabindex: 0, role: 'button' }, nodes);
+    const yrs = famYears(p); n.setAttribute('aria-label', personName(p) + (yrs ? ', ' + yrs : '') + (treeAgeText(treeAge(p)) ? ', ' + treeAgeText(treeAge(p)) : ''));
+    const lift = sv('g', { class: 'tlift' }, n);                           // ridicarea la hover se aplică aici: transform-ul nodului e poziția lui
+    sv('rect', { class: 'tcard', width: TW, height: TH, rx: 10 }, lift);
+    sv('rect', { class: 'tband', width: 5, height: TH, 'clip-path': 'url(#tcardclip)' }, lift);   // accentul de sex: bandă pe marginea stângă
+    sv('circle', { cx: 31, cy: 34, r: 24, class: 'tring' }, lift);
+    if (p.face != null) sv('image', { href: '/api/face/' + p.face, x: 9, y: 12, width: 44, height: 44, 'clip-path': 'url(#tclip)', preserveAspectRatio: 'xMidYMid slice' }, lift);
+    else { sv('circle', { cx: 31, cy: 34, r: 22, class: 'tsil' }, lift); sv('circle', { cx: 31, cy: 29, r: 6.5, class: 'tsilf' }, lift); sv('path', { d: 'M19 49c1-7.5 6.5-11 12-11s11 3.5 12 11z', class: 'tsilf' }, lift); }
+    // prenumele (subțire), numele de familie (îngroșat), anii într-o pastilă; un text prea lung se strânge să încapă
     const nm = personName(p), [given, sur] = nameLines(p);
-    const line = (txt, y, cls) => { if (!txt) return; const t = sv('text', { x: 58, y, class: cls }, n); t.textContent = txt; fits.push(t); };
-    line(given, 24, 'tgiven'); line(sur, 42, 'tname'); line(yrs, 58, 'tyears');
-    sv('title', {}, n).textContent = nm + (yrs ? ' · ' + yrs : '');
+    const line = (txt, y, cls) => { if (!txt) return; const t = sv('text', { x: TX, y, class: cls }, lift); t.textContent = txt; fits.push(t); };
+    line(given, 22, 'tgiven'); line(sur, 40, 'tname');
+    if (yrs) { const lab = yrs; sv('rect', { class: 'tpill', x: TX, y: 47, width: Math.round(lab.length * 6.4 + 14), height: 16, rx: 8 }, lift); sv('text', { x: TX + 7, y: 58.5, class: 'tyears' }, lift).textContent = lab; }
+    const age = treeAgeText(treeAge(p)); if (age) sv('text', { x: TW - 12, y: 58.5, class: 'tage', 'text-anchor': 'end' }, lift).textContent = age;
+    if (id === TREE.root) sv('circle', { cx: TW - 10, cy: 10, r: 3.5, class: 'troot-dot' }, lift);
+    sv('title', {}, n).textContent = nm + (yrs ? ' · ' + yrs : '') + (treeAgeText(treeAge(p)) ? ' · ' + treeAgeText(treeAge(p)) : '');
     const act = () => { if (TREE.moved) return; if (id === TREE.root) { closeTree(); openProfile(id); } else { TREE.root = id; TREE.vb = null; renderTree(); } };
     n.addEventListener('click', act);
     n.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); act(); } });

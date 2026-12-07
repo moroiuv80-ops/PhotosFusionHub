@@ -84,7 +84,7 @@ async function eventsLoad(reset) {
 }
 function makeEventCard(e) {
   const c = el('div', 'card ev'), th = el('div', 'thumb'), img = el('img'), title = fmtRange(e);
-  img.loading = 'lazy'; img.alt = title; img.src = '/api/thumb/' + e.cover; th.appendChild(img); th.appendChild(el('div', 'score', `${e.n} poze`));
+  img.loading = 'lazy'; img.alt = title; img.src = '/api/thumb/' + e.cover; fadeIn(img); th.appendChild(img); th.appendChild(el('div', 'score', `${e.n} poze`));
   const m = el('div', 'meta'), act = el('div', 'row'), mk = el('button', 'btn sm', 'Creează album');
   const where = e.place ? (e.place.name || `${e.place.lat.toFixed(3)}, ${e.place.lon.toFixed(3)}`) : '';
   mk.onclick = async ev => { ev.stopPropagation(); const n = prompt('Numele albumului:', [where, title, e.hint].filter(Boolean).join(' · ')); if (!n || !n.trim()) return;
