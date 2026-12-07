@@ -577,3 +577,15 @@
   [data-theme=light] .trel g { stroke:#4f46e5; }
   .trel.adoptive g { stroke:var(--mut); }
   .trel.ended { opacity:.6; } .trel .tslash { stroke:var(--mut); }
+
+  /* antet: grup de acțiuni (Importă / Panou / ajutor) */
+  .hactions { display:flex; align-items:center; gap:8px; margin-left:auto; flex:none; }
+  .hactions .btn { height:36px; min-width:36px; box-sizing:border-box; justify-content:center; border-radius:10px; }
+  .hactions .btn { padding:0 14px; }
+  .hactions #btnHelp { padding:0; width:36px; }
+  .hactions .btn .i { width:18px; height:18px; }
+  .hsep { width:1px; height:22px; background:var(--line2); flex:none; }
+  @media (max-width:1100px) { .hactions .btn { padding:0; width:36px; } }
+  @media (pointer:coarse) { .hactions .btn { height:var(--tap); min-width:var(--tap); } }
+  @media (max-width:560px) { .hsep { display:none; } .hactions { gap:6px; } }
+  @media (min-width:1101px) and (max-width:1480px) { .hactions .lbl { display:inline; } }

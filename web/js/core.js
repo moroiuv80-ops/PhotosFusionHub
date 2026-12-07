@@ -3,6 +3,7 @@ const $ = s => document.querySelector(s);
 const P = {layers:'M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5', pin:'M12 21s-7-6.2-7-11a7 7 0 0114 0c0 4.8-7 11-7 11z M12 12a2.5 2.5 0 100-5 2.5 2.5 0 000 5z', archive:'M3 4h18v4H3z M5 8v12h14V8 M10 12h4', calendar:'M4 6h16v14H4z M4 10h16 M8 3v4 M16 3v4', chart:'M4 20V10 M10 20V4 M16 20v-7 M22 20H2', star:'M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z', list:'M8 6h13 M8 12h13 M8 18h13 M3 6h.01 M3 12h.01 M3 18h.01', image:'M3 5h18v14H3z M3 16l5-5 4 4 3-3 6 6 M16 9h.01', plus:'M12 5v14 M5 12h14', video:'M3 6h13v12H3z M16 10l5-3v10l-5-3', tag:'M3 12l9-9h8v8l-9 9z M16 8h.01', zoomIn:'M11 4a7 7 0 100 14 7 7 0 000-14z M21 21l-4.3-4.3 M8 11h6 M11 8v6', zoomOut:'M11 4a7 7 0 100 14 7 7 0 000-14z M21 21l-4.3-4.3 M8 11h6', expand:'M4 9V4h5 M20 9V4h-5 M4 15v5h5 M20 15v5h-5', info:'M12 3a9 9 0 100 18 9 9 0 000-18z M12 11v5 M12 8h.01', heart:'M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z', copy:'M8 8h11v11H8z M5 16V5h11', check:'M5 12l5 5 9-10',
   users:'M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2 M9 11a4 4 0 100-8 4 4 0 000 8z M22 21v-2a4 4 0 00-3-3.87 M16 3.13a4 4 0 010 7.75',
   sparkles:'M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z M19 16l.7 1.8L21.5 18.5l-1.8.7L19 21l-.7-1.8-1.8-.7 1.8-.7z',
+  help:'M12 21a9 9 0 100-18 9 9 0 000 18z M9.5 9.5a2.5 2.5 0 114 2c-.9.6-1.5 1.1-1.5 2.2 M12 17h.01',
   upload:'M12 16V4 M7 9l5-5 5 5 M4 20h16', download:'M12 4v12 M7 11l5 5 5-5 M4 20h16',
   cpu:'M7 7h10v10H7z M9 2v3 M15 2v3 M9 19v3 M15 19v3 M2 9h3 M2 15h3 M19 9h3 M19 15h3',
   db:'M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3',
@@ -18,7 +19,7 @@ const P = {layers:'M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5', pin:'M12 21s
   hdd:'M3 13h18v6H3z M3 13l3-8h12l3 8 M7 16h.01', wand:'M15 4l5 5L9 20l-5-5z M14 5l5 5'};
 const ic = (n, s) => `<svg class="i" viewBox="0 0 24 24"${s ? ` style="width:${s}px;height:${s}px"` : ''}><path d="${P[n]}"/></svg>`;
 const put = (id, n, s) => { $('#' + id).innerHTML = ic(n, s); };
-[['icUp','upload'],['icCpu','cpu'],['icCpu2','cpu',20],['icWand','wand',20],['icClr','x'],['icSearch','search'],
+[['icUp','upload'],['icCpu','cpu'],['icHelp','help',18],['icCpu2','cpu',20],['icWand','wand',20],['icClr','x'],['icSearch','search'],
  ['icX1','x',20],['icX2','x',20],['icFolderS','folder'],['icStop','stop'],['icRef','refresh'],['icHdd','hdd'],['icL','left'],['icR','right'],['icSp2','sparkles'],
  ['icTr','trash'],['icZm','zoomOut',18],['icZp','zoomIn',18],['icFs','expand',18],['icIn','info',18],['icMenu','list',18],['icX8','x',20],['icX4','x',20],['icX5','x',20],['icX9','x',20],['icX11','x',20],['icX12','x',20],['icOut','logout',18],['icX6','x',20],['icDl','download'],['icEmpty','imageoff',30]].forEach(a => put(...a));
 

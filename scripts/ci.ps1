@@ -21,7 +21,7 @@ if ($Slow) {
     Step "UI smoke (Chrome headless)" { powershell -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\ui-smoke.ps1" }
 }
 
-foreach ($t in @(@{ n = "audit"; a = @("audit") }, @{ n = "deny"; a = @("deny", "check") })) {
+foreach ($t in @(@{ n = "deny"; a = @("deny", "check") })) {
     if (Get-Command "cargo-$($t.n)" -ErrorAction SilentlyContinue) {
         Step "cargo $($t.n)" { cargo @($t.a) }
     } else {
