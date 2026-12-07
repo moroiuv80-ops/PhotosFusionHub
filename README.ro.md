@@ -114,6 +114,7 @@ pfh serve                       # serverul web (implicit)
 pfh scan                        # scanare incrementală, fără interfață
 pfh search "vara 2023 plajă"    # căutare din terminal (-k 10, --sort date-desc, --no-nl)
 pfh check [--full]              # verifică instalarea; --full încarcă modelul și măsoară viteza
+pfh check --full --save-vectors ref.bin   # apoi, după o modificare: --compare ref.bin (vectorii rămân identici?)
 pfh model verify                # verifică hash-urile fișierelor modelului
 ```
 

@@ -111,7 +111,33 @@ fn time_embed(emb: &dyn Embed, imgs: &[RgbImage], tokens: usize, batch: usize) -
     Ok((t.elapsed().as_secs_f64() / imgs.len() as f64, out))
 }
 
+/// Vectori salvați ca referință pentru comparații „fără pierderi”: `u32` dimensiune, apoi vectorii `f32` (little-endian).
+pub fn save_vectors(path: &Path, v: &[Vec<f32>]) -> Result<()> {
+    let d = v.first().map_or(0, |x| x.len());
+    let mut buf = Vec::with_capacity(4 + v.len() * d * 4);
+    buf.extend((d as u32).to_le_bytes());
+    v.iter().flatten().for_each(|x| buf.extend(x.to_le_bytes()));
+    std::fs::write(path, buf)?;
+    Ok(())
+}
+
+pub fn load_vectors(path: &Path) -> Result<Vec<Vec<f32>>> {
+    let b = std::fs::read(path)?;
+    let d = b.get(..4).map(|h| u32::from_le_bytes([h[0], h[1], h[2], h[3]]) as usize).filter(|d| *d > 0).ok_or_else(|| anyhow!("fișier de vectori invalid"))?;
+    let body = &b[4..];
+    if body.len() % (d * 4) != 0 {
+        return Err(anyhow!("fișier de vectori trunchiat"));
+    }
+    Ok(body.chunks(d * 4).map(|c| c.chunks(4).map(|x| f32::from_le_bytes([x[0], x[1], x[2], x[3]])).collect()).collect())
+}
+
 pub fn run(emb: &dyn Embed, cfg: &Config, paths: &[String]) -> Result<Value> {
+    run_with(emb, cfg, paths, None, None)
+}
+
+/// `reference`: vectori salvați anterior (aceleași poze, aceeași ordine) față de care se măsoară fidelitatea bugetului curent.
+/// `save`: unde se scriu vectorii bugetului curent.
+pub fn run_with(emb: &dyn Embed, cfg: &Config, paths: &[String], reference: Option<&[Vec<f32>]>, save: Option<&Path>) -> Result<Value> {
     if paths.is_empty() {
         return Err(anyhow!("Nu am găsit poze în folderele scanate."));
     }
@@ -139,6 +165,16 @@ pub fn run(emb: &dyn Embed, cfg: &Config, paths: &[String]) -> Result<Value> {
     for (i, r) in runs.iter_mut().enumerate() {
         r["ref_tokens"] = json!(tokens[0]);
         r["fid"] = if i == 0 { Value::Null } else { fidelity(&vecs[i], &vecs[0]) };
+    }
+    let cur = tokens.iter().position(|tk| *tk == cfg.image_soft_tokens as usize).unwrap_or(0);
+    if let Some(p) = save {
+        save_vectors(p, &vecs[cur])?;
+    }
+    if let Some(r) = reference {
+        if r.len() != vecs[cur].len() {
+            return Err(anyhow!("referința are {} vectori, testul {}: alt eșantion de poze", r.len(), vecs[cur].len()));
+        }
+        runs[cur]["vs_ref"] = fidelity(&vecs[cur], r);
     }
     Ok(json!({"n": imgs.len(), "decode_ms": (decode_s * 1e4).round() / 10.0, "workers": cfg.prep_workers, "batch": cfg.batch_size,
               "device": "CPU · float32",
@@ -214,6 +250,21 @@ impl BenchJob {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn saved_vectors_roundtrip_and_reject_garbage() {
+        let tmp = tempfile::tempdir().unwrap();
+        let p = tmp.path().join("ref.bin");
+        let v = vec![vec![0.5f32, -1.25, 3.0], vec![0.0, 1e-7, -2.5]];
+        save_vectors(&p, &v).unwrap();
+        assert_eq!(load_vectors(&p).unwrap(), v);
+        let f = fidelity(&v, &v);
+        assert!(!f["cos_min"].as_f64().unwrap().is_nan());
+        std::fs::write(&p, [3u8, 0, 0, 0, 1, 2, 3]).unwrap();
+        assert!(load_vectors(&p).is_err());
+        std::fs::write(&p, [1u8]).unwrap();
+        assert!(load_vectors(&p).is_err());
+    }
 
     #[test]
     fn durations_like_python() {

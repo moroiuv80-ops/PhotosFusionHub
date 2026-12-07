@@ -21,6 +21,12 @@ enum Cmd {
     Check {
         #[arg(long)]
         full: bool,
+        /// (cu --full) compară vectorii cu cei salvați de `--save-vectors` (aceleași poze): măsoară pierderea de fidelitate
+        #[arg(long, value_name = "FIȘIER")]
+        compare: Option<std::path::PathBuf>,
+        /// (cu --full) salvează vectorii testului ca referință
+        #[arg(long, value_name = "FIȘIER")]
+        save_vectors: Option<std::path::PathBuf>,
     },
     /// Operații cu modelul ONNX
     Model {
@@ -53,8 +59,8 @@ enum ModelCmd {
 fn main() -> Result<()> {
     let cfg = Arc::new(config::Config::load());
     match Cli::parse().cmd.unwrap_or(Cmd::Serve) {
-        Cmd::Check { full } => {
-            let code = pfh::check::run(&cfg, full)?;
+        Cmd::Check { full, compare, save_vectors } => {
+            let code = pfh::check::run(&cfg, full, compare.as_deref(), save_vectors.as_deref())?;
             std::process::exit(code);
         }
         Cmd::Model { cmd: ModelCmd::Verify } => std::process::exit(pfh::model_verify::run(&cfg)?),

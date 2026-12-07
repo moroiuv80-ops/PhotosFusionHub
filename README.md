@@ -116,6 +116,7 @@ pfh serve                       # the web server (default)
 pfh scan                        # incremental scan, no UI
 pfh search "summer 2023 beach"  # search from the terminal (-k 10, --sort date-desc, --no-nl)
 pfh check [--full]              # check the installation; --full loads the model and measures speed
+pfh check --full --save-vectors ref.bin   # then, after a change: --compare ref.bin (are the vectors identical?)
 pfh model verify                # verify the model files' hashes
 ```
 

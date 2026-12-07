@@ -55,7 +55,8 @@ fn tool_version(exe: &Path) -> String {
         .unwrap_or_else(|| "versiune necunoscută".into())
 }
 
-pub fn run(cfg: &Arc<Config>, full: bool) -> Result<i32> {
+/// `reference` / `save`: vezi `bench::run_with` (comparare „fără pierderi” a vectorilor între configurații).
+pub fn run(cfg: &Arc<Config>, full: bool, reference: Option<&Path>, save: Option<&Path>) -> Result<i32> {
     let mut r = Report::default();
     println!("Verificare instalare — PhotoFusionHub (Rust) {}", env!("CARGO_PKG_VERSION"));
 
@@ -189,7 +190,14 @@ pub fn run(cfg: &Arc<Config>, full: bool) -> Result<i32> {
                 if paths.is_empty() {
                     r.warn("nu am găsit poze în folderele scanate pentru testul de viteză");
                 } else {
-                    match crate::bench::run(&emb, cfg, &paths) {
+                    let refv = match reference.map(crate::bench::load_vectors).transpose() {
+                        Ok(v) => v,
+                        Err(e) => {
+                            r.bad(format!("referința nu se poate citi: {e:#}"));
+                            None
+                        }
+                    };
+                    match crate::bench::run_with(&emb, cfg, &paths, refv.as_deref(), save) {
                         Ok(b) => {
                             r.ok(format!("decodare: {} ms/poză · {} thread-uri · lot {}", b["decode_ms"], b["workers"], b["batch"]));
                             for run in b["runs"].as_array().into_iter().flatten() {
@@ -201,6 +209,9 @@ pub fn run(cfg: &Arc<Config>, full: bool) -> Result<i32> {
                                     run["imgs_per_s"],
                                     run["eta"]["10000"].as_str().unwrap_or("?")
                                 ));
+                                if let Some(f) = run["vs_ref"].as_object() {
+                                    println!("         față de referință: similaritate medie {}, minimă {}, vecini identici {}", f["cos_mean"], f["cos_min"], f["overlap"]);
+                                }
                                 if let Some(f) = run["fid"].as_object() {
                                     println!("         față de tokens={}: similaritate medie {}, minimă {}", run["ref_tokens"], f["cos_mean"], f["cos_min"]);
                                 }
