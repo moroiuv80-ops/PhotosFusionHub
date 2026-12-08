@@ -1,6 +1,6 @@
 # Generarea modelelor (opțional)
 
-Alternativa la `scripts\get-models.ps1`: exporți singur grafurile ONNX din modelul original. Rust nu depinde de acest folder.
+Generezi singur grafurile ONNX din modelul original. Rust nu depinde de acest folder.
 
 1. Python 3.11+ în PATH; ~5 GB liberi (descărcare ~1,5 GB, rezultat ~2,4 GB).
 2. Modelul `google/embeddinggemma-2` e gated: acceptă termenii Gemma pe pagina lui de pe Hugging Face, apoi `hf auth login`.

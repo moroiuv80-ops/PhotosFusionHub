@@ -71,10 +71,11 @@ Aplicația a fost gândită pornind de la o idee simplă: **amintirile tale stau
    ```
    cargo build --release
    ```
-2. Descarcă modelul (~2,4 GB, cu verificare SHA-256) și ONNX Runtime:
+2. Generează modelul (o singură dată: ~1,5 GB descărcare, ~2,4 GB rezultat, cere Python 3.11+; vezi [`MODEL.ro.md`](MODEL.ro.md)):
    ```
-   powershell -ExecutionPolicy Bypass -File scripts\get-models.ps1
+   powershell -ExecutionPolicy Bypass -File tools\export\export.ps1
    ```
+   ONNX Runtime:
    `onnxruntime.dll` (Microsoft, MIT) îl pui lângă `pfh.exe` sau în `runtime\` (vezi [`MODEL.ro.md`](MODEL.ro.md)).
 3. Verifică instalarea și pornește:
    ```

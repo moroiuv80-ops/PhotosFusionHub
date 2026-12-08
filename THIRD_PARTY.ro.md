@@ -4,7 +4,7 @@
 
 * **EmbeddingGemma 2** (Google) — modelul de embeddings. Licența și termenii de utilizare ai modelului se aplică și
   grafurilor ONNX derivate din el; acceptă-i pe Hugging Face înainte de a-l descărca. Grafurile ONNX nu sunt în istoricul git:
-  se distribuie separat, ca fișiere ale unui Release (vezi `MODEL.ro.md`), cu aceiași termeni. Exportul în ONNX e o modificare a modelului.
+  se generează local din modelul original (vezi `MODEL.ro.md`), cu aceiași termeni. Exportul în ONNX e o modificare a modelului.
 * **ONNX Runtime** (Microsoft, MIT) — `onnxruntime.dll`, încărcat la rulare.
 * **GeoNames** `cities1000` (CC BY 4.0, https://www.geonames.org) — nume de orașe/țări pentru GPS, încorporate în
   binar din `resources/geo/` (vezi `resources/geo/LICENSE.txt`).

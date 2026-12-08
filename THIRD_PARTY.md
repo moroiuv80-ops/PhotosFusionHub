@@ -3,8 +3,8 @@
 **English** · **[Română](THIRD_PARTY.ro.md)**
 
 * **EmbeddingGemma 2** (Google): the embeddings model. Its licence and terms of use also apply to the ONNX graphs derived from it;
-  accept them on Hugging Face before downloading it. The ONNX graphs are not in the git history: they are distributed separately,
-  as files of a Release (see `MODEL.md`), under the same terms. Exporting to ONNX is a modification of the model.
+  accept them on Hugging Face before downloading it. The ONNX graphs are not in the git history: they are generated locally from the original model
+  (see `MODEL.md`), under the same terms. Exporting to ONNX is a modification of the model.
 * **ONNX Runtime** (Microsoft, MIT): `onnxruntime.dll`, loaded at run time.
 * **GeoNames** `cities1000` (CC BY 4.0, https://www.geonames.org): city/country names for GPS, embedded in the
   binary from `resources/geo/` (see `resources/geo/LICENSE.txt`).

@@ -4,21 +4,9 @@
 
 Aplicația rulează **offline**, prin ONNX Runtime, trei grafuri exportate o singură dată din modelul Google EmbeddingGemma 2.
 Grafurile sunt **artefacte fixe**: aplicația în sine nu conține și nu are nevoie de Python sau PyTorch.
-Fie descarci fișierele gata exportate, fie le generezi singur cu scriptul opțional din `tools/export` (vezi mai jos).
+Fișierele nu sunt în git (peste 100 MB fiecare): le generezi o singură dată cu scriptul din `tools/export` (vezi mai jos).
 
-## Descărcare
-
-Fișierele nu sunt în git (peste 100 MB fiecare), ci atașate unui **Release** al depozitului (`models-v1`). Script cu verificare SHA-256:
-
-```
-powershell -ExecutionPolicy Bypass -File scripts\get-models.ps1
-pfh model verify
-```
-
-Modelul rămâne sub **termenii de utilizare Gemma** ai Google: i se aplică și grafurilor ONNX derivate din el. Citește-i pe Hugging Face
-(pagina EmbeddingGemma) înainte să descarci sau să redistribui fișierele. Exportul în ONNX este o modificare a modelului original.
-
-## Generează-le singur (alternativă)
+## Generarea modelelor
 
 Cere Python 3.11+, ~5 GB liberi și acceptarea termenilor Gemma pe Hugging Face (`hf auth login`):
 
@@ -30,6 +18,9 @@ pfh model verify
 Scriptul descarcă `google/embeddinggemma-2`, exportă grafurile, compară vectorii cu modelul original (cosinus ≥ 0,999) și scrie
 `models\onnx\models.local.sha256`. Un export PyTorch nou nu e identic bit cu bit, deci `pfh model verify` folosește acel fișier când există.
 Detalii: `tools/export/README.md`.
+
+Modelul rămâne sub **termenii de utilizare Gemma** ai Google: i se aplică și grafurilor ONNX derivate din el. Citește-i pe Hugging Face
+(pagina EmbeddingGemma) înainte să-l descarci sau să redistribui fișierele generate. Exportul în ONNX este o modificare a modelului original.
 
 ## Fișiere necesare în `models\onnx\` (~2,4 GB)
 

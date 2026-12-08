@@ -73,9 +73,9 @@ The app is built around a simple idea: **your memories live on a medium you cont
    ```
    cargo build --release
    ```
-2. Download the model (~2.4 GB, SHA-256 verified):
+2. Generate the model (one-off: ~1.5 GB download, ~2.4 GB result, needs Python 3.11+; see [`MODEL.md`](MODEL.md)):
    ```
-   powershell -ExecutionPolicy Bypass -File scripts\get-models.ps1
+   powershell -ExecutionPolicy Bypass -File tools\export\export.ps1
    ```
    Put `onnxruntime.dll` (Microsoft, MIT) next to `pfh.exe` or in `runtime\` (see [`MODEL.md`](MODEL.md)).
 3. Check the installation and start:

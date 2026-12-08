@@ -59,7 +59,7 @@ pub fn run(cfg: &Config) -> Result<i32> {
     println!("Verificare model în {}", dir.display());
     let mut manifest = parse_manifest(MANIFEST)?;
     if let Ok(local) = std::fs::read_to_string(dir.join(LOCAL_MANIFEST)) {
-        println!("  (hash-uri din {LOCAL_MANIFEST}: export local, nu cel din Release)");
+        println!("  (hash-uri din {LOCAL_MANIFEST}: export propriu, nu cel din manifestul livrat)");
         merge_local(&mut manifest, parse_manifest(&local)?);
     }
     let mut bad = 0;
