@@ -1,0 +1,679 @@
+{
+"source":"Wikidata (CC0) + completări manuale",
+"fetched":"2026-12-08",
+"events":[
+{
+"y":1804,
+"m":1,
+"ro":"Revoluția Haitiană",
+"en":"Haitian Revolution",
+"w":1
+},
+{
+"y":1805,
+"m":12,
+"ro":"Bătălia de la Austerlitz",
+"en":"Battle of Austerlitz",
+"w":2
+},
+{
+"y":1812,
+"m":6,
+"ro":"Războiul din 1812",
+"en":"War of 1812",
+"end":1815,
+"w":2
+},
+{
+"y":1812,
+"m":6,
+"ro":"Campania din Rusia",
+"en":"French invasion of Russia",
+"w":2
+},
+{
+"y":1815,
+"m":6,
+"ro":"Bătălia de la Waterloo",
+"en":"Battle of Waterloo",
+"w":3
+},
+{
+"y":1821,
+"m":6,
+"ro":"Bătălia de la Drăgășani",
+"en":"Battle of Dragashani",
+"w":1
+},
+{
+"y":1830,
+"m":7,
+"ro":"Revoluția franceză de la 1830",
+"en":"July Revolution",
+"w":1
+},
+{
+"y":1839,
+"m":3,
+"ro":"Primul Război al Opiului",
+"en":"First Opium War",
+"end":1842,
+"w":2
+},
+{
+"y":1846,
+"m":4,
+"ro":"Războiul mexicano-american",
+"en":"Mexican-American War",
+"end":1848,
+"w":2
+},
+{
+"y":1848,
+"end":1849,
+"w":3,
+"ro":"Revoluțiile de la 1848",
+"en":"Revolutions of 1848"
+},
+{
+"y":1853,
+"m":10,
+"ro":"Războiul Crimeii",
+"en":"Crimean War",
+"end":1856,
+"w":3
+},
+{
+"y":1859,
+"m":1,
+"w":3,
+"ro":"Unirea Principatelor Române",
+"en":"Union of the Danubian Principalities"
+},
+{
+"y":1866,
+"m":6,
+"ro":"Războiul Austro-Prusac",
+"en":"Austro-Prussian War",
+"w":1
+},
+{
+"y":1870,
+"m":7,
+"ro":"Războiul Franco-Prusac",
+"en":"Franco-Prussian War",
+"end":1871,
+"w":3
+},
+{
+"y":1877,
+"end":1878,
+"w":3,
+"ro":"Războiul de Independență al României",
+"en":"Romanian War of Independence"
+},
+{
+"y":1878,
+"m":3,
+"ro":"Războiul Ruso-Turc din 1877–1878",
+"en":"Tenth Russo-Turkish War",
+"w":2
+},
+{
+"y":1881,
+"m":3,
+"w":2,
+"ro":"Proclamarea Regatului României",
+"en":"Kingdom of Romania proclaimed"
+},
+{
+"y":1894,
+"m":8,
+"ro":"Primul Război Chino-Japonez",
+"en":"First Sino-Japanese War",
+"end":1895,
+"w":2
+},
+{
+"y":1898,
+"m":4,
+"ro":"Războiul Hispano-American",
+"en":"Spanish–American War",
+"w":2
+},
+{
+"y":1904,
+"m":2,
+"ro":"Războiul ruso-japonez",
+"en":"Russo-Japanese War",
+"end":1905,
+"w":3
+},
+{
+"y":1905,
+"m":1,
+"ro":"Revoluția rusă din 1905",
+"en":"Russian Revolution of 1905",
+"end":1907,
+"w":1
+},
+{
+"y":1907,
+"m":3,
+"w":2,
+"ro":"Răscoala țăranilor din 1907",
+"en":"1907 Romanian Peasants' Revolt"
+},
+{
+"y":1910,
+"m":11,
+"ro":"Revoluția Mexicană",
+"en":"Mexican Revolution",
+"end":1920,
+"w":1
+},
+{
+"y":1912,
+"m":4,
+"w":2,
+"ro":"Scufundarea Titanicului",
+"en":"Sinking of the Titanic"
+},
+{
+"y":1912,
+"m":10,
+"ro":"Primul Război Balcanic",
+"en":"First Balkan War",
+"end":1913,
+"w":2
+},
+{
+"y":1913,
+"m":6,
+"ro":"Al Doilea Război Balcanic",
+"en":"Second Balkan War",
+"w":1
+},
+{
+"y":1914,
+"m":7,
+"ro":"Primul Război Mondial",
+"en":"World War I",
+"end":1918,
+"w":3
+},
+{
+"y":1916,
+"m":2,
+"w":2,
+"ro":"Bătălia de la Verdun",
+"en":"Battle of Verdun"
+},
+{
+"y":1916,
+"m":7,
+"ro":"Tratatul de la București",
+"en":"Treaty of Bucharest",
+"w":1
+},
+{
+"y":1916,
+"m":8,
+"ro":"Ofensiva Armatei României în Transilvania în 1916",
+"en":"Romanian Army offensive in Transylvania in 1916",
+"w":1
+},
+{
+"y":1916,
+"m":8,
+"w":3,
+"ro":"România intră în Primul Război Mondial",
+"en":"Romania enters World War I"
+},
+{
+"y":1916,
+"m":11,
+"ro":"Bătălia pentru București",
+"en":"Battle of Bucharest",
+"w":1
+},
+{
+"y":1917,
+"m":1,
+"ro":"Revoluția Rusă",
+"en":"Russian Revolution",
+"w":3
+},
+{
+"y":1917,
+"m":9,
+"ro":"Bătălia de la Mărășești",
+"en":"Battle of Mărășești",
+"w":1
+},
+{
+"y":1917,
+"m":11,
+"ro":"Războiul Civil Rus",
+"en":"Russian Civil War",
+"end":1922,
+"w":3
+},
+{
+"y":1918,
+"m":3,
+"end":1920,
+"w":3,
+"ro":"Gripa spaniolă",
+"en":"Spanish flu pandemic"
+},
+{
+"y":1918,
+"m":12,
+"w":3,
+"ro":"Marea Unire",
+"en":"Great Union of Romania"
+},
+{
+"y":1929,
+"m":10,
+"end":1939,
+"w":3,
+"ro":"Marea criză economică",
+"en":"Great Depression"
+},
+{
+"y":1937,
+"m":7,
+"ro":"Al Doilea Război Chino-Japonez",
+"en":"Second Sino-Japanese War",
+"end":1945,
+"w":3
+},
+{
+"y":1938,
+"m":9,
+"ro":"acordul de la München",
+"en":"Munich agreement",
+"w":2
+},
+{
+"y":1939,
+"m":9,
+"ro":"Al Doilea Război Mondial",
+"en":"World War II",
+"end":1945,
+"w":3
+},
+{
+"y":1939,
+"m":11,
+"ro":"Războiul de Iarnă",
+"en":"Winter War",
+"end":1940,
+"w":3
+},
+{
+"y":1940,
+"m":5,
+"ro":"Bătălia Franței",
+"en":"Battle of France",
+"w":2
+},
+{
+"y":1940,
+"m":8,
+"w":2,
+"ro":"Dictatul de la Viena",
+"en":"Second Vienna Award"
+},
+{
+"y":1940,
+"m":9,
+"ro":"Tratatul de la Craiova",
+"en":"Treaty of Craiova",
+"w":1
+},
+{
+"y":1940,
+"m":11,
+"ro":"Cutremurul din 1940",
+"en":"1940 Vrancea earthquake",
+"w":1
+},
+{
+"y":1941,
+"m":12,
+"ro":"Atacul de la Pearl Harbor",
+"en":"Attack on Pearl Harbor",
+"w":3
+},
+{
+"y":1942,
+"m":8,
+"ro":"Bătălia de la Stalingrad",
+"en":"Battle of Stalingrad",
+"end":1943,
+"w":3
+},
+{
+"y":1944,
+"m":6,
+"ro":"Operațiunea Neptun",
+"en":"Normandy landings",
+"w":2
+},
+{
+"y":1944,
+"m":8,
+"w":3,
+"ro":"România iese din alianța cu Axa (23 august)",
+"en":"Romania switches sides (23 August)"
+},
+{
+"y":1945,
+"m":7,
+"ro":"Conferința de la Potsdam",
+"en":"Potsdam Conference",
+"w":2
+},
+{
+"y":1945,
+"m":8,
+"w":3,
+"ro":"Bombardamentele atomice de la Hiroshima și Nagasaki",
+"en":"Atomic bombings of Hiroshima and Nagasaki"
+},
+{
+"y":1947,
+"m":12,
+"w":2,
+"ro":"Abdicarea Regelui Mihai; proclamarea Republicii Populare",
+"en":"King Michael abdicates; People's Republic proclaimed"
+},
+{
+"y":1949,
+"m":4,
+"w":2,
+"ro":"Înființarea NATO",
+"en":"NATO founded"
+},
+{
+"y":1950,
+"m":6,
+"ro":"Războiul din Coreea",
+"en":"Korean War",
+"end":1953,
+"w":3
+},
+{
+"y":1953,
+"m":7,
+"ro":"Revoluția Cubaneză",
+"en":"Cuban Revolution",
+"w":2
+},
+{
+"y":1957,
+"m":10,
+"w":2,
+"ro":"Lansarea satelitului Sputnik 1",
+"en":"Sputnik 1 launched"
+},
+{
+"y":1961,
+"m":4,
+"w":2,
+"ro":"Primul om în spațiu: Iuri Gagarin",
+"en":"First human in space: Yuri Gagarin"
+},
+{
+"y":1961,
+"m":8,
+"w":3,
+"ro":"Construirea Zidului Berlinului",
+"en":"Berlin Wall built"
+},
+{
+"y":1962,
+"m":10,
+"ro":"Criza rachetelor cubaneze",
+"en":"Cuban Missile Crisis",
+"w":3
+},
+{
+"y":1963,
+"m":11,
+"w":2,
+"ro":"Asasinarea lui J. F. Kennedy",
+"en":"Assassination of John F. Kennedy"
+},
+{
+"y":1966,
+"m":5,
+"ro":"Revoluția Culturală",
+"en":"Cultural Revolution",
+"end":1976,
+"w":3
+},
+{
+"y":1967,
+"m":6,
+"ro":"Războiul de Șase Zile",
+"en":"Six-Day War",
+"w":3
+},
+{
+"y":1968,
+"m":7,
+"ro":"Tratatul de Neproliferare Nucleară",
+"en":"Treaty on the Non-Proliferation of Nuclear Weapons",
+"w":2
+},
+{
+"y":1969,
+"m":7,
+"w":3,
+"ro":"Primul pas pe Lună (Apollo 11)",
+"en":"First steps on the Moon (Apollo 11)"
+},
+{
+"y":1973,
+"m":10,
+"ro":"Războiul de Iom Kipur",
+"en":"Yom Kippur War",
+"w":3
+},
+{
+"y":1977,
+"m":3,
+"ro":"cutremurul din 1977",
+"en":"1977 Vrancea earthquake",
+"w":1
+},
+{
+"y":1978,
+"m":1,
+"ro":"Revoluția Iraniană",
+"en":"Iranian Revolution",
+"end":1979,
+"w":3
+},
+{
+"y":1979,
+"m":12,
+"ro":"Războiul Afgano-Sovietic",
+"en":"Soviet-Afghan War",
+"end":1989,
+"w":3
+},
+{
+"y":1980,
+"m":9,
+"ro":"Războiul Iran-Irak",
+"en":"Iran–Iraq War",
+"end":1988,
+"w":3
+},
+{
+"y":1981,
+"m":6,
+"w":2,
+"ro":"Primele cazuri de SIDA",
+"en":"First AIDS cases reported"
+},
+{
+"y":1985,
+"m":6,
+"ro":"Acordul de la Schengen",
+"en":"Schengen Agreement",
+"w":2
+},
+{
+"y":1986,
+"m":4,
+"w":3,
+"ro":"Catastrofa de la Cernobîl",
+"en":"Chernobyl disaster"
+},
+{
+"y":1989,
+"m":11,
+"w":3,
+"ro":"Căderea Zidului Berlinului",
+"en":"Fall of the Berlin Wall"
+},
+{
+"y":1989,
+"m":12,
+"w":3,
+"ro":"Revoluția Română",
+"en":"Romanian Revolution"
+},
+{
+"y":1990,
+"m":8,
+"ro":"Războiul din Golf",
+"en":"Gulf War",
+"end":1991,
+"w":3
+},
+{
+"y":1991,
+"m":12,
+"w":3,
+"ro":"Destrămarea Uniunii Sovietice",
+"en":"Dissolution of the Soviet Union"
+},
+{
+"y":1994,
+"m":4,
+"ro":"Genocidul din Rwanda",
+"en":"1994 Genocide against Tutsi",
+"w":3
+},
+{
+"y":1998,
+"m":2,
+"ro":"Războiul din Kosovo",
+"en":"Kosovo War",
+"end":1999,
+"w":1
+},
+{
+"y":2001,
+"m":9,
+"w":3,
+"ro":"Atentatele din 11 septembrie",
+"en":"September 11 attacks"
+},
+{
+"y":2001,
+"m":10,
+"ro":"Războiul din Afganistan",
+"en":"War in Afghanistan (2001–2021)",
+"end":2021,
+"w":2
+},
+{
+"y":2003,
+"m":3,
+"ro":"Războiul din Irak",
+"en":"Iraq War",
+"end":2011,
+"w":3
+},
+{
+"y":2004,
+"m":3,
+"w":2,
+"ro":"România aderă la NATO",
+"en":"Romania joins NATO"
+},
+{
+"y":2004,
+"m":12,
+"ro":"Cutremurul din Oceanul Indian din 2004",
+"en":"2004 Indian Ocean earthquake",
+"w":2
+},
+{
+"y":2007,
+"m":1,
+"w":3,
+"ro":"România aderă la Uniunea Europeană",
+"en":"Romania joins the European Union"
+},
+{
+"y":2008,
+"m":8,
+"ro":"Războiul ruso-georgian",
+"en":"Russo-Georgian War",
+"w":2
+},
+{
+"y":2008,
+"m":9,
+"end":2009,
+"w":2,
+"ro":"Criza financiară globală",
+"en":"Global financial crisis"
+},
+{
+"y":2010,
+"m":12,
+"ro":"Primăvara arabă",
+"en":"Arab Spring",
+"end":2012,
+"w":3
+},
+{
+"y":2014,
+"m":2,
+"ro":"Războiul ruso-ucrainean",
+"en":"Russo-Ukrainian war",
+"w":3
+},
+{
+"y":2015,
+"m":12,
+"ro":"Acordul de la Paris",
+"en":"Paris Agreement",
+"w":2
+},
+{
+"y":2019,
+"m":12,
+"ro":"Pandemia de COVID-19",
+"en":"COVID-19 pandemic",
+"w":3
+},
+{
+"y":2022,
+"m":2,
+"ro":"invazia rusă în Ucraina",
+"en":"full-scale Russo-Ukrainian war",
+"w":3
+}
+]
+}

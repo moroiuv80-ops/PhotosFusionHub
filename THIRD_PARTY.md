@@ -10,6 +10,7 @@
   binary from `resources/geo/` (see `resources/geo/LICENSE.txt`).
 * **Natural Earth** 50m `admin_0_countries` (public domain, https://www.naturalearthdata.com): the country outlines on the map, simplified in `web/geo/world.json`.
 * **Natural Earth** 50m `rivers_lake_centerlines` (public domain): the rivers on the map, simplified in `web/geo/rivers.json`.
+* **Wikidata** (CC0, https://www.wikidata.org): the historical landmarks on the family timeline, extracted once with `tools/events/fetch_events.py` into `web/data/events.json` (the extraction date is in the file).
 * **FFmpeg** (LGPL/GPL, depending on the build): used as an external process (`ffmpeg`, `ffprobe`) for videos;
   it is not included in the package.
 * **heic** (HEIC/HEIF decoder, pure Rust): licence `AGPL-3.0-only OR LicenseRef-Imazen-Commercial`; used under AGPL-3.0, so `pfh` is AGPL-3.0-only:

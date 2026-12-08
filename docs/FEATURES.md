@@ -97,7 +97,7 @@ Off by default: this is biometric and personal data. Administrators and editors 
 * **Offline face recognition** (small YuNet and SFace models): face detection, automatic grouping, names, merging groups and moving a face to another person. "Delete face data" removes them completely.
 * **Person profile:** name, birth and death dates (partial too: year only), place, notes, a chosen profile photo, and the places they appear in photos.
 * **Relationships:** parent/child and partner, with validation (no cycles, at most two biological parents, warnings on contradictory dates).
-* **Tree:** hourglass, extended (by generation) and timeline; clicking a node re-centres it.
+* **Tree:** hourglass, extended (by generation) and timeline; the timeline shows each person's profile photo and a band of historical landmarks (Wikidata, optional toggle); clicking a node re-centres it.
 * **GEDCOM 5.5.1:** export and import (import creates new people).
 
 ## Indexing

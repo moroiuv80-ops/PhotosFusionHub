@@ -10,6 +10,7 @@
   binar din `resources/geo/` (vezi `resources/geo/LICENSE.txt`).
 * **Natural Earth** 50m `admin_0_countries` (domeniu public, https://www.naturalearthdata.com) — contururile de țări de pe hartă, simplificate în `web/geo/world.json`.
 * **Natural Earth** 50m `rivers_lake_centerlines` (domeniu public) — râurile de pe hartă, simplificate în `web/geo/rivers.json`.
+* **Wikidata** (CC0, https://www.wikidata.org) â reperele istorice de pe cronologia familiei, extrase o singurÄ datÄ cu `tools/events/fetch_events.py` Ã®n `web/data/events.json` (data extragerii e Ã®n fiÈier).
 * **FFmpeg** (LGPL/GPL, în funcție de build) — folosit ca proces extern (`ffmpeg`, `ffprobe`) pentru videoclipuri;
   nu este inclus în pachet.
 * **heic** (decodor HEIC/HEIF, Rust pur) — licență `AGPL-3.0-only OR LicenseRef-Imazen-Commercial`; se folosește sub AGPL-3.0, deci `pfh` este AGPL-3.0-only:

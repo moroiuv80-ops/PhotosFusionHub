@@ -82,32 +82,72 @@ function treeLayoutExtended(root) {
   return pos;
 }
 
-// Cronologie: câte o bară pe persoană, de la naștere la deces (sau până azi, estompat). Axa X = anul.
+// Repere istorice (web/data/events.json, din Wikidata): undefined = încă neîncărcate, [] = indisponibile.
+let TREE_EV;
+const treeEventsOn = () => { try { return localStorage.getItem('pfh_tree_events') !== '0'; } catch (e) { return true; } };
+async function treeEventsLoad() {
+  if (TREE_EV !== undefined) return TREE_EV;
+  try { const r = await fetch('/static/data/events.json'); TREE_EV = r.ok ? (await r.json()).events || [] : []; } catch (e) { TREE_EV = []; }
+  return TREE_EV;
+}
+// Avatar mic pentru cronologie: fața aleasă (sau silueta) într-un cerc cu inel, ca pe cardurile arborelui.
+function treeMiniAvatar(p, cx, cy, r, parent) {
+  sv('circle', { cx, cy, r: r + 2, class: 'tring' }, parent);
+  if (p.face != null) { sv('image', { href: '/api/face/' + p.face, x: cx - r, y: cy - r, width: 2 * r, height: 2 * r, 'clip-path': 'url(#tclip)', preserveAspectRatio: 'xMidYMid slice' }, parent); return; }
+  const s = r / 22, g = sv('g', { transform: `translate(${cx - 31 * s},${cy - 34 * s}) scale(${s})` }, parent);
+  sv('circle', { cx: 31, cy: 34, r: 22, class: 'tsil' }, g); sv('circle', { cx: 31, cy: 29, r: 6.5, class: 'tsilf' }, g); sv('path', { d: 'M19 49c1-7.5 6.5-11 12-11s11 3.5 12 11z', class: 'tsilf' }, g);
+}
+
+// Cronologie: câte o bară pe persoană, de la naștere la deces (sau până azi, estompat), cu poza de profil la început. Axa X = anul.
+// Deasupra, banda de repere istorice (cele mai importante câștigă locul); liniile subțiri coboară prin rândurile oamenilor.
 function treeTimeline(svg) {
   const ppl = FAM.g.people, yr = s => { const y = parseInt((s || '').slice(0, 4)); return y > 0 ? y : null; };
   const now = new Date().getFullYear(), dated = ppl.filter(p => yr(p.birth) != null).sort((a, b) => (a.birth).localeCompare(b.birth));
-  const y0 = dated.length ? yr(dated[0].birth) : now - 100, PX = 9, RH = 30, X = y => (y - y0) * PX, row = new Map();
-  const maxY = Math.max(now, ...dated.map(p => yr(p.death) || 0)), top = 34;
-  const axis = sv('g', { class: 'taxis' }, svg);
+  const y0 = dated.length ? yr(dated[0].birth) : now - 100, PX = 9, RH = 36, BH = 26, X = y => (y - y0) * PX, row = new Map();
+  const maxY = Math.max(now, ...dated.map(p => yr(p.death) || 0));
+  const defs = sv('defs', {}, svg); sv('circle', { cx: .5, cy: .5, r: .5 }, sv('clipPath', { id: 'tclip', clipPathUnits: 'objectBoundingBox' }, defs));
+  // repere: cele din intervalul familiei, pe 3 rânduri; un reper care se suprapune cu unul mai important deja așezat se omite
+  const EVR = 3, EVH = 15, evTop = 24, evOn = treeEventsOn() && Array.isArray(TREE_EV) && TREE_EV.length > 0;
+  const placed = [];
+  if (evOn) {
+    const free = Array.from({ length: EVR }, () => []);
+    TREE_EV.filter(e => e.y >= y0 && e.y <= maxY).sort((a, b) => b.w - a.w || a.y - b.y).forEach(e => {
+      let t = e[LANG === 'ro' ? 'ro' : 'en'] || e.en || e.ro; if (t.length > 42) t = t.slice(0, 41) + '…';
+      const x = X(e.y + ((e.m || 1) - 1) / 12), x2 = x + 6 + (String(e.y).length + 1 + t.length) * 6.4, r = free.findIndex(l => l.every(([a, b]) => x2 + 6 < a || x > b + 6));
+      if (r >= 0) { free[r].push([x, x2]); placed.push({ e, t, x, r }); }
+    });
+  }
+  const top = 34 + (evOn ? EVR * EVH + 8 : 0);
+  const axis = sv('g', { class: 'taxis' }, svg), bottom = top + (dated.length + 1) * RH;
   for (let y = Math.ceil(y0 / 10) * 10; y <= maxY; y += 10) {
-    sv('path', { d: `M${X(y)},${top - 6} V${top + (dated.length + 1) * RH}`, class: y % 50 ? 'tminor' : 'tmajor' }, axis);
+    sv('path', { d: `M${X(y)},${top - 6} V${bottom}`, class: y % 50 ? 'tminor' : 'tmajor' }, axis);
     if (!(y % 50)) sv('text', { x: X(y) + 4, y: 16 }, axis).textContent = y;
   }
+  const evg = sv('g', { class: 'tev' }, svg);
+  placed.forEach(({ e, t, x, r }) => {
+    const y = evTop + r * EVH, g = sv('g', {}, evg), when = e.end ? `${e.y}–${e.end}` : e.y;
+    sv('path', { d: `M${x},${y + 4} V${bottom}`, class: 'tevline' }, g);
+    if (e.end) sv('rect', { x, y: y + 12, width: Math.max((e.end - e.y) * PX, 3), height: 2, rx: 1, class: 'tevspan' }, g);
+    sv('circle', { cx: x, cy: y + 4, r: 3, class: 'tevdot' }, g);
+    sv('text', { x: x + 6, y: y + 8, class: 'tevtxt' }, g).textContent = `${e.y} ${t}`;
+    sv('title', {}, g).textContent = `${when} · ${e[LANG === 'ro' ? 'ro' : 'en'] || e.en || e.ro}`;
+  });
   dated.forEach((p, i) => row.set(p.id, top + i * RH));
   const links = sv('g', { class: 'tedges' }, svg);   // părinte → copil: linie verticală la anul nașterii copilului
-  FAM.g.parents.forEach(e => { const a = row.get(e.parent), b = row.get(e.child); if (a != null && b != null) sv('path', { d: `M${X(yr(FAM.by.get(e.child).birth))},${a + 20} V${b}` }, links); });
+  FAM.g.parents.forEach(e => { const a = row.get(e.parent), b = row.get(e.child); if (a != null && b != null) sv('path', { d: `M${X(yr(FAM.by.get(e.child).birth))},${a + BH} V${b}` }, links); });
   const bar = (p, y, x1, x2, dim) => {
     const n = sv('g', { class: 'tbar ' + (p.sex || '') + (dim ? ' dim' : '') + (p.id === TREE.root ? ' root' : ''), tabindex: 0, role: 'button' }, svg);
-    const yrs = famYears(p), label = personName(p) + (yrs ? ' · ' + yrs : ''), w = Math.max(x2 - x1, 6), out = w < label.length * 7 + 16;
-    sv('rect', { x: x1, y, width: w, height: 20, rx: 6 }, n);
-    sv('text', { x: out ? x1 + w + 6 : x1 + 8, y: y + 14 }, n).textContent = label;   // bara prea îngustă: eticheta în dreapta ei
-    n.labelEnd = (out ? x1 + w + 6 : x1 + 8) + label.length * 7;
+    const yrs = famYears(p), label = personName(p) + (yrs ? ' · ' + yrs : ''), w = Math.max(x2 - x1, BH), out = w < label.length * 7 + BH + 16, tx = x1 + BH + 6;
+    sv('rect', { x: x1, y, width: w, height: BH, rx: BH / 2 }, n);
+    treeMiniAvatar(p, x1 + BH / 2, y + BH / 2, BH / 2 - 2, n);
+    sv('text', { x: out ? x1 + w + 6 : tx, y: y + 17 }, n).textContent = label;   // bara prea îngustă: eticheta în dreapta ei
+    n.labelEnd = (out ? x1 + w + 6 : tx) + label.length * 7;
     sv('title', {}, n).textContent = personName(p) + (yrs ? ' · ' + yrs : '');
     const act = () => { if (TREE.moved) return; TREE.root = p.id; closeTree(); openProfile(p.id); };
     n.addEventListener('click', act); n.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); act(); } });
   };
   dated.forEach(p => { const b = yr(p.birth), d = yr(p.death); bar(p, row.get(p.id), X(b), X(d ?? now), d == null); });
-  const endX = Math.max(X(maxY), ...[...svg.querySelectorAll('.tbar')].map(n => n.labelEnd));
+  const endX = Math.max(X(maxY), ...[...svg.querySelectorAll('.tbar')].map(n => n.labelEnd), ...placed.map(v => v.x + 6 + (String(v.e.y).length + 1 + v.t.length) * 6.4));
   TREE.bounds = { x: -20, y: -10, w: endX + 40, h: top + dated.length * RH + 20 };
 }
 
@@ -181,7 +221,9 @@ function renderTree() {
   if (TREE.root == null) { host.append(el('div', 'sub', 'Nu există persoane în arbore. Adaugă din fereastra „Persoane”.')); return; }
   sel.value = TREE.root;
   $('#treeUp').parentElement.hidden = $('#treeDown').parentElement.hidden = TREE.mode !== 'hourglass'; $('#treeRoot').parentElement.hidden = TREE.mode === 'timeline';
+  $('#treeEvWrap').hidden = TREE.mode !== 'timeline'; $('#treeEv').checked = treeEventsOn();
   if (TREE.mode === 'timeline') {
+    if (treeEventsOn() && TREE_EV === undefined) { treeEventsLoad().then(() => { if ($('#tree').classList.contains('open') && TREE.mode === 'timeline') renderTree(); }); return; }   // reperele se încarcă o singură dată
     const svg = sv('svg', { class: 'tsvg', role: 'group', 'aria-label': 'Cronologie' }); treeTimeline(svg);
     if (!FAM.g.people.some(p => parseInt((p.birth || '').slice(0, 4)) > 0)) { host.append(el('div', 'sub', 'Nicio persoană cu dată de naștere. Adaug-o din fișa persoanei.')); return; }
     TREE.vb = TREE.vb || { ...TREE.bounds }; host.append(svg); treeApplyVb(svg); treePan(svg); return;
@@ -256,11 +298,20 @@ async function openTree(id) {
   try { await famLoad(); } catch (e) { toast(e.message, 5000); return; }
   TREE.root = id; TREE.vb = null; $('#tree').classList.add('open'); renderTree();   // deschisă întâi: lungimea textului se măsoară doar pe elemente afișate
 }
-function closeTree() { $('#tree').classList.remove('open'); }
+// Ecran complet: fereastra ocupă tot ecranul (clasa .full) și, unde browserul permite, trece în Fullscreen API, ca în vizualizator (lbToggleFull).
+async function treeToggleFull(force) {
+  const box = $('#tree'), want = force ?? !box.classList.contains('full');
+  box.classList.toggle('full', want); $('#treeFull').setAttribute('aria-pressed', want);
+  try { if (want && !document.fullscreenElement && box.requestFullscreen) await box.requestFullscreen(); else if (!want && document.fullscreenElement === box) await document.exitFullscreen(); } catch (e) {}
+}
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && $('#tree').classList.contains('full')) treeToggleFull(false); });
+function closeTree() { if ($('#tree').classList.contains('full')) treeToggleFull(false); $('#tree').classList.remove('open'); }
+$('#treeFull').onclick = () => treeToggleFull();
 $('#treeClose').onclick = closeTree;
 $('#tree').addEventListener('click', e => { if (e.target.id === 'tree') closeTree(); });
 $('#treeRoot').onchange = e => { TREE.root = +e.target.value; TREE.vb = null; renderTree(); };
 $('#treeMode').onchange = e => { TREE.mode = e.target.value; TREE.vb = null; renderTree(); };
+$('#treeEv').onchange = e => { try { localStorage.setItem('pfh_tree_events', e.target.checked ? '1' : '0'); } catch (err) {} TREE.vb = null; renderTree(); };
 $('#treeUp').onchange = e => { TREE.up = +e.target.value; TREE.vb = null; renderTree(); };
 $('#treeDown').onchange = e => { TREE.down = +e.target.value; TREE.vb = null; renderTree(); };
 $('#treeIn').onclick = () => treeZoom(0.8); $('#treeOut').onclick = () => treeZoom(1.25);

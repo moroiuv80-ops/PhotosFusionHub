@@ -97,6 +97,7 @@
   .overlay.open { display:flex; }
   .modal { background:var(--card); border:1px solid var(--line); border-radius:18px; width:100%; max-height:92vh; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 25px 60px rgba(0,0,0,.5); }
   #dash .modal { max-width:780px; }
+  #tree.full { padding:0; } #tree.full .modal { max-width:none !important; height:100% !important; max-height:none; border-radius:0; border:none; }
   .mh { padding:14px 20px; border-bottom:1px solid var(--line); display:flex; align-items:center; justify-content:space-between; gap:10px; }
   .mb { padding:20px; overflow-y:auto; display:flex; flex-direction:column; gap:18px; }
   .iconbtn { background:none; border:none; color:var(--mut); padding:6px; border-radius:8px; display:flex; }
@@ -364,6 +365,9 @@
   .tedges path.tmarried { stroke:var(--acc); stroke-width:2.5; }
   .tedges path.tpartner { stroke:var(--acc); stroke-dasharray:5 4; }
   .tbar { cursor:pointer; outline:none; } .tbar rect { fill:var(--card2); stroke:var(--line2); stroke-width:1.5; } .tbar.m rect { stroke:#60a5fa; } .tbar.f rect { stroke:#f472b6; }
+  .tbar .tring { fill:var(--card); stroke:var(--line2); stroke-width:1; } .tbar .tsil { fill:var(--line); } .tbar .tsilf { fill:var(--mut); }
+  .tev .tevline { stroke:var(--mut); stroke-width:1; stroke-dasharray:2 4; opacity:.45; fill:none; } .tev .tevdot { fill:var(--acc); } .tev .tevspan { fill:var(--acc); opacity:.45; }
+  .tev .tevtxt { fill:var(--fg); font-size:11px; pointer-events:none; }
   .tbar.dim rect { stroke-dasharray:4 3; opacity:.7; } .tbar:hover rect, .tbar:focus rect, .tbar.root rect { stroke:var(--acc); stroke-width:2.5; }
   .tbar text { fill:var(--fg); font-size:12px; pointer-events:none; } .taxis text, .tcap { fill:var(--mut); font-size:12px; } .taxis path { stroke:var(--line); } .taxis .tminor { opacity:.35; }
   .tnode { cursor:pointer; outline:none; }

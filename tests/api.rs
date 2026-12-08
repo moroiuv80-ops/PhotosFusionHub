@@ -976,3 +976,30 @@ async fn static_files_have_etag_gzip_and_304() {
     let png = call(&e.app, "GET", "/static/logo.png", LOCAL, &[("accept-encoding", "gzip")], None).await;
     assert!(png.headers.get("content-encoding").is_none());
 }
+
+#[tokio::test]
+async fn historical_events_for_the_family_timeline_are_served_and_well_formed() {
+    let e = env();
+    let r = get(&e, "/static/data/events.json").await;
+    assert_eq!(r.status, 200);
+    let v: Value = serde_json::from_slice(&r.body).expect("events.json e JSON valid");
+    let ev = v["events"].as_array().expect("events");
+    assert!(ev.len() >= 50, "prea puține repere: {}", ev.len());
+    let mut prev = 0;
+    for x in ev {
+        let y = x["y"].as_i64().expect("an");
+        assert!((1800..=2100).contains(&y) && y >= prev, "an în afara intervalului sau nesortat: {x}");
+        prev = y;
+        assert!((1..=3).contains(&x["w"].as_i64().unwrap_or(0)), "importanță lipsă: {x}");
+        assert!(x["m"].as_i64().is_none_or(|m| (1..=12).contains(&m)), "lună invalidă: {x}");
+        assert!(x["end"].as_i64().is_none_or(|t| t >= y), "sfârșit înaintea începutului: {x}");
+        for k in ["ro", "en"] {
+            assert!(x[k].as_str().is_some_and(|s| !s.trim().is_empty()), "eticheta {k} lipsă: {x}");
+        }
+    }
+    // repere românești de bază
+    let en: Vec<&str> = ev.iter().filter_map(|x| x["en"].as_str()).collect();
+    for need in ["Great Union of Romania", "World War II", "Romanian Revolution"] {
+        assert!(en.iter().any(|s| s.contains(need)), "lipsește {need}");
+    }
+}

@@ -1,6 +1,6 @@
 // Service worker minimal: doar „coaja” aplicației (pagina, css, js, iconițe) rămâne disponibilă când serverul local e oprit.
 // Doar „/” și /static/* se păstrează: pozele, miniaturile și răspunsurile /api/* nu ajung în cache-ul browserului.
-const CACHE = 'pfh-shell-v1';
+const CACHE = 'pfh-shell-v2';
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(

@@ -97,7 +97,7 @@ Oprite implicit: sunt date biometrice și personale. Administratorul și editoru
 * **Recunoaștere facială offline** (modele mici YuNet și SFace): detecția fețelor, gruparea lor automată, nume, unirea grupurilor și mutarea unei fețe la altă persoană. „Șterge datele faciale” le scoate complet.
 * **Fișa persoanei:** nume, date de naștere și deces (și parțiale: doar anul), loc, notițe, fotografie de profil aleasă, locurile în care apare în poze.
 * **Relații:** părinte/copil și partener, cu validări (fără cicluri, cel mult doi părinți biologici, avertismente la date contradictorii).
-* **Arbore:** clepsidră, extins (pe generații) și cronologie; clic pe un nod îl recentrează.
+* **Arbore:** clepsidră, extins (pe generații) și cronologie; cronologia aratÄ poza de profil a fiecÄrei persoane Èi o bandÄ de repere istorice (Wikidata, se poate ascunde); clic pe un nod îl recentrează.
 * **GEDCOM 5.5.1:** export și import (importul creează persoane noi).
 
 ## Indexare
