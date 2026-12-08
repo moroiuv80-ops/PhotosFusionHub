@@ -9,6 +9,18 @@ use std::path::Path;
 /// Lista de referință, încorporată în executabil (format `sha256sum`: `<hex> *<fișier>`).
 const MANIFEST: &str = include_str!("../models.sha256");
 
+/// Scris de `tools/export`: hash-urile unui export propriu (exportul PyTorch nu e reproductibil bit cu bit).
+const LOCAL_MANIFEST: &str = "models.local.sha256";
+
+/// Hash-urile locale le înlocuiesc pe cele din manifestul încorporat, după nume.
+fn merge_local(base: &mut [(String, String)], local: Vec<(String, String)>) {
+    for (name, hash) in local {
+        if let Some(e) = base.iter_mut().find(|e| e.0 == name) {
+            e.1 = hash;
+        }
+    }
+}
+
 /// Fișierele opționale: fără ele aplicația merge (doar videoclipurile nu se pot indexa).
 const OPTIONAL_PREFIX: &str = "vision_70";
 
@@ -45,8 +57,13 @@ pub fn sha256_file(path: &Path) -> Result<String> {
 pub fn run(cfg: &Config) -> Result<i32> {
     let dir = &cfg.onnx_dir;
     println!("Verificare model în {}", dir.display());
+    let mut manifest = parse_manifest(MANIFEST)?;
+    if let Ok(local) = std::fs::read_to_string(dir.join(LOCAL_MANIFEST)) {
+        println!("  (hash-uri din {LOCAL_MANIFEST}: export local, nu cel din Release)");
+        merge_local(&mut manifest, parse_manifest(&local)?);
+    }
     let mut bad = 0;
-    for (name, want) in parse_manifest(MANIFEST)? {
+    for (name, want) in manifest {
         let p = dir.join(&name);
         let faces = name.starts_with("../faces/");
         let optional = name.starts_with(OPTIONAL_PREFIX) || faces;
@@ -82,6 +99,13 @@ mod tests {
         for need in ["lm.onnx", "lm.onnx.data", "vision_140.onnx", "vision_140.onnx.data", "tokenizer.json"] {
             assert!(names.contains(&need), "lipsește {need}");
         }
+    }
+
+    #[test]
+    fn local_manifest_overrides_by_name() {
+        let mut base = vec![("a".to_string(), "1".to_string()), ("b".to_string(), "2".to_string())];
+        merge_local(&mut base, vec![("b".to_string(), "9".to_string()), ("zzz".to_string(), "7".to_string())]);
+        assert_eq!(base, vec![("a".to_string(), "1".to_string()), ("b".to_string(), "9".to_string())]);
     }
 
     #[test]

@@ -3,8 +3,8 @@
 **English** · **[Română](MODEL.ro.md)**
 
 The app runs **offline**, through ONNX Runtime, on three graphs exported once from Google's EmbeddingGemma 2 model.
-The graphs are **fixed artefacts**: the project neither contains nor needs Python, PyTorch or export scripts.
-The (Python) export scripts are not part of the repository; the ready-made files are downloaded (see below).
+The graphs are **fixed artefacts**: the app itself neither contains nor needs Python or PyTorch.
+You either download the ready-made files or generate them yourself with the optional script in `tools/export` (see below).
 
 ## Download
 
@@ -17,6 +17,19 @@ pfh model verify
 
 The model stays under Google's **Gemma terms of use**, which also apply to the ONNX graphs derived from it. Read them on Hugging Face
 (the EmbeddingGemma page) before downloading or redistributing the files. Exporting to ONNX is a modification of the original model.
+
+## Generate it yourself (alternative)
+
+Needs Python 3.11+, ~5 GB of disk and acceptance of the Gemma terms on Hugging Face (`hf auth login`):
+
+```
+powershell -ExecutionPolicy Bypass -File tools\export\export.ps1
+pfh model verify
+```
+
+The script downloads `google/embeddinggemma-2`, exports the graphs, checks the vectors against the original model (cosine ≥ 0.999) and writes
+`models\onnx\models.local.sha256`. A fresh PyTorch export is not bit-identical, so `pfh model verify` uses that file when it exists.
+Details: `tools/export/README.md`.
 
 ## Files required in `models\onnx\` (~2.4 GB)
 
