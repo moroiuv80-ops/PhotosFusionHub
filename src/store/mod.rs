@@ -1,5 +1,5 @@
 //! `PhotoStore`: poze, etichete, filtre și căutare semantică. Indexul vectorial (produs scalar exact, vectori normalizați
-//! => scorul este cosine) stă în RAM și se reconstruiește din SQLite la pornire — echivalentul `IndexIDMap2(IndexFlatIP)`.
+//! => scorul este cosine) stă în RAM și se reconstruiește din SQLite la pornire — căutare exactă, fără aproximare.
 
 pub mod faces;
 pub mod genealogy;
@@ -297,6 +297,11 @@ impl Store {
         idx.data = data;
         *self.index.write().map_err(|_| StoreError::Poisoned)? = idx;
         Ok(())
+    }
+
+    /// Dimensiunea vectorilor din index (0 cât timp e gol).
+    pub fn dim(&self) -> usize {
+        self.index.read().map(|i| i.dim).unwrap_or(0)
     }
 
     pub fn ntotal(&self) -> usize {

@@ -30,6 +30,8 @@ async fn ui_status_and_defaults() {
         assert!(s.get(k).is_some(), "lipsește {k} din /api/status");
     }
     assert_eq!(s["indexed"], 0);
+    assert!(s["rss_mb"].as_u64().is_some_and(|m| m > 0), "memoria procesului trebuie măsurată: {}", s["rss_mb"]);
+    assert!(s["dim"].as_u64().is_some_and(|d| d > 0) && s["model_name"].is_string() && s["soft_tokens"].is_number());
     assert_eq!(get(&e, "/api/settings").await.json()["trash_days"], 30);
 }
 

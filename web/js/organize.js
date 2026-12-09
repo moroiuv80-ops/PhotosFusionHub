@@ -1,7 +1,7 @@
 // ---------- duplicate și asemănătoare ----------
 const DUP = { tab: 'exact', offset: 0, total: 0, changed: false, wasRunning: false };
 function dupOpen() { $('#dup').classList.add('open'); DUP.changed = false; dupTab('exact'); }
-function dupClose() { $('#dup').classList.remove('open'); if (DUP.changed) { loadTags(); loadColl(); refreshStatus(); if (S.mode === 'gallery') loadGallery(true); } }
+function dupClose() { $('#dup').classList.remove('open'); if (DUP.changed) { loadColl(); refreshStatus(); if (S.mode === 'gallery') loadGallery(true); } }
 $('#dupClose').onclick = dupClose; $('#dup').addEventListener('click', e => { if (e.target.id === 'dup') dupClose(); });
 $('#dupTabExact').onclick = () => dupTab('exact'); $('#dupTabNear').onclick = () => dupTab('near');
 $('#dupThr').oninput = () => { $('#dupThrV').textContent = (+$('#dupThr').value).toFixed(2); };
@@ -91,7 +91,7 @@ function makeEventCard(e) {
     try { const r = await impPost('/api/events/album', { name: n.trim(), t0: e.t0, t1: e.t1, video: $('#evVid').checked }); toast(`Album creat cu ${r.added} poze.`); loadColl(); } catch (err) { toast(err.message, 5000); } };
   act.appendChild(mk); m.append(el('h4', '', title), el('div', 'date', [e.place ? '📍 ' + where : '', e.hint ? '#' + e.hint : ''].filter(Boolean).join('  ') || ' '), act); c.append(th, m);
   kbCard(c, title); c.onclick = () => { S.t0 = e.t0; S.t1 = e.t1; S.tlabel = title; S.coll = null; S.tag = null; S.kind = $('#evVid').checked ? null : 'image'; S.folder = null; S.df = S.dt = S.dlabel = ''; S.q = ''; S.sim = null; $('#q').value = ''; $('#btnClr').hidden = true;
-    markTree(); renderTags(); loadColl(); leaveView(); };
+    markTree(); loadColl(); leaveView(); };
   return c;
 }
 $('#evBack').onclick = () => leaveView(); // leaveView vine din admin.js (încărcat mai târziu)
@@ -162,7 +162,7 @@ function applySaved(it) {
   S.df = sp.df || ''; S.dt = sp.dt || ''; S.dlabel = S.df || S.dt ? `${S.df || '…'} → ${S.dt || '…'}` : '';
   S.q = sp.q || ''; $('#q').value = S.q; $('#btnClr').hidden = !S.q; $('#sort').value = sp.sort;
   const opts = [...$('#k').options].map(o => +o.value); $('#k').value = String(opts.reduce((a, b) => Math.abs(b - sp.k) < Math.abs(a - sp.k) ? b : a));
-  markTree(); renderTags(); loadColl(); refilter();
+  markTree(); loadColl(); refilter();
 }
 function suggestName(sp) {
   const parts = []; if (sp.q) parts.push(sp.q); if (sp.tag) parts.push('#' + sp.tag); if (S.coll && S.coll.type === 'album') parts.push(S.coll.name); if (sp.fav) parts.push('Favorite');
@@ -189,36 +189,21 @@ async function loadNodes(key, box, depth) {
     return wrap; }));
   markTree();
 }
-// ---------- locuri: țări -> localități (din GPS, nume din GeoNames cities1000) ----------
-function markPlaces() { const k = S.place ? `${S.place.type}:${S.place.key}` : null; document.querySelectorAll('#navPlaces [data-pk]').forEach(r => r.classList.toggle('on', r.dataset.pk === k)); }
-async function loadPlaces() {
-  const r = await api('/api/places'), box = $('#navPlaces'); box.replaceChildren();
-  const row = (label, count, pk, fn) => { const x = el('div', 'tn'), nm = el('span', 'nm', label), ct = el('span', 'ct', count.toLocaleString(LOCALE)); nm.onclick = fn; x.dataset.pk = pk; x.append(el('span', '', ''), nm, ct); return x; };
-  r.countries.forEach(c => {
-    const wrap = el('div'), head = row(c.country, c.n, 'country:' + c.cc, () => setPlace({ type: 'country', key: c.cc, label: c.country })), caret = el('button', 'caret', '▸'); head.replaceChild(caret, head.firstChild);
-    const kids = el('div', 'tc'); kids.hidden = true;
-    c.cities.forEach(t => kids.appendChild(row(t.city, t.n, `city:${c.cc}|${t.city}`, () => setPlace({ type: 'city', key: `${c.cc}|${t.city}`, label: `${t.city}, ${c.country}` }))));
-    caret.onclick = () => { kids.hidden = !kids.hidden; caret.textContent = kids.hidden ? '▸' : '▾'; };
-    wrap.append(head, kids); box.appendChild(wrap); });
-  if (!r.countries.length) box.textContent = 'Nicio poză cu locație.';
-  else if (r.fara_loc) box.appendChild(el('div', 'sub', `${r.fara_loc.toLocaleString(LOCALE)} poze fără localitate (fără GPS sau în afara localităților)`));
-  markPlaces();
-}
 const wideNav = () => window.innerWidth >= 1100;
 function navAfterPick() { if (!wideNav()) navToggle(false); }
 function navToggle(open) {
   if (wideNav()) { const hide = open === undefined ? !document.body.classList.contains('navhidden') : !open; document.body.classList.toggle('navhidden', hide); try { localStorage.setItem('pfh_nav', hide ? 'hidden' : 'open'); } catch (e) {} }
   else { const o = open !== undefined ? open : !$('#nav').classList.contains('open'); $('#nav').classList.toggle('open', o); $('#navScrim').classList.toggle('show', o); }
 }
-function loadSection(k) { if (k === 'fold') loadNodes('', $('#navFolders'), 0).catch(() => {}); else if (k === 'geo') loadPlaces().catch(() => {}); }
-function navReload() { ['fold', 'geo'].forEach(k => { const s = document.querySelector(`.ns[data-k=${k}]`); if (s && !s.classList.contains('collapsed')) loadSection(k); }); }
+function loadSection(k) { if (k === 'fold') loadNodes('', $('#navFolders'), 0).catch(() => {}); }
+function navReload() { ['fold'].forEach(k => { const s = document.querySelector(`.ns[data-k=${k}]`); if (s && !s.classList.contains('collapsed')) loadSection(k); }); }
 $('#btnNav').onclick = () => navToggle(); $('#navScrim').onclick = () => navToggle(false);
 window.addEventListener('resize', () => { if (wideNav()) { $('#nav').classList.remove('open'); $('#navScrim').classList.remove('show'); } });
 function setDens(v) { document.documentElement.style.setProperty('--cw', v + 'px'); L.target = +v || 230; try { localStorage.setItem('pfh_dens', v); } catch (e) {} layoutRelayout(); }
 $('#dens').oninput = () => setDens($('#dens').value);
 function initShell() {
   try { if (wideNav() && localStorage.getItem('pfh_nav') === 'hidden') document.body.classList.add('navhidden'); } catch (e) {}
-  document.querySelectorAll('.ns').forEach(s => { const k = s.dataset.k; let c = !!({ fold: 1, geo: 1 })[k];
+  document.querySelectorAll('.ns').forEach(s => { const k = s.dataset.k; let c = !!({ fold: 1 })[k];
     try { const v = localStorage.getItem('pfh_ns_' + k); if (v !== null) c = v === '1'; } catch (e) {}
     s.classList.toggle('collapsed', c);
     const hd = s.querySelector('.nsh'); hd.setAttribute('aria-expanded', String(!c));   // starea secțiunii pliabile pentru cititoarele de ecran

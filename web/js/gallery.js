@@ -276,7 +276,7 @@ async function runSearch() {
     $('#statsCnt').textContent = `${S.items.length} fotografii potrivite`; setViewCount(S.items.length); if (q && !S.sim) addRecent(q);
     $('#nlIgnore').hidden = !r.parsed;
     if (r.parsed) $('#statsTxt').textContent = (r.parsed.clean ? `Căutare „${r.parsed.clean}" · ` : 'Doar perioada (fără potrivire semantică) · ') + `perioadă detectată în text: ${r.parsed.label} (aplicată ca filtru de dată)`;
-    S.items.length ? showEmpty('') : showEmpty('Nicio fotografie găsită', 'Încearcă alt termen sau resetează filtrele.', 'Resetează căutarea', () => { S.place = null; S.person = null; S.tag = null; S.coll = null; S.sim = null; S.geo = null; $('#btnClr').click(); loadTags(); loadColl(); });
+    S.items.length ? showEmpty('') : showEmpty('Nicio fotografie găsită', 'Încearcă alt termen sau resetează filtrele.', 'Resetează căutarea', () => { S.place = null; S.person = null; S.tag = null; S.coll = null; S.sim = null; S.geo = null; $('#btnClr').click(); loadColl(); });
   } catch (e) { if (seq === S.sseq) { $('#stats').classList.add('show'); $('#statsTxt').textContent = e.message; $('#statsCnt').textContent = ''; } } finally { if (seq === S.sseq) skel(false); }
 }
 $('#simClear').onclick = () => { S.sim = null; runSearch(); };
@@ -284,38 +284,21 @@ $('#nlIgnore').onclick = () => { S.noNl = true; runSearch(); };
 
 // filtru de locație
 function nearHere(g) {
-  const radius = +$('#geoR').value || 5; setGeo(+g.lat, +g.lon, radius, g.place || `${(+g.lat).toFixed(3)}, ${(+g.lon).toFixed(3)}`); closeLb(); window.scrollTo({ top: 0 });
+  const radius = 5; setGeo(+g.lat, +g.lon, radius, g.place || `${(+g.lat).toFixed(3)}, ${(+g.lon).toFixed(3)}`); closeLb(); window.scrollTo({ top: 0 });
 }
 // locația și colecția (Favorite / Arhivă / album) se înlocuiesc reciproc: un singur filtru principal
-const clearLoc = () => { S.geo = null; S.place = null; $('#geoLat').value = $('#geoLon').value = ''; markPlaces(); };
+const clearLoc = () => { S.geo = null; S.place = null; };
 function setGeo(lat, lon, radius, label, fromMap) {
   S.coll = null; loadColl();
-  S.geo = { lat, lon, radius, label: `${label} · ${radius} km`, fromMap: !!fromMap }; $('#geoLat').value = lat; $('#geoLon').value = lon; $('#geoR').value = String(radius);
-  S.place = null; markPlaces();
+  S.geo = { lat, lon, radius, label: `${label} · ${radius} km`, fromMap: !!fromMap };
+  S.place = null;
   renderActive(); refilter(); navAfterPick();
 }
-$('#geoApply').onclick = () => {
-  const lat = parseFloat($('#geoLat').value), lon = parseFloat($('#geoLon').value), r = +$('#geoR').value;
-  if (!(lat >= -90 && lat <= 90) || !(lon >= -180 && lon <= 180)) return toast('Introdu o latitudine (−90…90) și o longitudine (−180…180) valide.', 5000);
-  setGeo(lat, lon, r, `${lat.toFixed(3)}, ${lon.toFixed(3)}`);
-};
-$('#geoClear').onclick = () => { S.geo = null; $('#geoLat').value = $('#geoLon').value = ''; renderActive(); refilter(); };
 // filtrare după localitate (din navigare sau din lightbox) sau țară; exclude filtrul pe coordonate
 function setPlace(p) {
-  S.place = p; S.geo = null; S.coll = null; loadColl(); $('#geoLat').value = $('#geoLon').value = '';
+  S.place = p; S.geo = null; S.coll = null; loadColl();
   if ($('#lb').classList.contains('open')) closeLb();
-  window.scrollTo({ top: 0 }); renderActive(); markPlaces(); refilter(); navAfterPick();
+  window.scrollTo({ top: 0 }); renderActive(); refilter(); navAfterPick();
 }
 function startSimilar(it) { closeLb(); S.sim = { id: it.id, name: it.name }; $('#q').value = ''; $('#btnClr').hidden = true; window.scrollTo({ top: 0 }); runSearch(); }
-
-// ---------- etichete ----------
-const TAGS = { all: [] };
-async function loadTags() { try { TAGS.all = (await api('/api/tags?limit=200')).tags; renderTags(); } catch (e) {} }
-function renderTags() {
-  const q = ($('#tagFind').value || '').trim().toLowerCase().replace(/^#/, ''), box = $('#navTags');
-  let list = TAGS.all.filter(t => !q || t.tag.includes(q)); const more = list.length - 40; if (!q) list = list.slice(0, 40);
-  box.replaceChildren(...list.map(t => navItem('tag', '#' + t.tag, t.count, S.tag === t.tag, () => { S.tag = S.tag === t.tag ? null : t.tag; renderTags(); renderActive(); renderLib(); refilter(); })));
-  if (!list.length) box.textContent = q ? 'Nicio etichetă.' : 'Nicio etichetă încă.'; else if (!q && more > 0) box.appendChild(el('div', 'sub', `…și încă ${more}: caută mai sus`));
-}
-$('#tagFind').addEventListener('input', renderTags);
 

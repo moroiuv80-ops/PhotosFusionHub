@@ -26,7 +26,7 @@ $('#libFile').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   const fd = new FormData(); fd.append('file', f);
   try { const r = await api('/api/library/import', { method: 'POST', body: fd }); const n = r.imported;
-    toast(`Importat: ${n.user_tags} etichete, ${n.suppressed_tags} șterse, ${n.excluded} excluderi.`, 5000); refreshStatus(); loadTags(); }
+    toast(`Importat: ${n.user_tags} etichete, ${n.suppressed_tags} șterse, ${n.excluded} excluderi.`, 5000); refreshStatus(); }
   catch (err) { toast(err.message, 6000); }
 };
 $('#btnScan').onclick = async () => { await api('/api/scan', { method: 'POST' }); refreshStatus(); };
@@ -35,7 +35,7 @@ $('#btnFaces').onclick = () => startJob('faces'); $('#btnEmbed').onclick = () =>
 $('#btnStop').onclick = async () => { await api('/api/scan/stop', { method: 'POST' }); refreshStatus(); };
 $('#btnReset').onclick = async () => {
   if (!confirm('Ștergi indexul (vectori și miniaturi)?\nEtichetele tale manuale și excluderile se păstrează. Pozele de pe disc nu se ating, dar re-indexarea poate dura ore.')) return;
-  try { await api('/api/reset', { method: 'POST' }); toast('Index resetat.'); refreshStatus(); loadTags(); loadGallery(true); } catch (e) { toast(e.message, 5000); }
+  try { await api('/api/reset', { method: 'POST' }); toast('Index resetat.'); refreshStatus(); loadGallery(true); } catch (e) { toast(e.message, 5000); }
 };
 
 // ---------- galerie live (în timpul indexării) ----------
@@ -76,7 +76,7 @@ function navItem(icon, label, count, on, fn, title) {
   b.onclick = () => { fn(); navAfterPick(); }; return b;
 }
 let LIBSIG = '';
-function resetAll() { S.t0 = S.t1 = null; S.tlabel = ''; S.coll = null; S.tag = null; S.kind = null; S.folder = null; S.df = S.dt = S.dlabel = ''; S.sim = null; S.geo = null; S.place = null; S.person = null; S.stack = null; $('#geoLat').value = $('#geoLon').value = ''; S.q = ''; $('#q').value = ''; $('#btnClr').hidden = true; markTree(); renderTags(); loadColl(); refilter(); }
+function resetAll() { S.t0 = S.t1 = null; S.tlabel = ''; S.coll = null; S.tag = null; S.kind = null; S.folder = null; S.df = S.dt = S.dlabel = ''; S.sim = null; S.geo = null; S.place = null; S.person = null; S.stack = null; S.q = ''; $('#q').value = ''; $('#btnClr').hidden = true; markTree(); loadColl(); refilter(); }
 function renderLib(force) {
   const st = S.st; if (!st) return; const tr = st.trash ? st.trash.count : 0, fav = st.library ? st.library.favorites : 0, v = S.view;
   const kinds = st.kinds || { image: st.indexed, video: 0 };
@@ -110,12 +110,12 @@ function renderActive() {
   if (S.geo && S.geo.fromMap && S.view === 'library') { const b = el('button', 'chip', '↩ ' + tr('Hartă')); b.onclick = enterMap; chips.push(b); }
   if (S.stack) { chips.push(mk(tr('Stivă: ' + S.stack.n + ' poze'), () => { S.stack = null; renderActive(); refilter(); })); const d = el('button', 'chip', tr('Desface stiva')); d.onclick = stackDissolve; chips.push(d); }
   if (S.kind) chips.push(mk('Tip: ' + (S.kind === 'video' ? 'videoclipuri' : 'poze'), () => { S.kind = null; renderActive(); renderLib(true); refilter(); }));
-  if (S.tag) chips.push(mk('Etichetă: #' + S.tag, () => { S.tag = null; renderTags(); renderActive(); renderLib(); refilter(); }));
+  if (S.tag) chips.push(mk('Etichetă: #' + S.tag, () => { S.tag = null; renderActive(); renderLib(); refilter(); }));
   if (S.person) chips.push(mk('Persoană: ' + S.person.name, () => { S.person = null; renderPeople(); renderActive(); renderLib(true); refilter(); }));
   if (S.folder) chips.push(mk('Folder: ' + S.folder.label, () => { S.folder = null; markTree(); loadColl(); refilter(); }));
   if (S.df || S.dt) chips.push(mk('Perioadă: ' + S.dlabel, () => { S.df = S.dt = S.dlabel = ''; loadColl(); refilter(); }));
-  if (S.geo) chips.push(mk('Locație: ' + S.geo.label, () => { S.geo = null; $('#geoLat').value = $('#geoLon').value = ''; renderActive(); refilter(); }));
-  if (S.place) chips.push(mk('Locație: ' + S.place.label, () => { S.place = null; markPlaces(); renderActive(); refilter(); }));
+  if (S.geo) chips.push(mk('Locație: ' + S.geo.label, () => { S.geo = null; renderActive(); refilter(); }));
+  if (S.place) chips.push(mk('Locație: ' + S.place.label, () => { S.place = null; renderActive(); refilter(); }));
   if (S.t0 !== null) chips.push(mk('Eveniment: ' + S.tlabel, () => { S.t0 = S.t1 = null; S.tlabel = ''; loadColl(); refilter(); }));
   $('#actBar').replaceChildren(...chips); $('#actBar').hidden = !chips.length; $('#btnSave').hidden = !hasSpec(); renderViewTitle(); renderSaved();
 }
@@ -199,7 +199,7 @@ async function refreshCardTags(its) {
 async function bulkTag(action) {
   const its = selItems(); if (!its.length) return;
   const tag = prompt(action === 'add' ? `Etichetă de adăugat la ${its.length} poze:` : `Etichetă de scos de la ${its.length} poze:`); if (!tag || !tag.trim()) return;
-  try { await impPost('/api/bulk/tags', { ids: its.map(i => i.id), tag: tag.trim(), action }); await refreshCardTags(its); loadTags(); toast(action === 'add' ? 'Etichetă adăugată.' : 'Etichetă scoasă.'); }
+  try { await impPost('/api/bulk/tags', { ids: its.map(i => i.id), tag: tag.trim(), action }); await refreshCardTags(its); toast(action === 'add' ? 'Etichetă adăugată.' : 'Etichetă scoasă.'); }
   catch (e) { toast(e.message, 5000); }
 }
 // „47.1585, 27.6014”, „-3.2, 55.9” nu, dar și „55.94901° N, 3.20009° V” (N/S, E/V/W; V = vest). Fără litere: latitudine, longitudine. null = invalid.
@@ -248,6 +248,6 @@ $('#selExclude').onclick = async () => { const its = selItems(); if (!its.length
       if (S.mode === 'gallery' && S.total !== null) { S.total = Math.max(0, S.total - its.length); setViewCount(S.total); }   // contorul din antet nu rămâne cel vechi
       layoutRelayout();
     }
-    refreshStatus(); loadTags(); loadColl(); delResultToast(r); }
+    refreshStatus(); loadColl(); delResultToast(r); }
   catch (e) { toast(e.message, 5000); } };
 

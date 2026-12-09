@@ -159,7 +159,7 @@ async function refreshStatus() {
   const msg = s.model_ready ? 'EmbeddingGemma 2: gata (local' + (s.offline ? ', offline)' : ')')
     : s.model_error ? 'Model: eroare — ' + s.model_error : 'Model: se încarcă…';
   dot.className = 'dot' + (s.model_ready ? ' ok' : s.model_error ? ' err' : ''); dot.title = msg; dot.setAttribute('aria-label', msg);
-  $('#sModel').textContent = s.model_id.split(/[\\/]/).pop(); $('#sModelSub').textContent = s.model_ready ? (s.offline ? 'încărcat · mod offline' : 'încărcat') : (s.model_error ? 'eroare' : 'se încarcă…');
+  $('#sModel').textContent = s.model_name; $('#sModelSub').textContent = tr(s.model_ready ? (s.offline ? 'încărcat · mod offline' : 'încărcat') : (s.model_error ? 'eroare' : 'se încarcă…')) + ' · ' + tr(`ONNX Runtime · vision ${s.soft_tokens} tokeni`);
   $('#sDim').textContent = s.dim + ' dim.'; $('#sVec').textContent = (s.embedded ?? s.indexed).toLocaleString(LOCALE) + (s.pending_embed > 0 ? ` · ${s.pending_embed.toLocaleString(LOCALE)} în analiză` : ''); $('#sRam').textContent = s.rss_mb ? s.rss_mb + ' MB' : 'n/d';
   const L = s.library; $('#libStats').textContent = `${L.user_tags} etichete manuale · ${L.favorites} favorite · ${L.albums} albume · ${L.suppressed} automate șterse · ${L.excluded} excluse · ${L.backups} backup-uri`;
   updateVideoUI(s); liveGallery(s); renderSettings(s.settings); updateTrashLabels();
@@ -178,7 +178,7 @@ async function refreshStatus() {
   $('#scanDetail').textContent = sc.error ? sc.error : tot ? `${dn.toLocaleString(LOCALE)}/${tot.toLocaleString(LOCALE)} · ${sc.speed} poze/s${sc.running && sc.eta != null ? ' · rămas ~' + fmtEta(sc.eta) : ''} · eșuate: ${sc.failed}` : (sc.phase === 'done' ? `Nimic nou de indexat · scoase din index: ${sc.removed}` : '—');
   if (!sc.error && (sc.moved || sc.dups || sc.excluded)) $('#scanDetail').textContent += ` · mutate/redenumite: ${sc.moved} · duplicate exacte: ${sc.dups} · excluse: ${sc.excluded}`;
   if (sc.running && !S.wasRunning) toast('Scanare pornită — poți folosi galeria în timp ce rulează.');
-  if (S.wasRunning && !sc.running) { navReload(); loadTags(); loadPeople(); if (S.mode === 'gallery') loadGallery(true); if (sc.error) toast(sc.error, 8000); else toast(sc.phase === 'stopped' ? 'Scanare oprită.' : 'Scanare terminată.'); }
+  if (S.wasRunning && !sc.running) { navReload(); loadPeople(); if (S.mode === 'gallery') loadGallery(true); if (sc.error) toast(sc.error, 8000); else toast(sc.phase === 'stopped' ? 'Scanare oprită.' : 'Scanare terminată.'); }
   S.wasRunning = sc.running;
   if ($('#dash').classList.contains('open')) refreshLogs();
 }
@@ -270,7 +270,7 @@ function renderImport(st) {
       if (r.manifest) box.append(el('div', 'sub mono', 'Jurnal: ' + r.manifest));
     }
   }
-  if (IMP.lastPhase !== ph && ph === 'done') { refreshStatus(); loadTags(); if (S.mode === 'gallery') loadGallery(true); }
+  if (IMP.lastPhase !== ph && ph === 'done') { refreshStatus(); if (S.mode === 'gallery') loadGallery(true); }
   IMP.lastPhase = ph;
 }
 async function refreshImport() { try { renderImport(await api('/api/import/status')); } catch (e) {} }

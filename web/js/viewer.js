@@ -44,7 +44,7 @@ function fillDetail(it, d) {
     b.onclick = async () => applyTags(it, await api(`/api/photo/${it.id}/tags/${encodeURIComponent(t)}`, { method: 'DELETE' })); s.appendChild(b); return s; }));
   if (!d.tags.length) box.textContent = 'Nicio etichetă.';
 }
-function applyTags(it, d) { it.tags = d.tags.slice(0, 3); it.ntags = d.tags.length; fillTags(it); fillDetail(it, d); loadTags(); }
+function applyTags(it, d) { it.tags = d.tags.slice(0, 3); it.ntags = d.tags.length; fillTags(it); fillDetail(it, d); }
 $('#btnAddTag').onclick = async () => {
   const it = S.items[S.cur], v = $('#newTag').value.trim(); if (!it || !v) return;
   try { applyTags(it, await api(`/api/photo/${it.id}/tags`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tag: v }) })); $('#newTag').value = ''; }
@@ -84,7 +84,7 @@ $('#btnDel').onclick = async () => {
       S.items.forEach((item, idx) => { item._virtualIndex = idx; });
       layoutRelayout();
     }
-    refreshStatus(); loadTags(); loadColl(); delResultToast(r); }
+    refreshStatus(); loadColl(); delResultToast(r); }
   catch (e) { toast(e.message); }
 };
 const closeLb = () => { ssStop(); lbVideoStop(); $('#lb').classList.remove('isvideo'); if (Z.full) lbToggleFull(false); $('#lb').classList.remove('open'); Z.tok++; $('#lbImg').removeAttribute('src'); };

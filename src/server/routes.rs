@@ -245,11 +245,13 @@ pub async fn status(State(st): State<AppState>, axum::Extension(role): axum::Ext
             "model_error": st.embedder.error(),
             "model_id": if admin { model_dir.as_str() } else { base_name(&model_dir) },
             "offline": st.cfg.offline,
-            "dim": st.cfg.embed_dim,
+            "model_name": "EmbeddingGemma 2",
+            "soft_tokens": st.cfg.image_soft_tokens,
+            "dim": if st.store.dim() > 0 { st.store.dim() } else { st.cfg.embed_dim }, // dimensiunea reală din index; din config doar cât timp e gol
             "indexed": indexed,                  // poze din bibliotecă (vizibile în galerie)
             "embedded": st.store.ntotal(),       // poze cu vector (căutabile)
             "pending_embed": (indexed - st.store.ntotal() as i64).max(0), // încă în analiză
-            "rss_mb": Value::Null,
+            "rss_mb": memory_stats::memory_stats().map(|m| m.physical_mem as u64 / 1_048_576),
             "folders": if admin { st.cfg.get_folders() } else { vec![] },
             "scan": st.indexer.snapshot(),
             "settings": settings_view(&st),

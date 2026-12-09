@@ -42,7 +42,7 @@ pub struct DupJob {
     state: Mutex<DupState>,
 }
 
-/// Cei mai apropiați `k` vecini (inclusiv poza însăși, ca la FAISS) ai rândului `q`: (index, scor), descrescător.
+/// Cei mai apropiați `k` vecini (inclusiv poza însăși) ai rândului `q`: (index, scor), descrescător.
 fn top_k(mat: &[f32], dim: usize, n: usize, q: usize, k: usize) -> Vec<(usize, f32)> {
     let qv = &mat[q * dim..(q + 1) * dim];
     let mut best: Vec<(usize, f32)> = Vec::with_capacity(k + 1);

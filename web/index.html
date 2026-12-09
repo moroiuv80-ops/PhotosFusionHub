@@ -39,16 +39,6 @@
   <div class="ns" data-k="alb"><button class="nsh"><span class="car">▾</span>Albume</button><div class="nsb" id="navAlbums"></div></div>
   <div class="ns" data-k="saved"><button class="nsh"><span class="car">▾</span>Căutări salvate</button><div class="nsb" id="navSaved"></div></div>
   <div class="ns" data-k="fold"><button class="nsh"><span class="car">▾</span>Foldere</button><div class="nsb"><div id="navFolders"></div></div></div>
-  <div class="ns" data-k="geo"><button class="nsh"><span class="car">▾</span>Locație</button><div class="nsb">
-    <div id="navPlaces"></div>
-    <details class="coordbox" style="margin:6px 4px 8px"><summary class="sub" style="cursor:pointer;font-size:11px">După coordonate</summary>
-    <div class="box" style="margin:6px 0 0;gap:6px"><label class="sub" style="font-size:11px">Latitudine</label><input type="number" class="field" id="geoLat" step="any" min="-90" max="90" placeholder="44.4268" style="width:100%;min-width:0">
-      <label class="sub" style="font-size:11px">Longitudine</label><input type="number" class="field" id="geoLon" step="any" min="-180" max="180" placeholder="26.1025" style="width:100%;min-width:0">
-      <label class="sub" style="font-size:11px">Rază</label><select class="field" id="geoR" style="width:100%"><option value="1">1 km</option><option value="5" selected>5 km</option><option value="25">25 km</option><option value="100">100 km</option><option value="500">500 km</option></select>
-      <div class="row" style="gap:6px"><button class="btn pri sm" id="geoApply">Aplică</button><button class="btn sm" id="geoClear">Șterge</button></div>
-      <span class="sub" style="font-size:11px">Doar pozele cu locație (GPS). Sau deschide o poză cu locație și apasă „Poze din apropiere”.</span></div></details></div></div>
-  <div class="ns" data-k="tags"><button class="nsh"><span class="car">▾</span>Etichete</button><div class="nsb">
-    <input class="field" id="tagFind" placeholder="Caută etichetă…" style="width:calc(100% - 8px);margin:0 4px 6px"><div id="navTags"></div></div></div>
   <div id="navUser" hidden>
     <button class="nu-main" id="navUserBtn" title="Profil"><span class="avatar" id="navAvatar">?</span><span class="nu-t"><b id="navName">—</b><small id="navRole"></small></span></button>
     <button class="iconbtn" id="navLogout" title="Ieși din cont" aria-label="Ieși din cont" hidden><span id="icOut" style="display:flex"></span></button>
@@ -150,14 +140,14 @@
 <!-- Panou Local AI -->
 <div class="overlay" id="dash"><div class="modal">
   <div class="mh"><div class="row" style="gap:10px"><span class="ic-purple" style="display:flex" id="icCpu2"></span>
-    <div><b>Panou control Local AI</b><div class="sub">EmbeddingGemma 2 multimodal + index FAISS (rulează pe calculatorul tău)</div></div></div>
+    <div><b>Panou control Local AI</b><div class="sub">EmbeddingGemma 2 multimodal · căutare vectorială exactă (rulează pe calculatorul tău)</div></div></div>
     <button class="iconbtn" id="dashClose" aria-label="Închide"><span id="icX1" style="display:flex"></span></button></div>
   <div class="mb">
     <div class="cards4">
       <div class="stat"><small>Model</small><b id="sModel">—</b><em id="sModelSub">—</em></div>
-      <div class="stat"><small>Dimensiune vector</small><b id="sDim">—</b><em>float32 · cosine (IP, L2-norm)</em></div>
-      <div class="stat"><small>Vectori în index</small><b id="sVec">0</b><em>FAISS IndexFlatIP · exact</em></div>
-      <div class="stat"><small>Memorie proces (RAM)</small><b id="sRam">—</b><em>măsurată real</em></div>
+      <div class="stat"><small>Dimensiune vector</small><b id="sDim">—</b><em>float32 · normalizați L2 · scor cosine</em></div>
+      <div class="stat"><small>Vectori în index</small><b id="sVec">0</b><em>căutare exactă, în memorie</em></div>
+      <div class="stat"><small>Memorie proces (RAM)</small><b id="sRam">—</b><em>memorie fizică a procesului</em></div>
     </div>
     <div class="box">
       <div class="row" style="justify-content:space-between"><b style="display:flex;gap:6px;align-items:center"><span id="icFolderS" style="color:var(--acc2);display:flex"></span>Scanare și indexare</b>

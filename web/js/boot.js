@@ -12,7 +12,7 @@ function kbCard(c, label, onSpace) {
 // Nume pentru câmpuri / butoane fără text (etichete în română, aplicate la pornire).
 const ARIA = { q: 'Caută în bibliotecă', btnClr: 'Șterge căutarea', btnHelp: 'Scurtături de tastatură', sort: 'Ordinea rezultatelor', k: 'Număr de rezultate',
   evGap: 'Pauza maximă între poze', evMin: 'Minim de poze într-un eveniment', evKm: 'Distanța la care se desparte un eveniment', evTrip: 'Unește zile din aceeași zonă',
-  tagFind: 'Caută etichetă', newTag: 'Adaugă etichetă', btnNav: 'Bara de navigare',
+  newTag: 'Adaugă etichetă', btnNav: 'Bara de navigare',
   newPill: 'Arată pozele noi', emptyBtn: 'Acțiune', lbPrev: 'Poza precedentă', lbNext: 'Poza următoare', ssSlider: 'Durata unei poze în prezentare',
   dashClose: 'Închide', impClose: 'Închide', lbClose: 'Închide', albPickClose: 'Închide', dupClose: 'Închide', cmpClose: 'Închide', helpClose: 'Închide',
   newFolder: 'Folder nou de scanat', benchN: 'Număr de poze pentru test', setDays: 'Zile de păstrare în coș', setSched: 'Ora scanării zilnice', setEmbFrom: 'Începutul ferestrei de noapte pentru indexare', setEmbUntil: 'Sfârșitul ferestrei de noapte pentru indexare',
@@ -65,7 +65,7 @@ labelControls();
 })();
 
 // ---------- pornire ----------
-$('#sort').value = 'similarity'; initShell(); loadTags(); loadColl(); loadSaved(); loadGallery(true); refreshStatus(); refreshImport(); loadPeople();
+$('#sort').value = 'similarity'; initShell(); loadColl(); loadSaved(); loadGallery(true); refreshStatus(); refreshImport(); loadPeople();
 
 // ---------- service worker (doar pe localhost / HTTPS; în rest browserul îl refuză și aplicația merge normal) ----------
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
