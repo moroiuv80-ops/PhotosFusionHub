@@ -197,7 +197,7 @@ async function famAvatarPicker(p, box) {
   };
   const list = el('div', 'avlist'); list.setAttribute('role', 'group'); list.setAttribute('aria-label', 'Fețele persoanei');
   r.faces.forEach(x => {
-    const b = el('button', 'avopt' + (x.id === r.current ? ' on' : '')), im = el('img'); b.type = 'button'; im.src = '/api/face/' + x.id; im.alt = ''; im.loading = 'lazy';
+    const b = el('button', 'avopt' + (x.id === r.current ? ' on' : '')), im = el('img'); b.type = 'button'; b.setAttribute('aria-pressed', String(x.id === r.current)); im.src = '/api/face/' + x.id; im.alt = ''; im.loading = 'lazy';
     const when = x.taken ? new Date(x.taken * 1000).toLocaleDateString(LOCALE) : ''; b.title = [x.name, when].filter(Boolean).join(' · ') || 'Față'; b.setAttribute('aria-label', b.title); b.setAttribute('aria-pressed', String(x.id === r.current));
     b.onclick = () => choose(x.id); b.append(im); list.append(b);
   });

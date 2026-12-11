@@ -258,12 +258,12 @@ function rotGetDimensions() {
 function ssStart() {
   if (S.items.length <= 1) return;
   Z.slideshow.active = true; Z.slideshow.pausedByUser = false;
-  $('#ssPlay').classList.add('on'); $('#ssPlay').textContent = '⏸'; ssScheduleNext();
+  $('#ssPlay').classList.add('on'); $('#ssPlay').textContent = '⏸'; { const b = $('#ssPlay'); b.title = 'Oprește slideshow (Spațiu)'; b.setAttribute('aria-label', b.title); } ssScheduleNext();
 }
 function ssStop(userPause = false) {
   Z.slideshow.active = false; if (userPause) Z.slideshow.pausedByUser = true;
   if (Z.slideshow.timerId) { clearTimeout(Z.slideshow.timerId); Z.slideshow.timerId = null; }
-  $('#ssPlay').classList.remove('on'); $('#ssPlay').textContent = '▶';
+  $('#ssPlay').classList.remove('on'); $('#ssPlay').textContent = '▶'; { const b = $('#ssPlay'); b.title = 'Pornește slideshow (Spațiu)'; b.setAttribute('aria-label', b.title); }
 }
 function ssToggle() {
   if (Z.slideshow.active) ssStop(true); else { ssStart(); lbWake(); }

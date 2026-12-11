@@ -244,4 +244,30 @@ await test('fără confirm( / prompt( / alert( în web/js: toate trec prin ask()
   assert.deepEqual(bad, []);
 });
 
+// ---------- HTML: etichete și referințe ARIA (C9, C10) ----------
+const webFile = f => fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'web', f), 'utf8');
+for (const page of ['index.html', 'login.html']) {
+  await test(`${page}: id-uri unice; fiecare for= și aria-describedby/labelledby/controls arată spre un element existent`, () => {
+    const html = webFile(page), ids = [...html.matchAll(/\sid="([^"]+)"/g)].map(m => m[1]);
+    assert.deepEqual(ids.filter((x, i) => ids.indexOf(x) !== i), [], 'id-uri duplicate');
+    const refs = [...html.matchAll(/\sfor="([^"]+)"/g)].map(m => m[1]);
+    for (const m of html.matchAll(/\saria-(?:describedby|labelledby|controls)="([^"]+)"/g)) refs.push(...m[1].split(/\s+/));
+    assert.deepEqual(refs.filter(r => !ids.includes(r)), [], 'referințe fără țintă');
+  });
+}
+await test('index.html: un singur h1, <nav> pentru navigare, skip link către #main care există', () => {
+  const html = webFile('index.html');
+  assert.equal((html.match(/<h1[\s>]/g) || []).length, 1);
+  assert.ok(/<nav id="nav"/.test(html) && !/<aside/.test(html));
+  assert.ok(/<a class="skip" href="#main">/.test(html) && /<main id="main" tabindex="-1">/.test(html));
+});
+await test('announce: același mesaj la rând se ignoră, rafalele se comasează, ultimul ajunge în #live', async () => {
+  const live = { textContent: '' }, document = { getElementById: id => (id === 'live' ? live : null) };
+  const { announce } = run(between(js('dialog.js'), 'let announceT', 'function pageTitle', 'announce') + '; return { announce };', { document });
+  announce('A'); announce('B'); announce('B');
+  await new Promise(r => setTimeout(r, 600)); assert.equal(live.textContent, 'B');
+  live.textContent = ''; announce('B'); await new Promise(r => setTimeout(r, 600)); assert.equal(live.textContent, '', 'repetarea nu mai anunță');
+  announce('C'); await new Promise(r => setTimeout(r, 600)); assert.equal(live.textContent, 'C');
+});
+
 console.log(`\n${n} teste JS trecute`);

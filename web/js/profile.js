@@ -46,12 +46,12 @@ $('#profForm').onsubmit = async e => {
   } catch (err) { toast(err.message); }
 };
 $('#pwForm').onsubmit = async e => {
-  e.preventDefault();
-  if ($('#pwNew').value !== $('#pwNew2').value) { toast('Parolele noi nu coincid'); return; }
+  e.preventDefault(); ['#pwCur', '#pwNew', '#pwNew2'].forEach(i => fieldError($(i)));
+  if ($('#pwNew').value !== $('#pwNew2').value) { fieldError($('#pwNew2'), 'Parolele noi nu coincid'); return; }
   try {
     await api('/api/me/password', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ current: $('#pwCur').value, new: $('#pwNew').value }) });
     $('#pwCur').value = $('#pwNew').value = $('#pwNew2').value = ''; toast('Parola a fost schimbată', 3000);
-  } catch (err) { toast(err.message); }
+  } catch (err) { fieldError($([403, 429].includes(err.status) ? '#pwCur' : '#pwNew'), err.message); }
 };
 
 (async () => {

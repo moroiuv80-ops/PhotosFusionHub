@@ -145,13 +145,14 @@ async function loadSaved() { try { SAVED.items = (await api('/api/saved')).items
 function renderSaved() {
   const box = $('#navSaved'); if (!box) return; const cur = matchSaved();
   box.replaceChildren(...SAVED.items.map(it => {
-    const row = el('div', 'ni' + (cur && cur.id === it.id ? ' on' : '') + (it.broken ? ' broken' : '')), ic0 = el('span', 'nic');
-    ic0.innerHTML = ic('star'); row.append(ic0, el('span', 'nt', it.name)); if (it.count !== null) row.append(el('span', 'nc', it.count.toLocaleString(LOCALE)));
-    const ren = el('button', 'mini', '✎'), del = el('button', 'mini del', '✕'); ren.title = 'Redenumește'; del.title = 'Șterge căutarea salvată';
+    const row = el('div', 'ni nirow' + (cur && cur.id === it.id ? ' on' : '') + (it.broken ? ' broken' : '')), main = el('button', 'nimain'), ic0 = el('span', 'nic');
+    main.type = 'button'; row.setAttribute('role', 'group'); row.setAttribute('aria-label', it.name); if (cur && cur.id === it.id) main.setAttribute('aria-current', 'true');
+    ic0.innerHTML = ic('star'); main.append(ic0, el('span', 'nt', it.name)); if (it.count !== null) main.append(el('span', 'nc', it.count.toLocaleString(LOCALE)));
+    const ren = el('button', 'mini', '✎'), del = el('button', 'mini del', '✕'); ren.title = 'Redenumește'; del.title = 'Șterge căutarea salvată'; ren.type = del.type = 'button'; ren.setAttribute('aria-label', 'Redenumește'); del.setAttribute('aria-label', 'Șterge căutarea salvată');
     ren.onclick = async e => { e.stopPropagation(); const n = await askText('Nume nou:', { value: it.name, ok: 'Redenumește' }); if (!n) return;
       try { await api(`/api/saved/${it.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: n.trim() }) }); loadSaved(); } catch (err) { toast(err.message, 5000); } };
     del.onclick = async e => { e.stopPropagation(); if (!await ask({ body: `Ștergi căutarea salvată „${it.name}”? Pozele nu sunt afectate.`, ok: 'Șterge', danger: true })) return; await api(`/api/saved/${it.id}`, { method: 'DELETE' }); loadSaved(); };
-    row.append(ren, del); row.title = it.broken ? 'Albumul sau folderul din această căutare nu mai există' : (it.spec.q ? `Căutare: ${it.spec.q}` : 'Căutare salvată'); row.onclick = () => { applySaved(it); navAfterPick(); }; return row; }));
+    row.append(main, ren, del); main.title = it.broken ? 'Albumul sau folderul din această căutare nu mai există' : (it.spec.q ? `Căutare: ${it.spec.q}` : 'Căutare salvată'); main.onclick = () => { applySaved(it); navAfterPick(); }; return row; }));
   if (!SAVED.items.length) box.appendChild(el('div', 'sub', 'Folosește ★ Salvează din bara de unelte.'));
 }
 function applySaved(it) {
@@ -175,17 +176,20 @@ $('#btnSave').onclick = async () => {
 
 // ---------- navigare: foldere ----------
 const NAV = { loaded: false };
-function markTree() { document.querySelectorAll('#navFolders .tn').forEach(r => r.classList.toggle('on', !!S.folder && r.dataset.key === S.folder.key)); }
+function markTree() {
+  document.querySelectorAll('#navFolders .tn').forEach(r => { const on = !!S.folder && r.dataset.key === S.folder.key, nm = r.querySelector('.nm'); r.classList.toggle('on', on); if (on) nm.setAttribute('aria-current', 'true'); else nm.removeAttribute('aria-current'); });
+}
 function setFolder(key, label) { S.folder = { key, label }; markTree(); loadColl(); refilter(); navAfterPick(); }
 async function loadNodes(key, box, depth) {
   const r = await api('/api/tree?key=' + encodeURIComponent(key));
   box.replaceChildren(...r.children.map(n => {
-    const wrap = el('div'), row = el('div', 'tn'), caret = el('button', 'caret', n.has_children ? '▸' : ''), nm = el('span', 'nm', depth === 0 ? n.name.split(/[\\/]/).filter(Boolean).pop() || n.name : n.name), ct = el('span', 'ct', n.count.toLocaleString(LOCALE));
-    row.dataset.key = n.key; nm.title = n.name; row.append(caret, nm, ct); wrap.appendChild(row);
+    const wrap = el('div'), row = el('div', 'tn'), caret = n.has_children ? el('button', 'caret', '▸') : el('span', 'caret'), nm = el('button', 'nm', depth === 0 ? n.name.split(/[\\/]/).filter(Boolean).pop() || n.name : n.name), ct = el('span', 'ct', n.count.toLocaleString(LOCALE));
+    row.dataset.key = n.key; nm.title = n.name; nm.type = 'button';
+    if (n.has_children) { caret.type = 'button'; caret.setAttribute('aria-expanded', 'false'); caret.setAttribute('aria-label', 'Extinde folderul'); } row.append(caret, nm, ct); wrap.appendChild(row);
     nm.onclick = () => setFolder(n.key, nm.textContent);
     if (n.has_children) { let kids = null; caret.onclick = async () => {
-      if (kids) { kids.hidden = !kids.hidden; caret.textContent = kids.hidden ? '▸' : '▾'; return; }
-      kids = el('div', 'tc'); wrap.appendChild(kids); caret.textContent = '▾'; await loadNodes(n.key, kids, depth + 1); markTree(); }; }
+      if (kids) { kids.hidden = !kids.hidden; caret.textContent = kids.hidden ? '▸' : '▾'; caret.setAttribute('aria-expanded', String(!kids.hidden)); caret.setAttribute('aria-label', kids.hidden ? 'Extinde folderul' : 'Restrânge folderul'); return; }
+      kids = el('div', 'tc'); wrap.appendChild(kids); caret.textContent = '▾'; caret.setAttribute('aria-expanded', 'true'); caret.setAttribute('aria-label', 'Restrânge folderul'); await loadNodes(n.key, kids, depth + 1); markTree(); }; }
     return wrap; }));
   markTree();
 }

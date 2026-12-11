@@ -1,4 +1,4 @@
-// ---------- dialog.js: un singur dialog accesibil (<dialog>) în locul confirm / prompt / alert (C20) ----------
+// ---------- dialog.js: dialog accesibil (<dialog>) în locul confirm / prompt / alert (C20) + mesaje de stare și erori de câmp (C9, C10) ----------
 // ask({ title?, body?, fields?, ok?, cancel?, danger? })
 //   fără `fields` (confirmare): true | false
 //   cu `fields`: { nume: valoare } | null (anulat); câmp = { name, label, value?, type?, hint?, placeholder?, required?, validate?(v, toate) -> mesaj de eroare | '' }
@@ -53,4 +53,26 @@ function ask(o) {
 async function askText(label, opt = {}) {
   const r = await ask({ title: opt.title, ok: opt.ok, fields: [{ name: 'v', label, value: opt.value, hint: opt.hint, type: opt.type, validate: opt.validate }] });
   return r ? r.v : null;
+}
+
+// ---------- mesaje de stare și erori de câmp (WCAG 4.1.3, 3.3.1, 2.4.2) ----------
+// announce(msg): text citit de cititorul de ecran din #live (role=status, politicos). Același mesaj la rând se ignoră, iar rafalele se comasează.
+let announceT = 0, announceLast = '';
+function announce(msg) {
+  if (!msg || msg === announceLast) return; announceLast = msg; clearTimeout(announceT);
+  announceT = setTimeout(() => { const l = document.getElementById('live'); if (l) l.textContent = msg; }, 400);
+}
+// titlul filei urmează vizualizarea curentă
+function pageTitle(name) { document.title = name ? name + ' · PhotoFusionHub' : 'PhotoFusionHub'; }
+// fieldError(input, mesaj): eroare lângă câmp, legată cu aria-describedby (role=alert, aria-invalid, focus pe câmp); dispare la următoarea tastare.
+// fieldError(input) fără mesaj = curăță. Pentru ce nu e despre un câmp anume rămâne toast-ul.
+function fieldError(inp, msg) {
+  let anchor = inp.closest('label') || inp; const id = inp.id + 'Err'; if (anchor.parentElement && anchor.parentElement.classList.contains('row')) anchor = anchor.parentElement;   // într-un rând flex, eroarea vine după rând
+  let box = document.getElementById(id);
+  const ids = (inp.getAttribute('aria-describedby') || '').split(/\s+/).filter(x => x && x !== id);
+  if (!msg) { if (box) box.remove(); inp.removeAttribute('aria-invalid'); if (ids.length) inp.setAttribute('aria-describedby', ids.join(' ')); else inp.removeAttribute('aria-describedby'); return false; }
+  if (!box) { box = el('div', 'ferr'); box.id = id; box.setAttribute('role', 'alert'); anchor.after(box); }
+  box.textContent = msg; inp.setAttribute('aria-invalid', 'true'); inp.setAttribute('aria-describedby', [...ids, id].join(' ')); inp.focus();
+  inp.addEventListener('input', () => fieldError(inp), { once: true });
+  return false;
 }

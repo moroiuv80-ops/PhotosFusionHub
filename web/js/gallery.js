@@ -110,7 +110,7 @@ function makeTile(it) {
   if (it.kind === 'video') c.appendChild(el('div', 'vbadge', fmtDur(it.duration)));
   if (it.score !== undefined) { const b = el('div', 'score', Math.round(it.score * 100) + '%'); b.title = 'Similaritate cosine: ' + it.score.toFixed(4); c.appendChild(b); }
   const cap = el('div', 'cap'); cap.append(el('b', '', it.name), el('span', '', it.date + (it.kind === 'video' ? ' · ' + fmtDur(it.duration) : ''))); c.appendChild(cap);
-  const heart = el('button', 'heart' + (it.fav ? ' on' : '')); heart.innerHTML = ic('heart'); heart.title = 'Favorită'; heart.setAttribute('aria-label', 'Favorită');
+  const heart = el('button', 'heart' + (it.fav ? ' on' : '')); heart.innerHTML = ic('heart'); heart.title = 'Favorită'; heart.setAttribute('aria-label', 'Favorită'); heart.setAttribute('aria-pressed', String(!!it.fav));
   heart.onclick = e => { e.stopPropagation(); setFav([it], !it.fav); };
   const chk = el('div', 'chk'); chk.innerHTML = ic('check'); c.append(heart, chk);
   chk.title = 'Selectează'; chk.setAttribute('aria-hidden', 'true'); chk.style.cursor = 'pointer';   // doar pentru mouse; de la tastatură selectezi cu Space pe card
@@ -124,7 +124,7 @@ const filtParams = p => { if (S.stack) p.set('stack', S.stack.id); if (S.t0 !== 
 const refilter = () => S.view !== 'library' ? leaveView() : (S.mode === 'search' || S.q || S.sim) ? runSearch() : loadGallery(true);
 function showEmpty(title, txt, btn, fn) {
   const e = $('#empty'); e.classList.toggle('show', !!title);
-  if (!title) return; $('#emptyTitle').textContent = title; $('#emptyTxt').textContent = txt;
+  if (!title) return; $('#emptyTitle').textContent = title; $('#emptyTxt').textContent = txt; announce(title);
   const b = $('#emptyBtn'); b.hidden = !btn; b.textContent = btn || ''; b.onclick = fn;
 }
 
@@ -226,7 +226,8 @@ async function loadUp() {
   } finally { if (seq === S.gseq) S.loading = false; }
 }
 window.addEventListener('scroll', () => { if (S.base > 0 && !S.loading && window.scrollY < 900) loadUp(); }, { passive: true });
-new IntersectionObserver(e => { if (e[0].isIntersecting) (S.view === 'trash' ? trashLoad(false) : S.view === 'events' ? eventsLoad(false) : S.view === 'library' ? loadGallery() : 0); }, { rootMargin: '900px' }).observe($('#sentinel'));
+let BOOTED = false;   // boot.js îl pune pe true la sfârșit: un callback venit între scripturi (înainte de boot.js) ar randa carduri fără kbCard și ar afișa «Eroare: kbCard is not defined»
+new IntersectionObserver(e => { if (BOOTED && e[0].isIntersecting) (S.view === 'trash' ? trashLoad(false) : S.view === 'events' ? eventsLoad(false) : S.view === 'library' ? loadGallery() : 0); }, { rootMargin: '900px' }).observe($('#sentinel'));
 
 // ---------- căutare ----------
 let st; $('#q').addEventListener('input', () => { S.noNl = false; $('#btnClr').hidden = !$('#q').value; clearTimeout(st); st = setTimeout(runSearch, 500); });

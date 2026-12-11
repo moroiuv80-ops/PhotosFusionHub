@@ -5,8 +5,9 @@ function trashInfo() {
   $('#trInfo').textContent = TR.total ? `${TR.total.toLocaleString(LOCALE)} fișiere · ${fmtSize(TR.bytes)} · ${TR.days > 0 ? 'se șterg definitiv după ' + TR.days + ' zile' : 'nu se golesc automat'}` : 'gol';
   $('#trEmpty').disabled = !TR.total; updateTrashLabels();
 }
+const VIEW_NAMES = { trash: 'Coș', events: 'Evenimente', space: 'Spațiu', people: 'Persoane', map: 'Hartă' };
 function setView(v) {
-  S.view = v; if (v !== 'library') { layoutOff(); tlSync(); $('#memories').hidden = true; } $('#searchPanel').hidden = v !== 'library'; $('#trashBar').hidden = v !== 'trash'; $('#evBar').hidden = v !== 'events';
+  S.view = v; pageTitle(v === 'library' ? $('#viewTitle').textContent : tr(VIEW_NAMES[v] || v)); if (v !== 'library') announce(tr(VIEW_NAMES[v] || v)); if (v !== 'library') { layoutOff(); tlSync(); $('#memories').hidden = true; } $('#searchPanel').hidden = v !== 'library'; $('#trashBar').hidden = v !== 'trash'; $('#evBar').hidden = v !== 'events';
   $('#spaceView').hidden = v !== 'space'; $('#peopleView').hidden = v !== 'people'; $('#mapView').hidden = v !== 'map'; grid.hidden = v === 'space' || v === 'people' || v === 'map'; if (v !== 'library') $('#stats').classList.remove('show');
 }
 function enterTrash() {
@@ -220,6 +221,7 @@ async function uploadStaging(files) {
   $('#toast').classList.remove('show'); return batch;
 }
 $('#impAnalyze').onclick = async () => {
+  fieldError($('#impSource'));
   const src = $('#impSource').value.trim(), body = { event: $('#impEvent').value.trim(), tags: $('#impTags').value.trim(),
     mode: radio('impMode'), nodate: radio('impNodate') };
   try {
@@ -229,7 +231,7 @@ $('#impAnalyze').onclick = async () => {
     if (IMP.files.length) body.batch = await uploadStaging(IMP.files); else body.source = src;
     await api('/api/import/plan', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     IMP.files = []; $('#impPickInfo').textContent = '';
-  } catch (e) { toast(e.message, 6000); }
+  } catch (e) { fieldError($('#impSource'), e.message); }
   $('#impAnalyze').disabled = false; refreshImport();
 };
 const impPost = (url, body) => api(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
@@ -319,12 +321,12 @@ async function loadUsers() {
   }));
 }
 $('#userForm').onsubmit = async e => {
-  e.preventDefault();
+  e.preventDefault(); fieldError($('#newUserName')); fieldError($('#newUserPw'));
   try {
     await api('/api/users', { method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ username: $('#newUserName').value, password: $('#newUserPw').value, role: $('#newUserRole').value }) });
     $('#newUserName').value = $('#newUserPw').value = ''; toast('Utilizator creat', 2000);
-  } catch (err) { toast(err.message); }
+  } catch (err) { fieldError($(/parol/i.test(err.message) ? '#newUserPw' : '#newUserName'), err.message); }
   loadUsers();
 };
 

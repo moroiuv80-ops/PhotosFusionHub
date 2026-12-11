@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="/static/css/app.css">
 </head>
 <body>
+<a class="skip" href="#main">Sari la conținut</a>
 <header class="glass"><div class="hrow">
   <button class="iconbtn hbtn" id="btnNav" aria-controls="nav" aria-expanded="false" title="Bara de navigare ( B )" aria-label="Bara de navigare ( B )"><span id="icMenu" style="display:flex"></span></button>
   <a class="brand" href="/" title="PhotoFusionHub"><img class="brandimg logo-d" src="/static/logo-dark.png" alt=""><img class="brandimg logo-l" src="/static/logo.png" alt="">
@@ -34,7 +35,7 @@
 </div></header>
 
 <div id="shell">
-<aside id="nav" class="glass" aria-label="Navigare">
+<nav id="nav" class="glass" aria-label="Navigare">
   <div class="ns" data-k="lib"><button class="nsh"><span class="car">▾</span>Bibliotecă</button><div class="nsb" id="navLib"></div></div>
   <div class="ns" data-k="alb"><button class="nsh"><span class="car">▾</span>Albume</button><div class="nsb" id="navAlbums"></div></div>
   <div class="ns" data-k="saved"><button class="nsh"><span class="car">▾</span>Căutări salvate</button><div class="nsb" id="navSaved"></div></div>
@@ -43,10 +44,11 @@
     <button class="nu-main" id="navUserBtn" title="Profil"><span class="avatar" id="navAvatar">?</span><span class="nu-t"><b id="navName">—</b><small id="navRole"></small></span></button>
     <button class="iconbtn" id="navLogout" title="Ieși din cont" aria-label="Ieși din cont" hidden><span id="icOut" style="display:flex"></span></button>
   </div>
-</aside>
+</nav>
 <div id="navScrim"></div>
 
-<main>
+<main id="main" tabindex="-1">
+  <h1 class="sr">PhotoFusionHub</h1>
   <button class="btn pri" id="newPill"></button>
   <section id="searchPanel">
     <div class="row tb">
@@ -54,12 +56,12 @@
       <span id="albTools" class="row" style="gap:6px" hidden>
         <button class="btn sm" id="albRename">Redenumește</button><button class="btn sm" id="albExport">Exportă în folder…</button><a class="btn sm" id="albZip" href="#" download style="text-decoration:none">Descarcă .zip</a><button class="btn sm bad" id="albDelete">Șterge albumul</button></span>
       <div class="grow"></div>
-      <label class="sub">Sortează</label>
+      <label class="sub" for="sort">Sortează</label>
       <select id="sort"><option value="similarity">Potrivire semantică</option><option value="date-desc">Dată (cele mai noi)</option><option value="date-asc">Dată (cele mai vechi)</option><option value="title">Nume fișier</option></select>
-      <label class="sub" title="Numărul maxim de rezultate la căutare">Rezultate</label>
+      <label class="sub" for="k" title="Numărul maxim de rezultate la căutare">Rezultate</label>
       <select id="k"><option>24</option><option selected>60</option><option>120</option><option>300</option><option>1000</option></select>
       <label class="chkl" id="vidWrap" hidden title="Căutarea caută implicit doar în poze; bifează ca să caute și în videoclipuri"><input type="checkbox" id="vidInc"> Include videoclipuri</label>
-      <label class="sub dens">Mărime</label><input type="range" id="dens" min="140" max="380" step="20" value="230" title="Mărimea miniaturilor" style="width:90px">
+      <label class="sub dens" for="dens">Mărime</label><input type="range" id="dens" min="140" max="380" step="20" value="230" title="Mărimea miniaturilor" style="width:90px">
       <button class="btn sm" id="btnSave" title="Salvează căutarea și filtrele curente în bara laterală (se actualizează singură)" hidden>★ Salvează</button>
       <button class="btn sm" id="btnSel" title="Selectează mai multe poze (sau Ctrl/Shift + click pe o poză)">Selectează</button>
     </div>
@@ -77,12 +79,12 @@
   <div id="evBar" class="glass panel" hidden style="padding:12px 16px">
     <div class="row" style="justify-content:space-between;gap:10px">
       <div class="row" style="gap:10px"><button class="btn sm" id="evBack">← Înapoi la bibliotecă</button><b>Evenimente</b><span class="sub" id="evInfo"></span></div>
-      <div class="row" style="gap:8px"><label class="sub">Pauză maximă între poze</label>
+      <div class="row" style="gap:8px"><label class="sub" for="evGap">Pauză maximă între poze</label>
         <select id="evGap"><option value="3">3 ore</option><option value="6">6 ore</option><option value="12" selected>12 ore</option><option value="24">24 de ore</option><option value="72">3 zile</option></select>
-        <label class="sub">Minim</label><select id="evMin"><option>3</option><option selected>5</option><option>10</option><option>20</option></select><span class="sub">poze</span>
-        <label class="sub" title="Dacă două poze cu GPS consecutive sunt mai departe de atât, încep evenimente diferite">Desparte la</label>
+        <label class="sub" for="evMin">Minim</label><select id="evMin"><option>3</option><option selected>5</option><option>10</option><option>20</option></select><span class="sub">poze</span>
+        <label class="sub" for="evKm" title="Dacă două poze cu GPS consecutive sunt mai departe de atât, încep evenimente diferite">Desparte la</label>
         <select id="evKm"><option value="0">ignoră locul</option><option value="10">10 km</option><option value="50" selected>50 km</option><option value="200">200 km</option></select>
-        <label class="sub" title="Zile apropiate făcute în aceeași zonă se unesc într-o singură excursie">Excursii</label>
+        <label class="sub" for="evTrip" title="Zile apropiate făcute în aceeași zonă se unesc într-o singură excursie">Excursii</label>
         <select id="evTrip"><option value="0">oprit</option><option value="2">până la 2 zile pauză</option><option value="3" selected>până la 3 zile pauză</option><option value="7">până la 7 zile pauză</option></select>
         <label class="chkl" title="Videoclipurile din interval intră în evenimente și în albumele create din ele"><input type="checkbox" id="evVid" checked> Include videoclipuri</label></div>
     </div>
@@ -116,9 +118,10 @@
     <form class="box" id="pwForm" autocomplete="off">
       <b>Schimbă parola</b>
       <input type="text" id="pwUser" autocomplete="username" hidden tabindex="-1">
-      <input class="field" id="pwCur" type="password" placeholder="Parola curentă" autocomplete="current-password">
-      <input class="field" id="pwNew" type="password" placeholder="Parola nouă (min. 10 caractere)" autocomplete="new-password">
-      <input class="field" id="pwNew2" type="password" placeholder="Repetă parola nouă" autocomplete="new-password">
+      <label class="sub">Parola curentă<input class="field" id="pwCur" type="password" autocomplete="current-password" style="width:100%"></label>
+      <label class="sub">Parola nouă<input class="field" id="pwNew" type="password" autocomplete="new-password" aria-describedby="pwHint" style="width:100%"></label>
+      <div class="sub" id="pwHint">Minim 10 caractere.</div>
+      <label class="sub">Repetă parola nouă<input class="field" id="pwNew2" type="password" autocomplete="new-password" style="width:100%"></label>
       <div class="row" style="justify-content:flex-end"><button class="btn pri sm" type="submit">Schimbă parola</button></div>
     </form>
     <div class="box">
@@ -163,7 +166,8 @@
     </div>
     <div class="box">
       <b>Foldere scanate</b><div id="folders" style="display:flex;flex-direction:column;gap:6px"></div>
-      <div class="row" style="gap:8px"><input class="field grow" id="newFolder" placeholder="Adaugă folder, ex: D:\Poze\Vacante"><button class="btn sm" id="btnAddFolder">Adaugă</button></div>
+      <label class="sub" for="newFolder">Folder de adăugat</label>
+      <div class="row" style="gap:8px"><input class="field grow" id="newFolder" placeholder="ex: D:\Poze\Vacante"><button class="btn sm" id="btnAddFolder">Adaugă</button></div>
     </div>
     <div class="box">
       <b>Test de viteză</b>
@@ -210,10 +214,10 @@
       <div class="sub">Rol: <b>administrator</b> = tot; <b>editor</b> = etichete, favorite, albume, căutări salvate; <b>vizitator</b> = doar vede. Toți văd toată biblioteca. Calculatorul gazdă rămâne mereu administrator, fără parolă.
         <span id="usersLan"></span></div>
       <div id="userList" style="display:flex;flex-direction:column;gap:6px;margin-top:10px"></div>
-      <form id="userForm" class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap" autocomplete="off">
-        <input class="field" id="newUserName" placeholder="utilizator" autocapitalize="none" spellcheck="false" style="flex:1;min-width:110px">
-        <input class="field" id="newUserPw" type="password" placeholder="parolă (min. 10)" autocomplete="new-password" style="flex:1;min-width:130px">
-        <select class="field" id="newUserRole"><option value="viewer">vizitator</option><option value="editor">editor</option><option value="admin">administrator</option></select>
+      <form id="userForm" class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap;align-items:flex-end" autocomplete="off">
+        <label class="sub" style="flex:1;min-width:110px">Utilizator nou<input class="field" id="newUserName" autocapitalize="none" spellcheck="false" style="width:100%"></label>
+        <label class="sub" style="flex:1;min-width:130px">Parola (min. 10 caractere)<input class="field" id="newUserPw" type="password" autocomplete="new-password" style="width:100%"></label>
+        <label class="sub">Rol<select class="field" id="newUserRole"><option value="viewer">vizitator</option><option value="editor">editor</option><option value="admin">administrator</option></select></label>
         <button class="btn sm pri" type="submit">+ Adaugă</button>
       </form>
     </div>
@@ -235,10 +239,13 @@
       <div class="box"><b>Sursa</b>
         <div class="row" style="gap:8px"><button class="btn sm" id="impPick">Alege fișiere…</button><span class="sub" id="impPickInfo"></span></div>
         <div class="sub">sau un folder de pe calculator (recomandat pentru colecții mari: nu se încarcă prin browser):</div>
-        <input class="field" id="impSource" placeholder="Folder sursă, ex: D:\Telefon\DCIM"></div>
+        <label class="sub" for="impSource">Folder sursă</label>
+        <input class="field" id="impSource" placeholder="ex: D:\Telefon\DCIM"></div>
       <div class="box"><b>Detalii (opționale)</b>
-        <input class="field" id="impEvent" placeholder="Nume eveniment, ex: Grecia - Naxos">
-        <input class="field" id="impTags" placeholder="Etichete, separate prin virgulă"></div>
+        <label class="sub" for="impEvent">Nume eveniment</label>
+        <input class="field" id="impEvent" placeholder="ex: Grecia - Naxos">
+        <label class="sub" for="impTags">Etichete</label>
+        <input class="field" id="impTags" placeholder="separate prin virgulă"></div>
       <div class="box"><b>Opțiuni</b>
         <label class="radio"><input type="radio" name="impMode" value="copy" checked><span>Copiază: originalele rămân neatinse</span></label>
         <label class="radio"><input type="radio" name="impMode" value="move"><span>Mută: originalul se șterge doar după ce copia e verificată prin hash (doar pentru folder sursă)</span></label>
@@ -350,7 +357,7 @@
     <button class="iconbtn" id="stkClose" aria-label="Închide">✕</button></div>
   <div class="mb">
     <div class="box">
-      <div class="row" style="gap:10px"><label class="sub">Prag de similaritate pentru rafale</label><input type="range" id="stkThr" min="0.70" max="0.99" step="0.01" value="0.99"><b class="mono" id="stkThrV">0.99</b>
+      <div class="row" style="gap:10px"><label class="sub" for="stkThr">Prag de similaritate pentru rafale</label><input type="range" id="stkThr" min="0.70" max="0.99" step="0.01" value="0.99"><b class="mono" id="stkThrV">0.99</b>
         <button class="btn pri sm" id="stkScan">Caută</button><button class="btn sm" id="stkAll" hidden>Acceptă toate</button></div>
       <div class="sub mono" id="stkStat">—</div>
       <div class="sub">Rafală = poze făcute la cel mult 3 secunde una după alta, în același folder, foarte asemănătoare cu prima din grup. Prag mare = doar cadre aproape identice; prag mic = mai multe grupuri, cu risc să prindă și cadre diferite.</div>
@@ -366,7 +373,7 @@
     <div class="row" style="gap:8px"><button class="chip on" id="dupTabExact">Identice</button><button class="chip" id="dupTabNear">Asemănătoare</button></div>
     <div id="dupExactInfo" class="sub">Fișiere cu exact același conținut (hash identic), indiferent de nume sau folder.</div>
     <div id="dupNearCtl" class="box" hidden>
-      <div class="row" style="gap:10px"><label class="sub">Prag de similaritate</label><input type="range" id="dupThr" min="0.70" max="0.99" step="0.01" value="0.95"><b class="mono" id="dupThrV">0.95</b>
+      <div class="row" style="gap:10px"><label class="sub" for="dupThr">Prag de similaritate</label><input type="range" id="dupThr" min="0.70" max="0.99" step="0.01" value="0.95"><b class="mono" id="dupThrV">0.95</b>
         <button class="btn pri sm" id="dupScan">Caută</button><button class="btn sm bad" id="dupCancel" hidden>Anulează</button><button class="btn sm" id="dupCalBtn" title="Vezi ce înseamnă fiecare scor pe pozele tale">Calibrează pragul</button></div>
       <div class="prog"><i id="dupBar"></i></div><div class="sub mono" id="dupStat">—</div>
       <div id="dupCal" class="col" hidden></div>
@@ -425,6 +432,7 @@
   </div></div></div>
 
 <div id="toast" role="status" aria-live="polite"></div>
+<div id="live" class="sr" role="status" aria-live="polite"></div>
 
 <script defer src="/static/js/i18n-en.js"></script>
 <script defer src="/static/js/i18n.js"></script>

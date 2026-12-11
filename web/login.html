@@ -32,6 +32,9 @@
   button:hover:not(:disabled) { filter:brightness(1.1); } button:active:not(:disabled) { transform:scale(.98); }
   button:focus-visible { outline:2px solid var(--acc2); outline-offset:2px; }
   button:disabled { opacity:.6; cursor:default; }
+  .fl { display:block; margin:0 0 4px; font-size:.8125rem; color:var(--mut); }
+  .hint { margin:4px 0 12px; font-size:.8125rem; color:var(--mut); }
+  input[aria-invalid=true] { border-color:var(--err); }
   #err { min-height:1.4em; margin-top:10px; color:var(--err); font-size:.875rem; }
   @media (prefers-reduced-motion:reduce) { form { animation:none; } input, button { transition:none; } }
   @supports not (backdrop-filter:blur(1px)) { form { background:var(--card); } }
@@ -41,21 +44,24 @@
 <form id="f" autocomplete="on">
   <div class="brand"><img class="logo-d" src="/static/logo-dark.png" alt=""><img class="logo-l" src="/static/logo.png" alt=""><h1>PhotoFusionHub</h1></div>
   <p>Acces din rețea. Introdu utilizatorul și parola primite de la administrator.</p>
-  <input id="un" aria-label="Utilizator" name="username" placeholder="Utilizator (gol = parola comună)" autocomplete="username" autocapitalize="none" spellcheck="false" style="margin-bottom:10px" autofocus>
-  <input id="pw" aria-label="Parolă" type="password" name="password" placeholder="Parolă" autocomplete="current-password" required>
+  <label for="un" class="fl">Utilizator</label>
+  <input id="un" name="username" aria-describedby="unHint" autocomplete="username" autocapitalize="none" spellcheck="false" autofocus>
+  <div id="unHint" class="hint">Lasă gol dacă folosești parola comună.</div>
+  <label for="pw" class="fl">Parolă</label>
+  <input id="pw" type="password" name="password" aria-describedby="err" autocomplete="current-password" required>
   <button id="go" type="submit">Intră</button>
   <div id="err" role="alert"></div>
 </form>
 <script>
-const f = document.getElementById('f'), err = document.getElementById('err'), go = document.getElementById('go');
+const f = document.getElementById('f'), err = document.getElementById('err'), go = document.getElementById('go'), pw = document.getElementById('pw');
 f.addEventListener('submit', async e => {
-  e.preventDefault(); err.textContent = ''; go.disabled = true;
+  e.preventDefault(); err.textContent = ''; pw.removeAttribute('aria-invalid'); go.disabled = true;
   try {
     const r = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-PFH': '1' },
                                           body: JSON.stringify({ username: document.getElementById('un').value, password: document.getElementById('pw').value }) });
     let d = null; try { d = await r.json(); } catch (_) {}
     if (r.ok) { location.replace('/'); return; }
-    err.textContent = (d && d.detail) || 'Autentificarea a eșuat.';
+    err.textContent = (d && d.detail) || 'Autentificarea a eșuat.'; pw.setAttribute('aria-invalid', 'true'); pw.focus();
   } catch (_) { err.textContent = 'Nu mă pot conecta la server.'; }
   go.disabled = false;
 });

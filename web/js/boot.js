@@ -10,14 +10,12 @@ function kbCard(c, label, onSpace) {
   });
 }
 // Nume pentru câmpuri / butoane fără text (etichete în română, aplicate la pornire).
-const ARIA = { q: 'Caută în bibliotecă', btnClr: 'Șterge căutarea', btnHelp: 'Scurtături de tastatură', sort: 'Ordinea rezultatelor', k: 'Număr de rezultate',
-  evGap: 'Pauza maximă între poze', evMin: 'Minim de poze într-un eveniment', evKm: 'Distanța la care se desparte un eveniment', evTrip: 'Unește zile din aceeași zonă',
+const ARIA = { q: 'Caută în bibliotecă', btnClr: 'Șterge căutarea', btnHelp: 'Scurtături de tastatură',
   newTag: 'Adaugă etichetă', btnNav: 'Bara de navigare',
   newPill: 'Arată pozele noi', emptyBtn: 'Acțiune', lbPrev: 'Poza precedentă', lbNext: 'Poza următoare', ssSlider: 'Durata unei poze în prezentare',
   dashClose: 'Închide', impClose: 'Închide', lbClose: 'Închide', albPickClose: 'Închide', dupClose: 'Închide', cmpClose: 'Închide', helpClose: 'Închide',
-  newFolder: 'Folder nou de scanat', benchN: 'Număr de poze pentru test', setDays: 'Zile de păstrare în coș', setSched: 'Ora scanării zilnice', setEmbFrom: 'Începutul ferestrei de noapte pentru indexare', setEmbUntil: 'Sfârșitul ferestrei de noapte pentru indexare',
-  newUserName: 'Nume utilizator nou', newUserPw: 'Parola utilizatorului nou', newUserRole: 'Rolul utilizatorului nou', impSource: 'Folderul sursă',
-  impEvent: 'Numele evenimentului', impTags: 'Etichete, separate prin virgulă', albPickNew: 'Numele albumului nou', dupThr: 'Pragul de asemănare' };
+  benchN: 'Număr de poze pentru test', setDays: 'Zile de păstrare în coș', setSched: 'Ora scanării zilnice', setEmbFrom: 'Începutul ferestrei de noapte pentru indexare', setEmbUntil: 'Sfârșitul ferestrei de noapte pentru indexare',
+  albPickNew: 'Numele albumului nou' };   // câmpurile cu etichetă vizibilă (<label for> sau <label> care le învelește) nu apar aici: un aria-label diferit ar acoperi eticheta
 function labelControls(root) {
   (root || document).querySelectorAll('button, a.btn, .iconbtn').forEach(b => {
     if (b.hasAttribute('aria-label')) return; const txt = b.textContent.trim();
@@ -64,9 +62,18 @@ labelControls();
   });
 })();
 
+// aria-pressed al butoanelor-comutator urmărește clasa „on” / „pri”: starea se schimbă într-un singur loc (classList), iar atributul se potrivește singur.
+(function () {
+  const on = e => e.classList.contains('on') || e.classList.contains('pri');
+  const sync = e => { if (e.hasAttribute('aria-pressed')) e.setAttribute('aria-pressed', String(on(e))); };
+  document.querySelectorAll('#themeSeg button, #langSeg button, #dupTabExact, #dupTabNear, #zInfo, #cmpSync, #cmpInfo, #btnSel, #lbFav').forEach(b => b.setAttribute('aria-pressed', 'false'));
+  document.querySelectorAll('[aria-pressed]').forEach(sync);
+  new MutationObserver(ms => ms.forEach(m => sync(m.target))).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
+})();
+
 // ---------- pornire ----------
 if (matchMedia('(pointer:fine)').matches) $('#q').focus();   // pe telefon nu: ar deschide tastatura și sugestiile la fiecare încărcare
-$('#sort').value = 'similarity'; initShell(); loadColl(); loadSaved(); loadGallery(true); refreshStatus(); refreshImport(); loadPeople();
+$('#sort').value = 'similarity'; initShell(); loadColl(); loadSaved(); loadGallery(true); refreshStatus(); refreshImport(); loadPeople(); BOOTED = true;
 
 // ---------- service worker (doar pe localhost / HTTPS; în rest browserul îl refuză și aplicația merge normal) ----------
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});

@@ -17,9 +17,9 @@ async function loadFolders() {
     row.append(s, b); return row; })); } catch (e) {}
 }
 $('#btnAddFolder').onclick = async () => {
-  const v = $('#newFolder').value.trim(); if (!v) return;
+  const v = $('#newFolder').value.trim(); fieldError($('#newFolder')); if (!v) return;
   try { await api('/api/folders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path: v }) }); $('#newFolder').value = ''; loadFolders(); }
-  catch (e) { toast(e.message, 5000); }
+  catch (e) { fieldError($('#newFolder'), e.message); }
 };
 $('#libImportBtn').onclick = () => $('#libFile').click();
 $('#libFile').onchange = async e => {
@@ -71,7 +71,7 @@ $('#btnSim').onclick = () => { const it = S.items[S.cur]; if (it) startSimilar(i
 
 // ---------- colecții: favorite + albume ----------
 function navItem(icon, label, count, on, fn, title) {
-  const b = el('button', 'ni' + (on ? ' on' : '')), ic0 = el('span', 'nic'); ic0.innerHTML = ic(icon); b.append(ic0, el('span', 'nt', label));
+  const b = el('button', 'ni' + (on ? ' on' : '')), ic0 = el('span', 'nic'); if (on) b.setAttribute('aria-current', 'true'); ic0.innerHTML = ic(icon); b.append(ic0, el('span', 'nt', label));
   if (count !== null && count !== undefined) b.append(el('span', 'nc', Number(count).toLocaleString(LOCALE))); if (title) b.title = title;
   b.onclick = () => { fn(); navAfterPick(); }; return b;
 }
@@ -101,10 +101,11 @@ function setKind(k) { S.kind = S.kind === k ? null : k; if (S.kind) S.coll = nul
 function renderViewTitle() {
   const sv = matchSaved();
   $('#viewTitle').textContent = sv ? '★ ' + sv.name : S.coll && S.coll.type === 'fav' ? 'Favorite' : S.coll && S.coll.type === 'archive' ? 'Arhivă' : S.coll && S.coll.type === 'album' ? 'Album: ' + S.coll.name : 'Toată biblioteca';
+  if (S.view === 'library') pageTitle($('#viewTitle').textContent);
   $('#selArchive').textContent = tr(S.coll && S.coll.type === 'archive' ? 'Scoate din arhivă' : 'Arhivează');
   $('#albTools').hidden = !(S.coll && S.coll.type === 'album');
 }
-const setViewCount = n => { $('#viewCount').textContent = n === null || n === undefined ? '' : `${Number(n).toLocaleString(LOCALE)} poze`; };
+const setViewCount = n => { $('#viewCount').textContent = n === null || n === undefined ? '' : `${Number(n).toLocaleString(LOCALE)} poze`; if ($('#viewCount').textContent) announce($('#viewTitle').textContent + ': ' + $('#viewCount').textContent); };
 function renderActive() {
   const chips = [], mk = (label, fn) => { const b = el('button', 'chip on', label + ' ✕'); b.onclick = fn; return b; };
   if (S.geo && S.geo.fromMap && S.view === 'library') { const b = el('button', 'chip', '↩ ' + tr('Hartă')); b.onclick = enterMap; chips.push(b); }
