@@ -10,7 +10,7 @@ async function stackSelected() {
 // după o schimbare care poate desface stiva, ieșim din vizualizarea ei și reîncărcăm galeria
 function stackLeave(msg) { S.stack = null; closeLb(); toast(tr(msg)); renderActive(); refilter(); }
 async function stackDissolve() {
-  if (!S.stack || !confirm(tr('Desfaci stiva? Pozele rămân în bibliotecă, doar nu mai sunt grupate.'))) return;
+  if (!S.stack || !await ask({ body: tr('Desfaci stiva? Pozele rămân în bibliotecă, doar nu mai sunt grupate.'), ok: 'Desface', danger: true })) return;
   try { await api(`/api/stacks/${S.stack.id}`, { method: 'DELETE' }); stackLeave('Stiva a fost desfăcută'); } catch (e) { toast(e.message, 5000); }
 }
 // panoul „Stivă” din bara laterală a vizualizatorului: doar pentru o copertă de stivă sau când vezi o stivă deschisă
@@ -25,7 +25,7 @@ async function stackPanel(it) {
   $('#stkOpen').onclick = () => { S.stack = { id: info.id, n }; clearSel(); closeLb(); renderActive(); refilter(); };
   $('#stkCover').onclick = async () => { try { await impPost(`/api/stacks/${info.id}/cover`, { photo_id: it.id }); closeLb(); toast(tr('Copertă schimbată')); refilter(); } catch (e) { toast(e.message, 5000); } };
   $('#stkOut').onclick = async () => { try { await impPost(`/api/photo/${it.id}/unstack`, {}); stackLeave('Poza a fost scoasă din stivă'); } catch (e) { toast(e.message, 5000); } };
-  $('#stkDel').onclick = async () => { if (!confirm(tr('Desfaci stiva? Pozele rămân în bibliotecă, doar nu mai sunt grupate.'))) return;
+  $('#stkDel').onclick = async () => { if (!await ask({ body: tr('Desfaci stiva? Pozele rămân în bibliotecă, doar nu mai sunt grupate.'), ok: 'Desface', danger: true })) return;
     try { await api(`/api/stacks/${info.id}`, { method: 'DELETE' }); stackLeave('Stiva a fost desfăcută'); } catch (e) { toast(e.message, 5000); } };
   box.hidden = false;
 }
@@ -68,6 +68,6 @@ function stkGroup(g) {
   act.append(ok, ign); box.append(head, mem, act); paint(); return box;
 }
 $('#stkAll').onclick = async () => {
-  if (!STK.total || !confirm(tr('Creezi ' + STK.total + ' stive din toate sugestiile?'))) return;
+  if (!STK.total || !await ask({ body: tr('Creezi ' + STK.total + ' stive din toate sugestiile?'), ok: 'Creează' })) return;
   try { const r = await impPost('/api/stacks/apply', { all: true, thr: stkThr() }); STK.changed = true; toast(tr('Stive create: ' + r.created + ' (sărite: ' + r.skipped + ')')); stkLoad(true); } catch (e) { toast(e.message, 5000); }
 };

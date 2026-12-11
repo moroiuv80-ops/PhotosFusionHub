@@ -12,7 +12,7 @@ async function refreshLogs() {
 async function loadFolders() {
   try { const r = await api('/api/folders'); $('#folders').replaceChildren(...r.folders.map(f => {
     const row = el('div', 'frow' + (f.exists ? '' : ' miss')), s = el('span', 'mono', f.path + (f.exists ? '' : '  (nu există)')), b = el('button', 'btn sm bad', 'Elimină');
-    b.onclick = async () => { if (!confirm(`Elimin folderul din listă?\n${f.path}\nPozele lui vor ieși din index la următoarea scanare (fișierele rămân pe disc).`)) return;
+    b.onclick = async () => { if (!await ask({ body: `Elimin folderul din listă?\n${f.path}\nPozele lui vor ieși din index la următoarea scanare (fișierele rămân pe disc).`, ok: 'Elimină', danger: true })) return;
       try { await api('/api/folders?path=' + encodeURIComponent(f.path), { method: 'DELETE' }); loadFolders(); } catch (e) { toast(e.message); } };
     row.append(s, b); return row; })); } catch (e) {}
 }
@@ -34,7 +34,7 @@ const startJob = async job => { try { const r = await impPost('/api/scan', { job
 $('#btnFaces').onclick = () => startJob('faces'); $('#btnEmbed').onclick = () => startJob('embed');
 $('#btnStop').onclick = async () => { await api('/api/scan/stop', { method: 'POST' }); refreshStatus(); };
 $('#btnReset').onclick = async () => {
-  if (!confirm('Ștergi indexul (vectori și miniaturi)?\nEtichetele tale manuale și excluderile se păstrează. Pozele de pe disc nu se ating, dar re-indexarea poate dura ore.')) return;
+  if (!await ask({ body: 'Ștergi indexul (vectori și miniaturi)?\nEtichetele tale manuale și excluderile se păstrează. Pozele de pe disc nu se ating, dar re-indexarea poate dura ore.', ok: 'Șterge', danger: true })) return;
   try { await api('/api/reset', { method: 'POST' }); toast('Index resetat.'); refreshStatus(); loadGallery(true); } catch (e) { toast(e.message, 5000); }
 };
 
@@ -126,17 +126,17 @@ async function loadColl() {
     const aid = S.coll && S.coll.type === 'album' ? S.coll.id : null;
     $('#navAlbums').replaceChildren(
       ...r.albums.map(a => navItem('folder', a.name, a.count, aid === a.id, () => { S.coll = aid === a.id ? null : { type: 'album', id: a.id, name: a.name }; if (S.coll) { S.kind = null; clearLoc(); } loadColl(); refilter(); })),
-      navItem('plus', 'Album nou', null, false, async () => { const n = prompt('Numele albumului:'); if (!n || !n.trim()) return;
+      navItem('plus', 'Album nou', null, false, async () => { const n = await askText('Numele albumului:', { ok: 'Creează' }); if (!n) return;
         try { await impPost('/api/albums', { name: n.trim() }); loadColl(); } catch (e) { toast(e.message, 5000); } }));
     $('#selAlbumDel').hidden = aid === null; $('#albZip').href = aid ? `/api/albums/${aid}/zip` : '#';
     renderLib(true); renderActive();
   } catch (e) {}
 }
-$('#albRename').onclick = async () => { const n = prompt('Nume nou pentru album:', S.coll.name); if (!n || !n.trim()) return;
+$('#albRename').onclick = async () => { const n = await askText('Nume nou pentru album:', { value: S.coll.name, ok: 'Redenumește' }); if (!n) return;
   try { await api(`/api/albums/${S.coll.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: n.trim() }) }); S.coll.name = n.trim(); loadColl(); } catch (e) { toast(e.message, 5000); } };
-$('#albDelete').onclick = async () => { if (!confirm(`Ștergi albumul „${S.coll.name}”? Pozele rămân în bibliotecă.`)) return;
+$('#albDelete').onclick = async () => { if (!await ask({ body: `Ștergi albumul „${S.coll.name}”? Pozele rămân în bibliotecă.`, ok: 'Șterge', danger: true })) return;
   await api(`/api/albums/${S.coll.id}`, { method: 'DELETE' }); S.coll = null; loadColl(); refilter(); };
-$('#albExport').onclick = async () => { const f = prompt(`Exportă albumul „${S.coll.name}” (copii ale fișierelor originale).\nFolderul în care se creează subfolderul albumului:`); if (!f || !f.trim()) return;
+$('#albExport').onclick = async () => { const f = await askText(`Exportă albumul „${S.coll.name}” (copii ale fișierelor originale).\nFolderul în care se creează subfolderul albumului:`, { ok: 'Exportă' }); if (!f) return;
   try { await impPost(`/api/albums/${S.coll.id}/export`, { folder: f.trim() }); toast('Export pornit…', 0); watchExport(); } catch (e) { toast(e.message, 6000); } };
 async function watchExport() {
   try { const s = await api('/api/export/status');
@@ -198,7 +198,7 @@ async function refreshCardTags(its) {
 }
 async function bulkTag(action) {
   const its = selItems(); if (!its.length) return;
-  const tag = prompt(action === 'add' ? `Etichetă de adăugat la ${its.length} poze:` : `Etichetă de scos de la ${its.length} poze:`); if (!tag || !tag.trim()) return;
+  const tag = await askText(action === 'add' ? `Etichetă de adăugat la ${its.length} poze:` : `Etichetă de scos de la ${its.length} poze:`, { ok: action === 'add' ? 'Adaugă' : 'Scoate' }); if (!tag) return;
   try { await impPost('/api/bulk/tags', { ids: its.map(i => i.id), tag: tag.trim(), action }); await refreshCardTags(its); toast(action === 'add' ? 'Etichetă adăugată.' : 'Etichetă scoasă.'); }
   catch (e) { toast(e.message, 5000); }
 }
@@ -217,8 +217,10 @@ function parseLatLon(str) {
 // Scrie data/locația în EXIF-ul fișierelor (doar admin; JPEG, WebP, TIFF). Câmp gol = neschimbat.
 async function editMeta(its) {
   if (!its.length) return;
-  const d = prompt(`Data și ora pentru ${its.length} poze (AAAA-LL-ZZ HH:MM; gol = neschimbat):`); if (d === null) return;
-  const g = prompt('Locația: latitudine, longitudine (ex. 47.1585, 27.6014 sau 55.94901° N, 3.20009° V; gol = neschimbată):'); if (g === null) return;
+  const r = await ask({ title: `Dată și locație pentru ${its.length} poze`, body: `Se modifică ${its.length} fișiere ORIGINALE (JPEG, WebP, TIFF); nu se poate anula. Câmp gol = neschimbat.`, ok: 'Scrie în fișiere', fields: [
+    { name: 'd', label: 'Data și ora (AAAA-LL-ZZ HH:MM)', required: false, validate: v => (/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(:\d{2})?$/.test(v) && +v.slice(0, 4) >= 1900 && +v.slice(0, 4) <= 2100 ? '' : 'Format: AAAA-LL-ZZ HH:MM, anii 1900–2100.') },
+    { name: 'g', label: 'Locația: latitudine, longitudine', hint: 'ex. 47.1585, 27.6014 sau 55.94901° N, 3.20009° V', required: false, validate: v => (parseLatLon(v) ? '' : 'Coordonate invalide.') }] });
+  if (!r) return; const d = r.d, g = r.g;
   const body = { ids: its.map(i => i.id) };
   if (d.trim()) body.taken = d.trim().replace(' ', 'T');
   if (g.trim()) { const c = parseLatLon(g.trim()); if (!c) return toast('Coordonate invalide.', 5000); body.lat = c.lat; body.lon = c.lon; }
@@ -235,7 +237,7 @@ $('#selAlbum').onclick = async () => { const its = selItems(); if (!its.length) 
   try { const r = await impPost(`/api/albums/${id}/items`, { ids: its.map(i => i.id) }); toast(`${r.added} poze adăugate în album.`); loadColl(); } catch (e) { toast(e.message, 5000); } };
 $('#selAlbumDel').onclick = async () => { const its = selItems(); if (!its.length || !S.coll || S.coll.type !== 'album') return;
   await impPost(`/api/albums/${S.coll.id}/items/remove`, { ids: its.map(i => i.id) }); loadColl(); clearSel(false); refilter(); };
-$('#selExclude').onclick = async () => { const its = selItems(); if (!its.length || !confirm(delConfirm(its.length, `${its.length} poze`))) return;
+$('#selExclude').onclick = async () => { const its = selItems(); if (!its.length || !await delAsk(its.length, `${its.length} poze`)) return;
   try { const r = await impPost('/api/bulk/delete', { ids: its.map(i => i.id) }); clearSel(false);
     if (r.failed && r.failed.length) refilter(); else {
       // Doar elimină cardurile randate

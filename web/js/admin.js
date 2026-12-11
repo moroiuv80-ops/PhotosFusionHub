@@ -61,7 +61,7 @@ async function trashRestore(ids) {
     return true; } catch (e) { toast(e.message, 6000); return false; }
 }
 async function trashPurge(ids, text) {
-  if (!confirm(text + '\nAceastă acțiune NU se poate anula.')) return false;
+  if (!await ask({ body: text + '\nAceastă acțiune NU se poate anula.', ok: 'Șterge definitiv', danger: true })) return false;
   try { const r = await impPost('/api/trash/purge', { ids }); if (ids) trashRemoveLocal(ids); else trashLoad(true); toast(`${r.purged} fișiere șterse definitiv.`); return true; }
   catch (e) { toast(e.message, 6000); return false; }
 }
@@ -238,7 +238,7 @@ $('#impBack').onclick = async () => { await impPost('/api/import/cancel'); refre
 $('#impOk').onclick = async () => { await impPost('/api/import/cancel'); ['#impSource', '#impEvent', '#impTags'].forEach(i => { $(i).value = ''; }); impClose(); refreshImport(); };
 $('#impRun').onclick = async () => {
   const st = IMP.st; let ok = false;
-  if (st.mode === 'move' && !st.staging && !confirm('Mutarea șterge fișierele originale din sursă, după ce fiecare copie e verificată.\nContinui?')) return;
+  if (st.mode === 'move' && !st.staging && !await ask({ body: 'Mutarea șterge fișierele originale din sursă, după ce fiecare copie e verificată.\nContinui?', ok: 'Continuă', danger: true })) return;
   try { await impPost('/api/import/run', { confirm_move: true }); } catch (e) { toast(e.message, 6000); }
   refreshImport();
 };
@@ -312,8 +312,8 @@ async function loadUsers() {
     row.append(name, sel, last,
       ...(ses ? [act('Deconectează', async () => { try { await api(`/api/sessions/${u.id}/revoke`, { method: 'POST' }); toast('Utilizator deconectat', 2000); } catch (e) { toast(e.message); } loadUsers(); })] : []),
       act(u.disabled ? 'Activează' : 'Dezactivează', () => patch({ disabled: !u.disabled })),
-      act('Parolă nouă', () => { const p = prompt(`Parolă nouă pentru ${u.username} (min. ${r.min_password} caractere):`); if (p) patch({ password: p }).then(ok => { if (ok) toast('Parolă schimbată; sesiunile au fost închise', 3000); }); }),
-      act('Șterge', async () => { if (!confirm(`Ștergi utilizatorul „${u.username}"?`)) return; try { await api(`/api/users/${u.id}`, { method: 'DELETE' }); } catch (e) { toast(e.message); } loadUsers(); }));
+      act('Parolă nouă', async () => { const p = await askText(`Parolă nouă pentru ${u.username} (min. ${r.min_password} caractere):`, { type: 'password', ok: 'Schimbă', validate: v => (v.length < r.min_password ? `Minim ${r.min_password} caractere.` : '') }); if (p) patch({ password: p }).then(ok => { if (ok) toast('Parolă schimbată; sesiunile au fost închise', 3000); }); }),
+      act('Șterge', async () => { if (!await ask({ body: `Ștergi utilizatorul „${u.username}"?`, ok: 'Șterge', danger: true })) return; try { await api(`/api/users/${u.id}`, { method: 'DELETE' }); } catch (e) { toast(e.message); } loadUsers(); }));
     if (u.disabled) name.style.opacity = '.5';
     return row;
   }));

@@ -610,3 +610,18 @@ body:has(#selBar.show) #toast, body:has(#trBar.show) #toast { bottom:calc(88px +
   .card.sel, .tile.sel { outline:3px solid Highlight; outline-offset:-3px; }
   input:focus, select:focus, .field:focus { outline:2px solid Highlight; }
 }
+
+/* ---------- dialog.js (C20): <dialog> accesibil în locul confirm/prompt/alert ---------- */
+dialog.ask { padding:0; border:1px solid var(--line2); border-radius:18px; background:var(--card); color:var(--fg); width:min(460px, calc(100% - 32px)); max-height:calc(100dvh - 32px); box-shadow:var(--sh-3); }
+dialog.ask::backdrop { background:var(--scrim); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); }
+dialog.ask form { display:flex; flex-direction:column; gap:14px; padding:20px; }
+.ask-t { margin:0; font-size:var(--fs-lg); font-weight:600; letter-spacing:-.01em; }
+.ask-b { margin:0; white-space:pre-line; overflow-wrap:anywhere; line-height:1.5; }
+.ask-f { display:flex; flex-direction:column; gap:5px; font-size:var(--fs-xs); color:var(--mut); }
+.ask-f .field { width:100%; padding:10px 12px; font-size:var(--fs-md); color:var(--fg); }
+.ask-h { color:var(--dim); font-size:var(--fs-xs); }
+.ask-err { color:var(--bad); font-size:var(--fs-xs); } .ask-err:empty { display:none; }
+.ask-f .field[aria-invalid=true] { border-color:var(--bad); }
+.ask-a { display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap; }
+@media (prefers-reduced-motion:no-preference) { dialog.ask[open] { animation:pfh-pop var(--t-base) var(--ease); } }
+@media (pointer:coarse) { .ask-a .btn { min-height:var(--tap); } }

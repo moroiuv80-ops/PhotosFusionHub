@@ -27,8 +27,8 @@ async function loadPeople() {
 function renderPeople() { renderLib(true); if (S.view === 'people') refreshPeoplePanel(); }
 
 // galeria filtrată pe o persoană (și, opțional, pe un loc), de oriunde: din panou, din fișă sau din locațiile ei
-function showPerson(p, place) {
-  if (!famLeave()) return;                                 // modificări nesalvate în fișă: întreabă înainte să le pierzi
+async function showPerson(p, place) {
+  if (!await famLeave()) return;                                 // modificări nesalvate în fișă: întreabă înainte să le pierzi
   closeProfile(); S.person = { id: p.id, name: personName(p) }; if (place) { S.place = place; S.geo = null; }
   window.scrollTo({ top: 0 }); renderActive(); renderLib(true); refilter(); navAfterPick();
 }
@@ -114,6 +114,6 @@ $('#setFaces').onchange = async () => {
 };
 $('#facesScan').onclick = async () => { try { const r = await impPost('/api/scan', { job: 'faces' }); toast(r.started ? 'Analiza fețelor a pornit.' : 'O scanare rulează deja.'); refreshStatus(); } catch (e) { toast(e.message, 5000); } };
 $('#facesClear').onclick = async () => {
-  if (!confirm('Ștergi datele faciale (fețe, vectori, decupaje)? Persoanele cu nume, fișele lor și arborele genealogic rămân. Pozele nu se modifică.')) return;
+  if (!await ask({ body: 'Ștergi datele faciale (fețe, vectori, decupaje)? Persoanele cu nume, fișele lor și arborele genealogic rămân. Pozele nu se modifică.', ok: 'Șterge', danger: true })) return;
   try { await impPost('/api/faces/clear', {}); S.person = null; toast('Datele faciale au fost șterse.'); await loadPeople(); renderActive(); refilter(); } catch (e) { toast(e.message, 6000); }
 };

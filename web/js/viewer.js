@@ -58,6 +58,7 @@ function delConfirm(n, what) {
     ? `Mut ${what} în coș?\nFișierele se șterg definitiv după ${days > 0 ? days + ' zile' : 'ce golești tu coșul'}; până atunci le poți restaura (Panou › Coș).`
     : `Elimin ${what} din bibliotecă?\nFișierele de pe disc NU se șterg și nu vor fi reindexate.`;
 }
+const delAsk = (n, what) => ask({ body: delConfirm(n, what), ok: delCfg().delete_mode === 'trash' ? 'Mută în coș' : 'Elimină', danger: true });
 function delResultToast(r) {
   if (r.mode !== 'trash') { toast(`${r.excluded} scoase din bibliotecă (fișierele rămân pe disc).`); return; }
   const parts = []; if (r.moved) parts.push(`${r.moved} mutate în coș`); if (r.missing) parts.push(`${r.missing} lipseau de pe disc`);
@@ -75,7 +76,7 @@ function toastAction(msg, label, fn, ms = 10000) {
   t.replaceChildren(el('span', '', msg), b); t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => { t.classList.remove('show'); toastRelease(); }, ms);
 }
 $('#btnDel').onclick = async () => {
-  const it = S.items[S.cur]; if (!it || !confirm(delConfirm(1, `„${it.name}"`))) return;
+  const it = S.items[S.cur]; if (!it || (delCfg().delete_mode !== 'trash' && !await delAsk(1, `„${it.name}"`))) return;
   try { const r = await api('/api/photo/' + it.id, { method: 'DELETE' }); closeLb();
     if (r.failed && r.failed.length) refilter(); else {
       // Doar elimină dacă e randat

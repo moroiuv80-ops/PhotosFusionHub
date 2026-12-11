@@ -87,7 +87,7 @@ function makeEventCard(e) {
   img.loading = 'lazy'; img.alt = title; img.src = '/api/thumb/' + e.cover; fadeIn(img); th.appendChild(img); th.appendChild(el('div', 'score', `${e.n} poze`));
   const m = el('div', 'meta'), act = el('div', 'row'), mk = el('button', 'btn sm', 'Creează album');
   const where = e.place ? (e.place.name || `${e.place.lat.toFixed(3)}, ${e.place.lon.toFixed(3)}`) : '';
-  mk.onclick = async ev => { ev.stopPropagation(); const n = prompt('Numele albumului:', [where, title, e.hint].filter(Boolean).join(' · ')); if (!n || !n.trim()) return;
+  mk.onclick = async ev => { ev.stopPropagation(); const n = await askText('Numele albumului:', { value: [where, title, e.hint].filter(Boolean).join(' · '), ok: 'Creează' }); if (!n) return;
     try { const r = await impPost('/api/events/album', { name: n.trim(), t0: e.t0, t1: e.t1, video: $('#evVid').checked }); toast(`Album creat cu ${r.added} poze.`); loadColl(); } catch (err) { toast(err.message, 5000); } };
   act.appendChild(mk); m.append(el('h4', '', title), el('div', 'date', [e.place ? '📍 ' + where : '', e.hint ? '#' + e.hint : ''].filter(Boolean).join('  ') || ' '), act); c.append(th, m);
   kbCard(c, title); c.onclick = () => { S.t0 = e.t0; S.t1 = e.t1; S.tlabel = title; S.coll = null; S.tag = null; S.kind = $('#evVid').checked ? null : 'image'; S.folder = null; S.df = S.dt = S.dlabel = ''; S.q = ''; S.sim = null; $('#q').value = ''; $('#btnClr').hidden = true;
@@ -148,9 +148,9 @@ function renderSaved() {
     const row = el('div', 'ni' + (cur && cur.id === it.id ? ' on' : '') + (it.broken ? ' broken' : '')), ic0 = el('span', 'nic');
     ic0.innerHTML = ic('star'); row.append(ic0, el('span', 'nt', it.name)); if (it.count !== null) row.append(el('span', 'nc', it.count.toLocaleString(LOCALE)));
     const ren = el('button', 'mini', '✎'), del = el('button', 'mini del', '✕'); ren.title = 'Redenumește'; del.title = 'Șterge căutarea salvată';
-    ren.onclick = async e => { e.stopPropagation(); const n = prompt('Nume nou:', it.name); if (!n || !n.trim()) return;
+    ren.onclick = async e => { e.stopPropagation(); const n = await askText('Nume nou:', { value: it.name, ok: 'Redenumește' }); if (!n) return;
       try { await api(`/api/saved/${it.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: n.trim() }) }); loadSaved(); } catch (err) { toast(err.message, 5000); } };
-    del.onclick = async e => { e.stopPropagation(); if (!confirm(`Ștergi căutarea salvată „${it.name}”? Pozele nu sunt afectate.`)) return; await api(`/api/saved/${it.id}`, { method: 'DELETE' }); loadSaved(); };
+    del.onclick = async e => { e.stopPropagation(); if (!await ask({ body: `Ștergi căutarea salvată „${it.name}”? Pozele nu sunt afectate.`, ok: 'Șterge', danger: true })) return; await api(`/api/saved/${it.id}`, { method: 'DELETE' }); loadSaved(); };
     row.append(ren, del); row.title = it.broken ? 'Albumul sau folderul din această căutare nu mai există' : (it.spec.q ? `Căutare: ${it.spec.q}` : 'Căutare salvată'); row.onclick = () => { applySaved(it); navAfterPick(); }; return row; }));
   if (!SAVED.items.length) box.appendChild(el('div', 'sub', 'Folosește ★ Salvează din bara de unelte.'));
 }
@@ -169,7 +169,7 @@ function suggestName(sp) {
   if (S.folder) parts.push(S.folder.label); if (S.df || S.dt) parts.push(S.dlabel); return parts.join(' · ').slice(0, 60);
 }
 $('#btnSave').onclick = async () => {
-  const sp = currentSpec(), n = prompt('Nume pentru căutarea salvată:', suggestName(sp)); if (!n || !n.trim()) return;
+  const sp = currentSpec(), n = await askText('Nume pentru căutarea salvată:', { value: suggestName(sp), ok: 'Salvează' }); if (!n) return;
   try { await impPost('/api/saved', { name: n.trim(), ...sp }); toast('Căutare salvată: apare în bara laterală și se actualizează singură.', 5000); loadSaved(); } catch (e) { toast(e.message, 6000); }
 };
 

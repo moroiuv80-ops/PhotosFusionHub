@@ -26,7 +26,7 @@ async function famRelChanged() {
   if ($('#tree').classList.contains('open')) renderTree();
 }
 // Modificări nesalvate în fișă: întrebăm înainte să le pierdem (închidere, trecere la o rudă, arbore, galerie).
-function famLeave() { if (!FAM.dirty) return true; if (!confirm('Ai modificări nesalvate în fișă. Renunți la ele?')) return false; FAM.dirty = false; return true; }
+async function famLeave() { if (!FAM.dirty) return true; if (!await ask({ body: 'Ai modificări nesalvate în fișă. Renunți la ele?', ok: 'Renunță la modificări', cancel: 'Rămân în fișă', danger: true })) return false; FAM.dirty = false; return true; }
 async function famChanged() {
   await famLoad(); await loadPeople();
   if ($('#pprof').classList.contains('open')) renderProfile();
@@ -49,7 +49,7 @@ function relAdder(type, taken) {
     const v = sel.value; sel.value = ''; if (!v) return;
     try {
       let other = +v;
-      if (v === 'new') { const n = (prompt('Numele persoanei noi:') || '').trim(); if (!n) return; other = (await apiJ('/api/people', 'POST', { name: n })).id; }
+      if (v === 'new') { const n = await askText('Numele persoanei noi:'); if (!n) return; other = (await apiJ('/api/people', 'POST', { name: n })).id; }
       const r = await apiJ(`/api/people/${FAM.id}/relations`, 'POST', { type, other, how: how.value, start: start ? start.val() : '' });
       if (r.warnings.length) toast(r.warnings.join(' '), 7000);
       await famRelChanged();
@@ -64,7 +64,7 @@ function relSection(title, type, items, editable) {
   if (!items.length) list.append(el('span', 'sub', '—'));
   items.forEach(r => {
     const row = el('div', 'row'), go = el('button', 'chip', personName(r.p)); row.style.gap = '8px';
-    go.onclick = () => { if (!famLeave()) return; FAM.id = r.p.id; renderProfile(); };
+    go.onclick = async () => { if (!await famLeave()) return; FAM.id = r.p.id; renderProfile(); };
     row.append(avatar(r.p, 'pface'), go, el('span', 'sub', famYears(r.p)), el('span', 'sub', relNote(type, r)));
     if (editable) {
       const x = el('button', 'iconbtn', '×'); x.title = 'Scoate relația'; x.setAttribute('aria-label', 'Scoate relația');
@@ -157,26 +157,26 @@ function renderProfile() {
   const rels = el('div', 'rgrid'); fillRels(rels, p); FAM.relsBox = rels;
 
   const acts = el('div', 'row'); acts.style.gap = '8px';
-  const tree = el('button', 'btn sm', 'Arbore'); tree.onclick = () => { if (!famLeave()) return; closeProfile(); openTree(p.id); };
+  const tree = el('button', 'btn sm', 'Arbore'); tree.onclick = async () => { if (!await famLeave()) return; closeProfile(); openTree(p.id); };
   acts.append(save, dirtyHint, tree);
   const others = FAM.g.people.filter(o => o.id !== p.id);
   if (others.length) {                                     // unirea (mutată din vechea fereastră): fețele, relațiile și câmpurile goale trec la cealaltă persoană
     const mg = el('select', 'field'); mg.setAttribute('aria-label', 'Unește cu'); mg.append(new Option('Unește cu…', ''), ...others.sort(byFamName).map(o => new Option(personName(o) + (famYears(o) ? ' (' + famYears(o) + ')' : ''), o.id)));
     mg.onchange = async () => {
       const into = +mg.value; mg.value = ''; if (!into) return; const target = FAM.by.get(into);
-      if (!confirm(`Unești „${personName(p)}” cu „${personName(target)}”? Nu se poate desface.`)) return;
+      if (!await ask({ body: `Unești „${personName(p)}” cu „${personName(target)}”? Nu se poate desface.`, ok: 'Unește', danger: true })) return;
       try { await impPost('/api/people/merge', { from: p.id, into }); if (S.person && S.person.id === p.id) S.person = null; FAM.id = into; await famChanged(); refilter(); } catch (e) { toast(e.message, 6000); }
     };
     acts.append(mg);
   }
   if (p.photos) {
-    const ph = el('button', 'btn sm', 'Arată pozele'); ph.onclick = () => { if (famLeave()) showPerson(p); };
+    const ph = el('button', 'btn sm', 'Arată pozele'); ph.onclick = async () => { if (await famLeave()) showPerson(p); };
     acts.append(ph);
   }
   if (ME && ME.role === 'admin') {
     const del = el('button', 'btn bad sm', 'Șterge persoana'); del.style.marginLeft = 'auto';
     del.onclick = async () => {
-      if (!confirm(`Ștergi „${personName(p)}” și relațiile ei? Pozele nu se modifică.`)) return;
+      if (!await ask({ body: `Ștergi „${personName(p)}” și relațiile ei? Pozele nu se modifică.`, ok: 'Șterge', danger: true })) return;
       try { await api('/api/people/' + p.id, { method: 'DELETE' }); closeProfile(); await loadPeople(); await famChanged(); refilter(); } catch (e) { toast(e.message, 6000); }
     };
     acts.append(del);
@@ -259,20 +259,20 @@ async function openProfile(id) {
   FAM.id = id; renderProfile(); $('#pprof').classList.add('open');
 }
 function closeProfile() { $('#pprof').classList.remove('open'); FAM.dirty = false; }
-$('#pprofClose').onclick = () => { if (famLeave()) closeProfile(); };
-$('#pprof').addEventListener('click', e => { if (e.target.id === 'pprof' && famLeave()) closeProfile(); });
+$('#pprofClose').onclick = async () => { if (await famLeave()) closeProfile(); };
+$('#pprof').addEventListener('click', async e => { if (e.target.id === 'pprof' && await famLeave()) closeProfile(); });
 
 // ---------- acțiuni din panoul „Persoane”: persoană nouă, import GEDCOM ----------
 async function famNewPerson() {
-  const n = (prompt('Numele persoanei noi:') || '').trim(); if (!n) return;
+  const n = await askText('Numele persoanei noi:', { ok: 'Creează' }); if (!n) return;
   try { const r = await apiJ('/api/people', 'POST', { name: n }); await famChanged(); openProfile(r.id); } catch (e) { toast(e.message, 6000); }
 }
 async function famImportGedcom(f) {
-  if (!confirm('Importul adaugă persoane NOI din fișier (nu le unește cu cele existente). Continui?')) return;
+  if (!await ask({ body: 'Importul adaugă persoane NOI din fișier (nu le unește cu cele existente). Continui?', ok: 'Importă' })) return;
   try {
     const r = await api('/api/people/gedcom', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: f });
     toast(`Import: ${r.people} persoane, ${r.relations} relații.`, 6000);
-    if (r.skipped.length) alert('Nu s-au putut prelua:\n' + r.skipped.slice(0, 20).join('\n') + (r.skipped.length > 20 ? `\n… și încă ${r.skipped.length - 20}` : ''));
+    if (r.skipped.length) await ask({ body: 'Nu s-au putut prelua:\n' + r.skipped.slice(0, 20).join('\n') + (r.skipped.length > 20 ? `\n… și încă ${r.skipped.length - 20}` : ''), cancel: null });
     await famChanged();
   } catch (err) { toast(err.message, 8000); }
 }

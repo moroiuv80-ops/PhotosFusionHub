@@ -184,4 +184,64 @@ await test('taste: r = dreapta, Shift+R = stânga (cum promite ajutorul), indife
 });
 await test('taste: cu lightbox-ul închis tastele nu fac nimic', () => { const k = makeKeys({ open: false }); k.press('r'); k.press('ArrowRight'); assert.deepEqual(k.calls, []); });
 
+// ---------- dialog.js (C20): ask() / askText() pe un DOM fals minimal ----------
+class FEl {
+  constructor(tag) { Object.assign(this, { tag, children: [], attrs: {}, l: {}, value: '', className: '', textContent: '', open: false, returnValue: '' }); }
+  append(...c) { c.forEach(x => this.children.push(x)); }
+  setAttribute(k, v) { this.attrs[k] = String(v); } getAttribute(k) { return this.attrs[k]; }
+  addEventListener(t, f) { (this.l[t] ??= []).push(f); }
+  fire(t, e = {}) { (this.l[t] || []).forEach(f => f({ type: t, preventDefault() {}, stopPropagation() {}, ...e })); }
+  focus() { FEl.focused = this; } select() {} remove() { this.removed = true; }
+  showModal() { this.open = true; }
+  close(v) { if (!this.open) return; this.open = false; if (v !== undefined) this.returnValue = v; this.fire('close'); }
+  all(pred, out = []) { this.children.forEach(c => { if (pred(c)) out.push(c); c.all(pred, out); }); return out; }
+}
+function makeAsk() {
+  const body = new FEl('body'), document = { createElement: t => new FEl(t), body };
+  const elCode = between(js('core.js'), 'function el(', '\nfunction ', 'el');
+  const { ask, askText } = run(elCode + '\n' + js('dialog.js') + '; return { ask, askText };', { document });
+  const dlg = () => body.children[body.children.length - 1];
+  const pick = (d, tag, pred = () => true) => d.all(c => c.tag === tag && pred(c));
+  return { ask, askText, dlg, body, pick, submit: d => pick(d, 'form')[0].fire('submit') };
+}
+await test('ask: confirmare -> true la OK, false la „Renunță” și la Esc; dialogul se scoate din pagină', async () => {
+  const t = makeAsk();
+  let p = t.ask({ body: 'Ștergi?\nSigur?' }), d = t.dlg(); assert.equal(d.open, true); t.submit(d); assert.equal(await p, true); assert.equal(d.removed, true);
+  p = t.ask({ body: 'x' }); d = t.dlg(); t.pick(d, 'button', b => b.type === 'button')[0].onclick(); assert.equal(await p, false);
+  p = t.ask({ body: 'x' }); d = t.dlg(); d.close(''); assert.equal(await p, false);     // Esc: returnValue gol
+});
+await test('ask: numele accesibil vine din titlu, altfel din corp, altfel din eticheta câmpului; „periculos” focalizează „Renunță”', async () => {
+  const t = makeAsk();
+  t.ask({ title: 'T', body: 'B' }); let d = t.dlg(); assert.match(d.attrs['aria-labelledby'], /^askT/); assert.match(d.attrs['aria-describedby'], /^askB/);
+  t.ask({ body: 'B' }); d = t.dlg(); assert.match(d.attrs['aria-labelledby'], /^askB/);
+  t.askText('Nume:'); d = t.dlg(); assert.match(d.attrs['aria-labelledby'], /^askF\d+_0l$/);
+  t.ask({ body: 'B', danger: true }); d = t.dlg(); const [no, yes] = t.pick(d, 'button');
+  assert.ok('autofocus' in no.attrs && !('autofocus' in yes.attrs), 'Enter nu șterge din greșeală');
+  t.ask({ body: 'B' }); d = t.dlg(); assert.ok('autofocus' in t.pick(d, 'button')[1].attrs);
+});
+await test('ask: câmp gol -> eroare lângă câmp (role=alert, aria-invalid), dialogul rămâne deschis; apoi valoarea curățată', async () => {
+  const t = makeAsk(); const p = t.askText('Numele albumului:', { value: '  ' }), d = t.dlg(), inp = t.pick(d, 'input')[0];
+  t.submit(d); assert.equal(d.open, true); assert.equal(inp.attrs['aria-invalid'], 'true'); assert.equal(FEl.focused, inp);
+  const err = t.pick(d, 'div', c => c.attrs.role === 'alert')[0]; assert.match(err.textContent, /Completează/);
+  assert.ok(inp.attrs['aria-describedby'].includes(err.id));
+  inp.value = '  Vacanță  '; t.submit(d); assert.equal(await p, 'Vacanță');
+});
+await test('ask: validate() blochează trimiterea; câmpurile opționale goale trec; parola nu se taie; anularea dă null', async () => {
+  const t = makeAsk();
+  let p = t.ask({ fields: [{ name: 'a', label: 'A', validate: v => (v.length < 4 ? 'Minim 4.' : '') }, { name: 'b', label: 'B', required: false, validate: () => 'nu se apelează pe gol' }] });
+  let d = t.dlg(); const [a, b] = t.pick(d, 'input'); a.value = 'abc'; t.submit(d);
+  assert.equal(d.open, true); assert.equal(t.pick(d, 'div', c => c.attrs.role === 'alert')[0].textContent, 'Minim 4.');
+  a.value = 'abcd'; t.submit(d); assert.deepEqual(await p, { a: 'abcd', b: '' });
+  p = t.ask({ fields: [{ name: 'pw', label: 'Parola', type: 'password' }] }); d = t.dlg(); t.pick(d, 'input')[0].value = ' sp '; t.submit(d); assert.deepEqual(await p, { pw: ' sp ' });
+  p = t.askText('X'); d = t.dlg(); d.close('cancel'); assert.equal(await p, null);
+});
+await test('ask: cancel:null -> doar OK (înlocuiește alert)', () => {
+  const t = makeAsk(); t.ask({ body: 'Info', cancel: null }); assert.deepEqual(t.pick(t.dlg(), 'button').map(b => b.type), ['submit']);
+});
+await test('fără confirm( / prompt( / alert( în web/js: toate trec prin ask()', () => {
+  const bad = fs.readdirSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'web', 'js')).filter(f => f.endsWith('.js') && f !== 'i18n-en.js')
+    .filter(f => /(^|[^\w.])(confirm|prompt|alert)\(/.test(js(f).replace(/\/\/.*$/gm, '')));
+  assert.deepEqual(bad, []);
+});
+
 console.log(`\n${n} teste JS trecute`);

@@ -64,9 +64,6 @@ if (LANG !== 'ro') {
     })).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS });
   };
   if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
-  // ferestrele native (confirm / prompt / alert) nu trec prin DOM
-  const wrap = f => (m, ...r) => f.call(window, tr(String(m)), ...r);
-  window.confirm = wrap(window.confirm); window.alert = wrap(window.alert); window.prompt = wrap(window.prompt);
 }
 
 function setLang(l) { try { localStorage.setItem('lang', l); } catch (e) {} location.reload(); }

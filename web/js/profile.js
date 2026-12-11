@@ -28,7 +28,6 @@ async function savePref(p) { if (!ME || !ME.username) return; try { await api('/
 function openProf() { paintProfile(); paintTheme(); $('#prof').classList.add('open'); $('#prof .modal').focus(); }
 function closeProf() { $('#prof').classList.remove('open'); }
 async function doLogout() {
-  if (!confirm('Ieși din cont?')) return;
   try { await api('/api/logout', { method: 'POST' }); } catch (e) {}
   location.replace('/login');
 }
