@@ -1,0 +1,34 @@
+# Oglindește scripts/ci.ps1 (fără testele pe modelul real și fără ui-smoke: cer modele/Chrome).
+# Linux amânat (Pista B): ubuntu se readaugă în matrice când se face B1 (model de căi portabil).
+name: ci
+
+on:
+  push:
+    branches: [main, release]
+  pull_request:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false # un sistem roșu nu trebuie să ascundă rezultatul celuilalt
+      matrix:
+        os: [windows-latest] # + ubuntu-latest după B1
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo test --lib --test api --test api_library --test api_media --test api_ops --test index_e2e --test jobs --test places --test cli
+      - run: node scripts/js-unit.mjs
+
+  deny:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: EmbarkStudios/cargo-deny-action@v2

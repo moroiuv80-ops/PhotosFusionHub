@@ -14,12 +14,12 @@
 </head>
 <body>
 <header class="glass"><div class="hrow">
-  <button class="iconbtn hbtn" id="btnNav" title="Bara de navigare ( B )" aria-label="Bara de navigare ( B )"><span id="icMenu" style="display:flex"></span></button>
+  <button class="iconbtn hbtn" id="btnNav" aria-controls="nav" aria-expanded="false" title="Bara de navigare ( B )" aria-label="Bara de navigare ( B )"><span id="icMenu" style="display:flex"></span></button>
   <a class="brand" href="/" title="PhotoFusionHub"><img class="brandimg logo-d" src="/static/logo-dark.png" alt=""><img class="brandimg logo-l" src="/static/logo.png" alt="">
     <span class="bt"><b>PhotoFusionHub</b><span class="sub">Galerie foto cu căutare semantică · 100% local</span></span></a>
   <div class="search" id="hsearch">
     <span class="lead" id="icWand"></span>
-    <input id="q" type="text" autocomplete="off" placeholder="Caută: „câine pe plajă”, „vara 2023 munte”…   ( / )" autofocus>
+    <input id="q" type="text" autocomplete="off" placeholder="Caută: „câine pe plajă”, „vara 2023 munte”…   ( / )" enterkeyhint="search" spellcheck="false">
     <div class="tail"><button class="clr" id="btnClr" hidden><span id="icClr" style="display:flex"></span></button>
       <button class="btn pri sm" id="btnSearch"><span id="icSearch" style="display:flex"></span>Caută</button></div>
     <div id="sugg"></div>
@@ -27,8 +27,8 @@
   <div class="hactions">
     <span class="dot" id="mDot" role="img" aria-label="Model: se încarcă…" title="Model: se încarcă…" style="flex:none"></span>
     <span class="hsep" aria-hidden="true"></span>
-    <button class="btn pri" id="btnImport"><span id="icUp"></span><span class="lbl">Importă</span></button>
-    <button class="btn" id="btnDash"><span id="icCpu" style="display:flex"></span><span class="lbl">Panou</span></button>
+    <button class="btn pri" id="btnImport" aria-label="Importă" title="Importă"><span id="icUp"></span><span class="lbl">Importă</span></button>
+    <button class="btn" id="btnDash" aria-label="Panou" title="Panou"><span id="icCpu" style="display:flex"></span><span class="lbl">Panou</span></button>
     <button class="btn" id="btnHelp" title="Scurtături de tastatură ( ? )"><span id="icHelp" style="display:flex"></span></button>
   </div>
 </div></header>

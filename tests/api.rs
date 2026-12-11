@@ -133,6 +133,48 @@ async fn images_thumbs_and_path_safety() {
 }
 
 #[tokio::test]
+async fn thumbnails_are_cheap_to_revalidate_and_safe_to_generate_concurrently() {
+    let e = env();
+    index_all(&e);
+    let id = get(&e, "/api/search?q=green&k=1").await.json()["results"][0]["id"].as_i64().unwrap();
+    let row = e.state.store.get(id).unwrap().unwrap();
+    let key = row["key"].as_str().unwrap().to_string();
+
+    // ETag = cheia de conținut; cache privat; revalidarea dă 304 fără corp
+    let t = get(&e, &format!("/api/thumb/{id}")).await;
+    assert_eq!(t.headers["etag"].to_str().unwrap(), format!("\"{key}\""));
+    assert!(t.headers["cache-control"].to_str().unwrap().starts_with("private"));
+    let uri = format!("/api/thumb/{id}");
+    let r = call(&e.app, "GET", &uri, LOCAL, &[("if-none-match", &format!("\"{key}\""))], None).await;
+    assert_eq!((r.status, r.body.len()), (304, 0));
+    let r = call(&e.app, "GET", &uri, LOCAL, &[("if-none-match", "\"altceva\"")], None).await;
+    assert_eq!(r.status, 200);
+
+    // miniatura din cache se servește fără să atingă originalul (disc extern nemontat): înainte dădea 404
+    let original = row["path"].as_str().unwrap().to_string();
+    let hidden = format!("{original}.hidden");
+    std::fs::rename(&original, &hidden).unwrap();
+    assert_eq!(get(&e, &uri).await.status, 200);
+    std::fs::rename(&hidden, &original).unwrap();
+
+    // 8 cereri deodată pentru o miniatură lipsă: toate primesc un JPEG întreg, iar pe disc nu rămâne niciun .tmp
+    std::fs::remove_file(e.state.store.thumb_path(&key)).unwrap();
+    let rs = futures_join8(&e, &uri).await;
+    for r in &rs {
+        assert_eq!(r.status, 200);
+        assert_eq!(&r.body[..2], &[0xFF, 0xD8]);
+        assert_eq!(&r.body[r.body.len() - 2..], &[0xFF, 0xD9], "JPEG întreg, nu trunchiat");
+    }
+    let dir = e.state.store.thumb_path(&key).parent().unwrap().to_path_buf();
+    assert!(std::fs::read_dir(dir).unwrap().flatten().all(|f| !f.file_name().to_string_lossy().ends_with(".tmp")));
+}
+
+async fn futures_join8(e: &common::Env, uri: &str) -> Vec<common::Resp> {
+    let (a, b, c, d, f, g, h, i) = tokio::join!(get(e, uri), get(e, uri), get(e, uri), get(e, uri), get(e, uri), get(e, uri), get(e, uri), get(e, uri));
+    vec![a, b, c, d, f, g, h, i]
+}
+
+#[tokio::test]
 async fn csrf_host_and_defence_headers() {
     let e = env();
     // Host străin (DNS rebinding)
@@ -227,6 +269,40 @@ async fn lan_disabled_refuses_remote_clients() {
     // un proxy local nu trece drept local
     let r = call(&e.app, "GET", "/api/photos", LOCAL, &[("x-forwarded-for", "8.8.8.8")], None).await;
     assert_eq!(r.status, 403);
+}
+
+/// nginx pe aceeași mașină (`proxy_pass http://127.0.0.1:8000`) trimite `Host: 127.0.0.1:8000` și niciun `X-Forwarded-*`:
+/// pentru aplicație e o conexiune locală. Cu `LOCAL_AUTO_ADMIN=0` trebuie să se autentifice ca oricine.
+#[tokio::test]
+async fn local_auto_admin_off_makes_loopback_clients_log_in() {
+    // implicit: loopback = admin fără login (comportamentul desktop, neschimbat)
+    let e = env_with(|c| {
+        c.lan_access = true;
+        c.access_password = "parola-comuna-1".into();
+    });
+    assert_eq!(get(&e, "/api/photos").await.status, 200);
+    assert_eq!(get(&e, "/api/whoami").await.json()["role"], "admin");
+
+    let e = env_with(|c| {
+        c.lan_access = true;
+        c.access_password = "parola-comuna-1".into();
+        c.lan_readonly = true;
+        c.local_auto_admin = false;
+    });
+    assert_eq!(get(&e, "/api/photos").await.status, 401);
+    assert_eq!(get(&e, "/api/whoami").await.status, 401);
+    assert_eq!(post(&e, "/api/scan", None).await.status, 401, "nici scrierile nu mai sunt deschise");
+    let r = call(&e.app, "POST", "/api/login", LOCAL, &[("x-pfh", "1")], Some(json!({"password": "parola-comuna-1"}))).await;
+    assert_eq!(r.status, 200);
+    let tok = r.headers["set-cookie"].to_str().unwrap().split(';').next().unwrap().to_string();
+    let r = call(&e.app, "GET", "/api/whoami", LOCAL, &[("cookie", &tok)], None).await;
+    assert_eq!(r.json()["role"], "viewer", "după login, doar rolul real al sesiunii, nu admin");
+
+    // fără acces din rețea și fără auto-admin nu se poate autentifica nimeni: refuz explicit, nu admin
+    let e = env_with(|c| c.local_auto_admin = false);
+    let r = get(&e, "/api/photos").await;
+    assert_eq!(r.status, 403);
+    assert!(r.detail().contains("LAN_ACCESS=1"), "{}", r.detail());
 }
 
 #[tokio::test]
@@ -932,6 +1008,13 @@ fn theme_tokens_meet_wcag_text_contrast() {
         let r = ratio("#ffffff", &t["acc-btn"]);
         if r < 4.5 {
             bad.push(format!("{name}: alb pe --acc-btn = {r:.2}"));
+        }
+        // WCAG 1.4.11: marginea câmpurilor (componente de interfață) ≥ 3:1 față de fundalul pe care stau
+        for b in ["bg", "card", "card2"] {
+            let r = ratio(&t["field-line"], &t[b]);
+            if r < 3.0 {
+                bad.push(format!("{name}: --field-line pe --{b} = {r:.2} (< 3:1)"));
+            }
         }
     }
     assert!(bad.is_empty(), "contrast sub 4,5:1:\n{}", bad.join("\n"));

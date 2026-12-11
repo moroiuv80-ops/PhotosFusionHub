@@ -193,16 +193,22 @@ const wideNav = () => window.innerWidth >= 1100;
 function navAfterPick() { if (!wideNav()) navToggle(false); }
 function navToggle(open) {
   if (wideNav()) { const hide = open === undefined ? !document.body.classList.contains('navhidden') : !open; document.body.classList.toggle('navhidden', hide); try { localStorage.setItem('pfh_nav', hide ? 'hidden' : 'open'); } catch (e) {} }
-  else { const o = open !== undefined ? open : !$('#nav').classList.contains('open'); $('#nav').classList.toggle('open', o); $('#navScrim').classList.toggle('show', o); }
+  else { const o = open !== undefined ? open : !$('#nav').classList.contains('open'); $('#nav').classList.toggle('open', o); $('#navScrim').classList.toggle('show', o); navInert();
+    if (o) { const f = $('#nav').querySelector('button, a[href], [tabindex="0"]'); if (f) f.focus(); } else if ($('#nav').contains(document.activeElement)) $('#btnNav').focus(); }
+  navInert();
 }
+// sub 1100 px navigarea închisă iese din ordinea de tab (inert); butonul spune dacă e deschisă
+function navInert() { const n = $('#nav'), open = wideNav() ? !document.body.classList.contains('navhidden') : n.classList.contains('open'); n.inert = !wideNav() && !open; $('#btnNav').setAttribute('aria-expanded', String(open)); }
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !wideNav() && $('#nav').classList.contains('open')) navToggle(false); });
 function loadSection(k) { if (k === 'fold') loadNodes('', $('#navFolders'), 0).catch(() => {}); }
 function navReload() { ['fold'].forEach(k => { const s = document.querySelector(`.ns[data-k=${k}]`); if (s && !s.classList.contains('collapsed')) loadSection(k); }); }
 $('#btnNav').onclick = () => navToggle(); $('#navScrim').onclick = () => navToggle(false);
-window.addEventListener('resize', () => { if (wideNav()) { $('#nav').classList.remove('open'); $('#navScrim').classList.remove('show'); } });
+window.addEventListener('resize', () => { if (wideNav()) { $('#nav').classList.remove('open'); $('#navScrim').classList.remove('show'); } navInert(); });
 function setDens(v) { document.documentElement.style.setProperty('--cw', v + 'px'); L.target = +v || 230; try { localStorage.setItem('pfh_dens', v); } catch (e) {} layoutRelayout(); }
 $('#dens').oninput = () => setDens($('#dens').value);
 function initShell() {
   try { if (wideNav() && localStorage.getItem('pfh_nav') === 'hidden') document.body.classList.add('navhidden'); } catch (e) {}
+  navInert();
   document.querySelectorAll('.ns').forEach(s => { const k = s.dataset.k; let c = !!({ fold: 1 })[k];
     try { const v = localStorage.getItem('pfh_ns_' + k); if (v !== null) c = v === '1'; } catch (e) {}
     s.classList.toggle('collapsed', c);
