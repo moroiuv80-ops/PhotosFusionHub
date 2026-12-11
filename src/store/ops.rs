@@ -7,6 +7,7 @@ use blake2::{
     Blake2bVar,
 };
 use rusqlite::{params, params_from_iter};
+use std::path::Path;
 use serde::Serialize;
 use serde_json::{json, Value};
 
@@ -140,7 +141,12 @@ impl Store {
         let mut st = con.prepare(
             "SELECT p.path, p.name FROM lib.album_items ai JOIN photos p ON p.chash=ai.chash WHERE ai.album_id=?1 GROUP BY ai.chash ORDER BY MIN(p.id)",
         )?;
-        let files = st.query_map([album_id], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))?.collect::<std::result::Result<_, _>>()?;
+        let mut files: Vec<(String, String)> = st.query_map([album_id], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))?.collect::<std::result::Result<_, _>>()?;
+        // Aceeași regulă ca la servirea unei poze (`row_for`): după ce scoți un folder din setări, rândurile rămân în index până la
+        // următoarea scanare, iar un symlink către exterior ar intra în .zip. Ce nu e sub un folder configurat se sare.
+        let roots = self.cfg.get_folders();
+        // un fișier absent nu poate scurge nimic: rămâne în listă ca exportul să-l numere la „lipsă”
+        files.retain(|(p, _)| crate::media::under_roots(p, &roots) || !Path::new(p).exists());
         Ok((name, files))
     }
 

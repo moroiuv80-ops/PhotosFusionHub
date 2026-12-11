@@ -15,7 +15,7 @@ use std::net::SocketAddr;
 
 use super::routes::{blocking, P};
 use super::security;
-use super::{gone, ApiError, AppState, HttpError, IdsBody};
+use super::{cap_ids, gone, ApiError, AppState, HttpError, IdsBody};
 use crate::logbus::log;
 
 type ApiResult<T> = Result<T, ApiError>;
@@ -78,10 +78,12 @@ fn yes() -> bool {
 }
 
 pub async fn bulk_archive(State(st): State<AppState>, Json(b): Json<FavBody>) -> ApiResult<Json<Value>> {
+    cap_ids(b.ids.len())?;
     blocking(move || Ok(Json(json!({"changed": st.store.set_archived(&b.ids, b.value)?})))).await
 }
 
 pub async fn bulk_favorite(State(st): State<AppState>, Json(b): Json<FavBody>) -> ApiResult<Json<Value>> {
+    cap_ids(b.ids.len())?;
     blocking(move || Ok(Json(json!({"changed": st.store.set_favorite(&b.ids, b.value)?})))).await
 }
 
@@ -101,6 +103,7 @@ pub async fn bulk_tags(State(st): State<AppState>, Json(b): Json<BulkTagBody>) -
     if b.action != "add" && b.action != "remove" {
         return Err(ApiError::bad("Acțiune invalidă"));
     }
+    cap_ids(b.ids.len())?;
     blocking(move || Ok(Json(json!({"changed": st.store.bulk_tag(&b.ids, &b.tag, b.action == "add")?})))).await
 }
 
@@ -172,6 +175,7 @@ pub struct CoverBody {
 }
 
 pub async fn stack_create(State(st): State<AppState>, Json(b): Json<StackBody>) -> ApiResult<Json<Value>> {
+    cap_ids(b.ids.len())?;
     blocking(move || Ok(Json(json!({"id": st.store.create_stack(&b.ids, &b.kind, b.cover)?})))).await
 }
 
@@ -244,6 +248,7 @@ pub struct ApplyBody {
 
 /// `POST /api/stacks/apply`: creează stivele acceptate; grupurile invalide (de ex. poze deja stivuite între timp) se numără la `skipped`.
 pub async fn stack_apply(State(st): State<AppState>, Json(b): Json<ApplyBody>) -> ApiResult<Json<Value>> {
+    cap_ids(b.groups.iter().map(|g| g.ids.len()).sum())?;
     blocking(move || {
         let groups: Vec<(Vec<i64>, String)> = if b.all {
             let thr = suggest_threshold(&b.thr.map(|t| HashMap::from([("thr".to_string(), t.to_string())])).unwrap_or_default())?;
@@ -265,6 +270,7 @@ pub async fn stack_apply(State(st): State<AppState>, Json(b): Json<ApplyBody>) -
 
 /// `POST /api/stacks/ignore {ids}`: sugestia nu mai apare.
 pub async fn stack_ignore(State(st): State<AppState>, Json(b): Json<IdsBody>) -> ApiResult<Json<Value>> {
+    cap_ids(b.ids.len())?;
     blocking(move || Ok(Json(json!({"key": st.store.ignore_stack_suggestion(&b.ids)?})))).await
 }
 
@@ -293,6 +299,7 @@ pub async fn album_delete(State(st): State<AppState>, Path(id): Path<i64>) -> Ap
 }
 
 pub async fn album_add(State(st): State<AppState>, Path(id): Path<i64>, Json(b): Json<IdsBody>) -> ApiResult<Json<Value>> {
+    cap_ids(b.ids.len())?;
     blocking(move || match st.store.album_add(id, &b.ids)? {
         Some(n) => Ok(Json(json!({"added": n}))),
         None => Err(gone("Album inexistent.")),
@@ -301,6 +308,7 @@ pub async fn album_add(State(st): State<AppState>, Path(id): Path<i64>, Json(b):
 }
 
 pub async fn album_remove(State(st): State<AppState>, Path(id): Path<i64>, Json(b): Json<IdsBody>) -> ApiResult<Json<Value>> {
+    cap_ids(b.ids.len())?;
     blocking(move || Ok(Json(json!({"removed": st.store.album_remove(id, &b.ids)?})))).await
 }
 
@@ -563,7 +571,7 @@ fn account(uid: Option<i64>) -> anyhow::Result<i64> {
 }
 
 pub async fn me(State(st): State<AppState>, ConnectInfo(peer): ConnectInfo<SocketAddr>, headers: HeaderMap, axum::Extension(role): axum::Extension<security::Role>, axum::Extension(uid): axum::Extension<security::SessionUid>) -> ApiResult<Json<Value>> {
-    if security::is_local_peer(&peer, &headers) {
+    if security::is_local_admin(&st.cfg, &peer, &headers) {
         return Ok(Json(json!({"local": true, "remote": false, "role": "admin", "username": null})));
     }
     blocking(move || {

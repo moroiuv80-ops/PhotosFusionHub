@@ -158,6 +158,7 @@ pub fn is_media(path: &Path) -> bool {
 /// Parcurge recursiv folderele; produce (cale, mtime, size).
 pub fn iter_photos(roots: &[String]) -> Vec<(String, f64, i64)> {
     let mut out = vec![];
+    let mut errors = 0usize;
     for root in roots {
         let walker = WalkDir::new(root).into_iter().filter_entry(|e| {
             if e.depth() == 0 || !e.file_type().is_dir() {
@@ -166,15 +167,34 @@ pub fn iter_photos(roots: &[String]) -> Vec<(String, f64, i64)> {
             let n = e.file_name().to_string_lossy().to_lowercase();
             !config::SKIP_DIRS.contains(&n.as_str()) && !n.starts_with('.')
         });
-        for e in walker.flatten() {
-            if e.file_type().is_file() && is_media(e.path()) {
-                if let Ok(md) = e.metadata() {
-                    out.push((config::normpath(&e.path().to_string_lossy()), mtime_of(&md), md.len() as i64));
-                }
+        for e in walker {
+            match e {
+                Ok(e) if e.file_type().is_file() && is_media(e.path()) => match e.metadata() {
+                    Ok(md) => out.push((config::normpath(&e.path().to_string_lossy()), mtime_of(&md), md.len() as i64)),
+                    Err(_) => errors += 1,
+                },
+                Ok(_) => {}
+                Err(_) => errors += 1,
             }
         }
     }
+    if errors > 0 {
+        log(format!("Parcurgere: {errors} intrări ilizibile; pozele lor din index se păstrează dacă nu e confirmat că lipsesc."));
+    }
     out
+}
+
+/// Fișierul lipsește CU CERTITUDINE (sistemul de fișiere a răspuns „nu există”). O eroare (disc nemontat, acces refuzat, I/O)
+/// nu dovedește dispariția: pozele din index nu se scot pe baza ei.
+fn confirmed_missing(path: &str) -> bool {
+    matches!(Path::new(path).try_exists(), Ok(false))
+}
+
+/// Citirea eșuează acum dintr-un motiv care nu ține de fișier (acces refuzat, I/O, disc care ezită), nu fiindcă lipsește sau e corupt:
+/// poza se reia la următoarea scanare în loc să fie marcată „sărită”.
+/// shortcut: verificarea se face după eșec; dacă eroarea a trecut între timp, poza e marcată ca înainte (o reindexare o reia).
+fn transient_io(path: &str) -> bool {
+    matches!(std::fs::File::open(path), Err(e) if e.kind() != std::io::ErrorKind::NotFound)
 }
 
 /// Videoclipuri când ffmpeg/ffprobe lipsesc: intrările lor din index trebuie lăsate neatinse cât timp fișierul există, altfel
@@ -239,10 +259,8 @@ fn save_thumb(store: &Store, key: &str, rgb: &RgbImage) {
     if let Some(dir) = tp.parent() {
         let _ = std::fs::create_dir_all(dir);
     }
-    if let Ok(f) = std::fs::File::create(&tp) {
-        let mut enc = image::codecs::jpeg::JpegEncoder::new_with_quality(std::io::BufWriter::new(f), 80);
-        let _ = enc.encode_image(&DynamicImage::ImageRgb8(thumb));
-    }
+    // atomic: un proces oprit în mijlocul scrierii nu lasă un JPEG trunchiat care ar fi servit apoi la nesfârșit
+    let _ = crate::media::write_jpeg_atomic(&tp, 80, &DynamicImage::ImageRgb8(thumb));
 }
 
 /// Poză nouă: se scrie miniatura; imaginea se aruncă (analiza o reîncarcă, vezi `load_for_analysis`).
@@ -331,6 +349,7 @@ pub fn prepare(
     let ex = exif_meta::read(&data);
     let decoder = ImageReader::new(Cursor::new(&data)).with_guessed_format().ok()?.into_decoder().ok()?;
     let (mut w, mut h) = decoder.dimensions();
+    crate::media::check_pixels(w, h).ok()?; // antet ostil/corupt: poza intră în „sărite”, nu se alocă
     if matches!(ex.orientation, 5..=8) {
         std::mem::swap(&mut w, &mut h);
     }
@@ -430,6 +449,15 @@ impl Indexer {
     fn hash_all<'a>(&self, paths: impl Iterator<Item = &'a str>) -> Vec<Option<String>> {
         let mb = self.cfg.video_sample_mb;
         paths.collect::<Vec<_>>().par_iter().map(|p| hash_media(Path::new(p), mb).ok()).collect()
+    }
+
+    /// `hash_all` pe pool-ul de `prep_workers` fire, nu pe cel global rayon (toate nucleele): pe un disc lent sau în timp ce lucrezi, `PREP_WORKERS` trebuie respectat.
+    fn hash_on_pool<'a>(&self, paths: impl Iterator<Item = &'a str>) -> Vec<Option<String>> {
+        let paths: Vec<&str> = paths.collect();
+        match self.pool() {
+            Ok(pool) => pool.install(|| self.hash_all(paths.iter().copied())),
+            Err(_) => self.hash_all(paths.iter().copied()), // fără pool propriu, mai bine pe cel global decât fără amprente
+        }
     }
 
     fn set(&self, f: impl FnOnce(&mut IndexState)) {
@@ -571,6 +599,8 @@ impl Indexer {
             .iter()
             .filter(|(p, _)| {
                 !on_disk.contains_key(*p)
+                    // sub un folder configurat, „nevăzut la parcurgere” nu înseamnă „dispărut”; un folder scos din setări iese oricum din index
+                    && (!configured.iter().any(|r| crate::trash::under(Path::new(p.as_str()), Path::new(r.as_str()))) || confirmed_missing(p))
                     && !is_unsupported_but_present(p, video::available())
                     && !unscanned.iter().any(|r| crate::trash::under(Path::new(p.as_str()), Path::new(r.as_str())))
             })
@@ -769,7 +799,7 @@ impl Indexer {
         if cands.is_empty() {
             return vec![];
         }
-        let hashes: Vec<Option<String>> = self.hash_all(cands.iter().map(|(p, _)| p.as_str()));
+        let hashes = self.hash_on_pool(cands.iter().map(|(p, _)| p.as_str()));
         let mut same = vec![];
         for ((p, v), h) in cands.into_iter().zip(hashes) {
             if h.is_some() && h == v.3 {
@@ -805,7 +835,7 @@ impl Indexer {
             s.done = 0;
         });
         log(format!("Verific {} fișiere noi ca posibile mutări/redenumiri…", cands.len()));
-        let hashes: Vec<Option<String>> = self.hash_all(cands.iter().map(|(p, _, _)| p.as_str()));
+        let hashes = self.hash_on_pool(cands.iter().map(|(p, _, _)| p.as_str()));
         for ((p, m, sz), h) in cands.into_iter().zip(hashes) {
             if self.stopped() {
                 break;
@@ -906,9 +936,14 @@ impl Indexer {
     fn ingest_batch(&self, batch: Vec<(usize, Option<Prepared>)>, todo: &[(String, f64, i64)], carry: &mut HashMap<String, Vec<String>>) -> Result<()> {
         let n = batch.len();
         let mut bad: Vec<(String, f64, i64)> = vec![];
+        let mut retry = 0usize;
         let mut rows: Vec<NewPhoto> = vec![];
         for (i, r) in batch {
             match r {
+                None if transient_io(&todo[i].0) => {
+                    log(format!("Citire eșuată (se reia la următoarea scanare): {}", todo[i].0));
+                    retry += 1;
+                }
                 None => bad.push(todo[i].clone()),
                 Some(p) if p.excluded => {
                     self.store.add_excluded(&p.rec.path, Some(&p.rec.chash))?; // același conținut ca o poză exclusă de tine
@@ -934,7 +969,7 @@ impl Indexer {
             self.store.mark_skipped(&bad)?;
         }
         self.set(|s| {
-            s.failed += bad.len();
+            s.failed += bad.len() + retry;
             s.done += n;
         });
         Ok(())
@@ -1020,6 +1055,13 @@ impl Indexer {
                         done_here += 1;
                     }
                     self.store.set_vectors(&writes)?;
+                    // citire eșuată din motive de I/O: poza rămâne în bibliotecă, fără vector, și se reia la următoarea scanare
+                    let (retry, bad): (Vec<PendingEmbed>, Vec<PendingEmbed>) = bad.into_iter().partition(|p| transient_io(&p.path));
+                    if !retry.is_empty() {
+                        log(format!("{} poze nu s-au putut citi acum; se reiau la următoarea scanare.", retry.len()));
+                        done_here += retry.len();
+                        self.set(|s| s.failed += retry.len());
+                    }
                     if !bad.is_empty() {
                         let mut gone: Vec<PendingEmbed> = bad.clone();
                         for p in &bad {
@@ -1209,6 +1251,29 @@ pub fn rel_path(path: &str, roots: &[String]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_a_definite_not_found_counts_as_missing() {
+        let d = tempfile::tempdir().unwrap();
+        let f = d.path().join("a.jpg");
+        std::fs::write(&f, b"x").unwrap();
+        assert!(!confirmed_missing(&f.to_string_lossy()));
+        assert!(confirmed_missing(&d.path().join("lipsa.jpg").to_string_lossy()));
+        assert!(!transient_io(&f.to_string_lossy()), "fișier citibil");
+        assert!(!transient_io(&d.path().join("lipsa.jpg").to_string_lossy()), "lipsa nu e eroare tranzitorie");
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_locked_file_is_a_transient_read_error_not_a_missing_one() {
+        use std::os::windows::fs::OpenOptionsExt;
+        let d = tempfile::tempdir().unwrap();
+        let f = d.path().join("a.jpg");
+        std::fs::write(&f, b"x").unwrap();
+        let _lock = std::fs::OpenOptions::new().read(true).write(true).share_mode(0).open(&f).unwrap(); // acces exclusiv
+        assert!(transient_io(&f.to_string_lossy()));
+        assert!(!confirmed_missing(&f.to_string_lossy()), "un fișier blocat există");
+    }
 
     #[test]
     fn folder_tag_rules() {

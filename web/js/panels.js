@@ -46,7 +46,7 @@ function liveGallery(s) {
   if (S.mode !== 'gallery' || S.view !== 'library') { hidePill(); return; }
   if (S.seen === null) { S.seen = s.indexed; return; }
   const diff = s.indexed - S.seen; if (!diff || S.loading) return;
-  const free = window.scrollY < 150 && !$('#lb').classList.contains('open') && !$('#dash').classList.contains('open');
+  const free = window.scrollY < 150 && !S.sel.size && !$('#lb').classList.contains('open') && !$('#dash').classList.contains('open');
   if (free && (Math.abs(diff) >= 24 || Date.now() - S.lastAuto > 3000)) { S.lastAuto = Date.now(); hidePill(); loadGallery(true); }
   else { pill.textContent = diff > 0 ? `↑ ${diff} poze noi — arată` : 'Biblioteca s-a modificat — reîncarcă'; pill.classList.add('show'); }
 }

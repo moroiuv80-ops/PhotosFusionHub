@@ -109,8 +109,11 @@ impl TrashService {
             None => self.cfg.data_dir.join("trash"),
         };
         let day = base.join(Local::now().format("%Y-%m-%d").to_string());
+        let fresh = !base.exists();
         std::fs::create_dir_all(&day)?;
-        hide(&base);
+        if fresh {
+            hide(&base); // pe Windows e un proces `attrib`: o dată per coș, nu per poză (o ștergere în masă ar porni mii)
+        }
         Ok(day)
     }
 
@@ -139,16 +142,41 @@ impl TrashService {
             return Ok(Moved::Failed(name, e.to_string()));
         }
         self.touch();
-        let tid = self.store.trash_add(&path, &dest.to_string_lossy(), chash.as_deref(), &base, row["size"].as_i64().unwrap_or(0), reason)?;
-        // păstrăm vectorul, metadatele și miniatura: la restaurare poza revine imediat, fără reindexare
-        self.store.stash_photo(id, &dest.to_string_lossy())?;
-        self.store.remove_keep_thumbs(&[id])?;
-        if exclude_hash {
-            if let Some(h) = &chash {
-                self.store.add_excluded(&path, Some(h))?; // același conținut nu mai intră la un import viitor
+        // Fișierul s-a mutat deja: dacă baza de date eșuează, fără rând în coș ar rămâne un fișier orfan pe care `sweep_orphans`
+        // îl șterge definitiv după `trash_days`+1 zile. Deci la eroare îl punem înapoi (indexul păstrează poza la locul ei).
+        match self.record_move(id, &path, &dest, chash.as_deref(), &base, row["size"].as_i64().unwrap_or(0), reason, exclude_hash) {
+            Ok(tid) => Ok(Moved::Done(tid)),
+            Err(e) => {
+                let back = move_file(&dest, Path::new(&path));
+                self.touch();
+                match back {
+                    Ok(()) => Ok(Moved::Failed(name, format!("baza de date: {e}; fișierul a rămas la locul lui"))),
+                    Err(be) => {
+                        log(format!("Coș: EROARE: „{}” e în {} dar nu e în baza de date, și nu l-am putut pune înapoi ({be}): {e}", name, dest.display()));
+                        Err(e)
+                    }
+                }
             }
         }
-        Ok(Moved::Done(tid))
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn record_move(&self, id: i64, path: &str, dest: &Path, chash: Option<&str>, base: &str, size: i64, reason: &str, exclude_hash: bool) -> Result<i64> {
+        let tid = self.store.trash_add(path, &dest.to_string_lossy(), chash, base, size, reason)?;
+        let rest = (|| -> Result<()> {
+            // păstrăm vectorul, metadatele și miniatura: la restaurare poza revine imediat, fără reindexare
+            self.store.stash_photo(id, &dest.to_string_lossy())?;
+            self.store.remove_keep_thumbs(&[id])?;
+            if let (true, Some(h)) = (exclude_hash, chash) {
+                self.store.add_excluded(path, Some(h))?; // același conținut nu mai intră la un import viitor
+            }
+            Ok(())
+        })();
+        if let Err(e) = rest {
+            let _ = self.store.trash_delete_rows(&[tid]); // rândul n-ar mai arăta spre nimic
+            return Err(e);
+        }
+        Ok(tid)
     }
 
     /// Mod „trash”: mută fișierele în coș. Mod „library”: doar le scoate din bibliotecă (comportamentul vechi).
@@ -394,6 +422,22 @@ mod tests {
         assert_eq!(t.store.trash_get(None).unwrap().len(), 0);
         assert!(t.store.excluded().unwrap().1.is_empty(), "restaurarea anulează excluderea");
         assert!(!tp.parent().unwrap().exists(), "folderul zilei, gol, se șterge");
+    }
+
+    #[test]
+    fn a_database_failure_after_the_move_puts_the_file_back() {
+        let t = setup();
+        let id = photo(&t, "d.jpg", b"continut-d");
+        let orig = t.root.join("d.jpg");
+        // stricăm tabelul coșului ca `trash_add` să eșueze după ce fișierul a fost mutat
+        rusqlite::Connection::open(t.cfg.data_dir.join("library.db")).unwrap().execute("DROP TABLE trash", []).unwrap();
+        let r = t.svc.remove_photos(&[id], "galerie", false).unwrap();
+        assert_eq!(r["moved"], 0);
+        assert_eq!(r["failed"].as_array().unwrap().len(), 1, "eroarea e raportată, nu înghițită");
+        assert_eq!(std::fs::read(&orig).unwrap(), b"continut-d", "fișierul a revenit la locul lui");
+        assert_eq!(t.store.ntotal(), 1, "poza rămâne în index");
+        let leftovers = walkdir::WalkDir::new(t.root.join(TRASH_DIRNAME)).into_iter().flatten().filter(|e| e.file_type().is_file()).count();
+        assert_eq!(leftovers, 0, "niciun fișier orfan în coș");
     }
 
     #[test]

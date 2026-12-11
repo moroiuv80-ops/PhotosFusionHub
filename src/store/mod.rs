@@ -405,7 +405,7 @@ impl Store {
     /// `key` (miniatura) rămâne neschimbat.
     pub fn set_taken_gps(&self, id: i64, taken: Option<f64>, gps: Option<(f64, f64)>, chash: &str, mtime: f64, size: i64) -> Result<()> {
         let mut con = self.con()?;
-        let tx = con.transaction()?;
+        let tx = con.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
         let old: Option<String> = tx.query_row("SELECT chash FROM photos WHERE id=?1", [id], |r| r.get(0)).ok().flatten();
         tx.execute("UPDATE photos SET chash=?1, mtime=?2, size=?3 WHERE id=?4", rusqlite::params![chash, mtime, size, id])?;
         if let Some(t) = taken {

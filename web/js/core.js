@@ -23,15 +23,34 @@ const put = (id, n, s) => { $('#' + id).innerHTML = ic(n, s); };
  ['icX1','x',20],['icX2','x',20],['icFolderS','folder'],['icStop','stop'],['icRef','refresh'],['icHdd','hdd'],['icL','left'],['icR','right'],['icSp2','sparkles'],
  ['icTr','trash'],['icZm','zoomOut',18],['icZp','zoomIn',18],['icFs','expand',18],['icIn','info',18],['icMenu','list',18],['icX8','x',20],['icX4','x',20],['icX5','x',20],['icX9','x',20],['icX11','x',20],['icX12','x',20],['icOut','logout',18],['icX6','x',20],['icDl','download'],['icEmpty','imageoff',30]].forEach(a => put(...a));
 
+// Erori de rețea/HTTP cu mesaje clare. `status` 0 = serverul nu a răspuns; 401 = sesiune expirată.
+const HTTP_MSG = { 429: 'Prea multe cereri; încearcă din nou peste puțin.', 503: 'Serverul nu e gata încă; încearcă din nou.' };
+let sessionLost = false;
+function unsavedWork() { try { return !!FAM.dirty; } catch (e) { return false; } }   // FAM e definit în family.js, încărcat după acest fișier
 async function api(url, opt) {
-  const r = await fetch(url, { ...(opt || {}), headers: { 'X-PFH': '1', ...((opt && opt.headers) || {}) } }); let d = null;
+  let r;
+  try { r = await fetch(url, { ...(opt || {}), headers: { 'X-PFH': '1', ...((opt && opt.headers) || {}) } }); }
+  catch (e) { const er = new Error('Serverul nu răspunde. Verifică rețeaua și încearcă din nou.'); er.status = 0; throw er; }
+  let d = null;
   try { d = await r.json(); } catch (e) {}
-  if (r.status === 401) { location.replace('/login'); throw new Error((d && d.detail) || r.statusText); }   // sesiune expirată (inactivitate) sau închisă
-  if (!r.ok) { const e = new Error((d && d.detail) || r.statusText); e.status = r.status; throw e; }
+  if (r.status === 401) {   // sesiune expirată (inactivitate) sau închisă; cu modificări nesalvate nu te scoatem fără avertisment
+    if (!unsavedWork()) location.replace('/login');
+    else if (!sessionLost) { sessionLost = true; toast('Sesiunea a expirat. Modificările nesalvate din fișă se pierd la reautentificare: copiază-le, apoi reîncarcă pagina.', 0); }
+  }
+  if (!r.ok) { const e = new Error((d && d.detail) || HTTP_MSG[r.status] || r.statusText || `Eroare HTTP ${r.status}`); e.status = r.status; throw e; }
   return d;
 }
 function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
-let toastT; function toast(msg, ms = 3500) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); if (ms) toastT = setTimeout(() => t.classList.remove('show'), ms); }
+// Un mesaj nou nu mai înlocuiește un mesaj cu buton („Anulează” după ștergere, 10 s): așteaptă la coadă până expiră sau e apăsat.
+// Mesajele de progres (ms = 0) se înlocuiesc între ele: în coadă rămâne doar ultimul.
+let toastT, toastHold = false; const toastQ = [];
+function toastShow(msg, ms) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); if (ms) toastT = setTimeout(() => t.classList.remove('show'), ms); }
+function toast(msg, ms = 3500) {
+  if (!toastHold) { toastShow(msg, ms); return; }
+  if (ms === 0) { const i = toastQ.findIndex(q => q[1] === 0); if (i >= 0) toastQ.splice(i, 1); }
+  toastQ.push([msg, ms]); if (toastQ.length > 5) toastQ.shift();
+}
+function toastRelease() { toastHold = false; const n = toastQ.shift(); if (n) toast(n[0], n[1]); }
 // eroare neprinsă dintr-un buton (fetch fără try/catch): apare ca mesaj, nu rămâne tăcută în consolă
 window.addEventListener("unhandledrejection", e => { const m = e.reason && e.reason.message; if (m) { e.preventDefault(); toast(m, 5000); } });
 const fmtSize = b => b > 1073741824 ? (b / 1073741824).toFixed(2) + ' GB' : b > 1048576 ? (b / 1048576).toFixed(2) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';

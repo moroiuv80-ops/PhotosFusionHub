@@ -155,9 +155,17 @@ impl DupJob {
 
     fn run(self: Arc<Self>, thr: f64) {
         let t0 = Instant::now();
-        if let Err(e) = self.search(thr) {
-            self.set(|s| s.error = Some(e.to_string()));
-            log(format!("Duplicate: EROARE: {e}"));
+        // o panică în căutare lasă altfel `running = true` până la repornire: butonul rămâne blocat pe „se caută…”
+        match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| self.search(thr))) {
+            Ok(Ok(())) => {}
+            Ok(Err(e)) => {
+                self.set(|s| s.error = Some(e.to_string()));
+                log(format!("Duplicate: EROARE: {e}"));
+            }
+            Err(_) => {
+                self.set(|s| s.error = Some("Căutarea a căzut neașteptat; încearcă din nou.".into()));
+                log("Duplicate: EROARE: căutarea a căzut (panică).");
+            }
         }
         let secs = (t0.elapsed().as_secs_f64() * 10.0).round() / 10.0;
         self.set(|s| {

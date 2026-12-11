@@ -99,6 +99,7 @@ Set variables in `.env` (copy `.env.example`) or in the environment. Precedence:
 | `HOST` / `PORT` | `127.0.0.1` / `8000` | server address |
 | `LAN_ACCESS` | `0` | `1` = network access (needs `ACCESS_PASSWORD` or accounts) |
 | `ACCESS_PASSWORD`, `LAN_READONLY`, `LAN_SESSION_HOURS` | — / `1` / `12` | network access |
+| `LOCAL_AUTO_ADMIN` | `1` | `0` = connections from this machine also need to log in (**required behind a reverse proxy on the same machine**) |
 | `SESSION_IDLE_MINUTES` | `30` | network sessions close after this much inactivity (`0` = off) |
 | `TLS_CERT`, `TLS_KEY` | — | HTTPS: PEM certificate and private key (both or neither) |
 | `EMBED_DIM`, `IMAGE_SOFT_TOKENS` | `768`, `140` | **do not change** once you have an index: old vectors become incomparable |
@@ -125,6 +126,7 @@ pfh model verify                # verify the model files' hashes
 * Listens on `127.0.0.1` only by default. `Host` (DNS rebinding), `Origin`, `Sec-Fetch-Site` and an `X-PFH` header (CSRF) are checked, plus CSP and anti-clickjacking headers.
 * Network access (`LAN_ACCESS=1`) requires a password or accounts, uses `HttpOnly`/`SameSite=Strict` sessions, locks out after 5 failed attempts and is read-only by default. Each account has at most one active session; logins are logged to `data/access.log`.
 * HTTPS is optional (`TLS_CERT`/`TLS_KEY`). Without it, in network mode the password travels unencrypted: for access beyond your local network use HTTPS, a VPN or an HTTPS proxy.
+* **Reverse proxy on the same machine** (nginx, Caddy...): set `LOCAL_AUTO_ADMIN=0`. Connections from this machine are administrator without logging in, and a local proxy's clients all arrive from `127.0.0.1` (nginx's default config adds no `X-Forwarded-*` headers), so without it everyone behind the proxy would be an administrator. Also list the public name in `ALLOWED_HOSTS`.
 * Passwords are stored with scrypt. Local paths are hidden from users without administrator rights.
 * Deletions in the UI move the file into a trash inside the scanned folder (30 days by default). In "library" mode the file is not touched; it just leaves the library.
 

@@ -23,6 +23,7 @@ use crate::config::{self, Config};
 use crate::importer::ImportJob;
 use crate::indexer::{Indexer, Job};
 use crate::logbus::log;
+use crate::store::Store;
 use crate::trash::{TrashService, OLD_TRASH_DIRNAMES, TRASH_DIRNAME};
 
 /// Un eveniment de sistem de fișiere merită o scanare?
@@ -88,17 +89,21 @@ pub struct AutoScan {
     indexer: Arc<Indexer>,
     importer: Arc<ImportJob>,
     trash: Option<Arc<TrashService>>,
+    store: Arc<Store>,
     watcher: Mutex<Option<RecommendedWatcher>>,
     dirty: Arc<Mutex<Option<Instant>>>,
     stop: AtomicBool,
     last_day: Mutex<Option<String>>,
     last_purge: Mutex<Option<Instant>>,
+    last_backup: Mutex<Option<Instant>>,
 }
 
 impl AutoScan {
-    pub fn new(cfg: Arc<Config>, indexer: Arc<Indexer>, importer: Arc<ImportJob>, trash: Option<Arc<TrashService>>) -> Arc<Self> {
+    pub fn new(cfg: Arc<Config>, indexer: Arc<Indexer>, importer: Arc<ImportJob>, trash: Option<Arc<TrashService>>, store: Arc<Store>) -> Arc<Self> {
         Arc::new(AutoScan {
             night: Mutex::new(Night::default()),
+            store,
+            last_backup: Mutex::new(None),
             cfg,
             indexer,
             importer,
@@ -135,7 +140,10 @@ impl AutoScan {
         std::thread::spawn(move || {
             while !me.stop.load(Ordering::SeqCst) {
                 std::thread::sleep(Duration::from_secs_f64(me.cfg.watch_tick.max(0.05)));
-                me.tick();
+                // o panică într-un tick nu trebuie să oprească pentru totdeauna scanările programate, indexarea de noapte și golirea coșului
+                if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| me.tick())).is_err() {
+                    log("Automatizări: o rundă a căzut (panică); continui cu următoarea.");
+                }
             }
         });
     }
@@ -218,7 +226,25 @@ impl AutoScan {
         }
     }
 
+    /// Backup automat al bibliotecii: la pornire și apoi cât timp aplicația rămâne deschisă (săptămâni, pe un server mereu pornit).
+    /// `backup_library(false)` ține singur regula „o dată la 12 ore” și sare peste o bibliotecă goală; aici doar nu-l chemăm la fiecare tick.
+    fn backup_tick(&self) {
+        let due = self.last_backup.lock().map(|l| l.is_none_or(|i| i.elapsed() > Duration::from_secs(600))).unwrap_or(false);
+        if !due {
+            return;
+        }
+        if let Ok(mut l) = self.last_backup.lock() {
+            *l = Some(Instant::now());
+        }
+        match self.store.backup_library(false) {
+            Ok(Some(p)) => log(format!("Backup bibliotecă: {}", p.display())),
+            Err(e) => log(format!("Backup bibliotecă: EROARE: {e}")),
+            Ok(None) => {}
+        }
+    }
+
     fn tick(&self) {
+        self.backup_tick();
         if let Some(t) = &self.trash {
             let due = self.last_purge.lock().map(|l| l.is_none_or(|i| i.elapsed() > Duration::from_secs(600))).unwrap_or(false);
             if due {

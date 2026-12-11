@@ -54,7 +54,7 @@ impl AppState {
         sec.users_changed(&store, None, None, false);
         let trash = Arc::new(crate::trash::TrashService::new(store.clone(), cfg.clone()));
         let importer = crate::importer::ImportJob::new(store.clone(), cfg.clone(), indexer.clone());
-        let watcher = crate::watcher::AutoScan::new(cfg.clone(), indexer.clone(), importer.clone(), Some(trash.clone()));
+        let watcher = crate::watcher::AutoScan::new(cfg.clone(), indexer.clone(), importer.clone(), Some(trash.clone()), store.clone());
         AppState {
             exporter: crate::exporter::ExportJob::new(store.clone()),
             dups: crate::duplicates::DupJob::new(store.clone()),
@@ -108,6 +108,17 @@ pub(crate) fn gone(msg: &str) -> anyhow::Error {
 #[derive(serde::Deserialize)]
 pub struct IdsBody {
     pub(crate) ids: Vec<i64>,
+}
+
+/// Plafon larg, doar împotriva cererilor scăpate de sub control: interfața trimite toate pozele selectate într-o singură cerere.
+/// Fără el, un corp de 2 MB poartă ~150.000 de id-uri, iar fiecare rută le prelucrează unul câte unul.
+pub(crate) const MAX_BULK_IDS: usize = 20_000;
+
+pub(crate) fn cap_ids(n: usize) -> Result<(), ApiError> {
+    if n > MAX_BULK_IDS {
+        return Err(ApiError::bad(format!("Prea multe poze într-o singură cerere (maximum {MAX_BULK_IDS}).")));
+    }
+    Ok(())
 }
 
 impl HttpError {
@@ -346,6 +357,14 @@ pub async fn run(cfg: Arc<Config>) -> Result<()> {
         if !cfg.tls() {
             log("Atenție: fără HTTPS parola circulă necriptat în rețea. Setează TLS_CERT și TLS_KEY sau folosește un VPN.");
         }
+    }
+    if !cfg.local_auto_admin {
+        log("LOCAL_AUTO_ADMIN=0: nici conexiunile de pe această mașină nu primesc drepturi de administrator fără autentificare.");
+        if !cfg.lan_access {
+            log("Atenție: fără LAN_ACCESS=1 și ACCESS_PASSWORD (sau conturi) nu te poți autentifica de nicăieri.");
+        }
+    } else if cfg.lan_access {
+        log("Dacă în fața aplicației rulează un proxy invers pe aceeași mașină (nginx etc.), setează LOCAL_AUTO_ADMIN=0: altfel toți clienții lui sunt tratați ca administrator local.");
     }
     state.watcher.start(); // urmărire foldere, scanare programată, golirea automată a coșului
     let watcher = state.watcher.clone();

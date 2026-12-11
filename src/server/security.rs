@@ -27,6 +27,10 @@ const LOCAL_NAMES: [&str; 3] = ["127.0.0.1", "localhost", "[::1]"];
 const PROXY_HEADERS: [&str; 4] = ["x-forwarded-for", "forwarded", "x-real-ip", "x-forwarded-host"];
 const MAX_FAILS: u32 = 5;
 const LOCK_SECONDS: f64 = 300.0;
+/// Eșecurile mai vechi de atât nu se mai adună (înainte, 5 greșeli răzlețe în luni de zile blocau contul 5 minute) și intrarea se uită.
+const FAIL_WINDOW: f64 = 900.0;
+/// Verificări scrypt simultane: fiecare ține ~16 MiB și un thread blocant, iar login-ul e deschis oricui de pe LAN.
+static SCRYPT_SLOTS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(4);
 const CSP: &str = "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; \
 connect-src 'self'; font-src 'self'; media-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'";
 const HEADERS: [(&str, &str); 6] = [
@@ -64,14 +68,23 @@ struct Session {
     last: f64, // ultima acțiune a utilizatorului (cererile de fundal nu o reîmprospătează)
 }
 
-/// Jurnal persistent de acces: `data/access.log`, o linie pe eveniment.
-/// shortcut: fișier simplu fără rotație; adaugă rotație dacă ajunge la câțiva MB.
+/// Peste atâția octeți, `access.log` trece în `access.log.1` (se păstrează o singură generație veche: ~2× limita pe disc).
+const ACCESS_LOG_MAX: u64 = 5 * 1024 * 1024;
+
+/// Jurnal persistent de acces: `data/access.log`, o linie pe eveniment, cu rotație la `ACCESS_LOG_MAX`.
 pub fn audit(cfg: &Config, line: &str) {
-    use std::io::Write;
     log(line.to_string());
-    let ts = chrono::Local::now().format("%Y-%m-%d %H:%M:%S");
     let _ = std::fs::create_dir_all(&cfg.data_dir);
-    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(cfg.data_dir.join("access.log")) {
+    write_audit(&cfg.data_dir.join("access.log"), line, ACCESS_LOG_MAX);
+}
+
+fn write_audit(path: &std::path::Path, line: &str, max: u64) {
+    use std::io::Write;
+    if std::fs::metadata(path).is_ok_and(|m| m.len() > max) {
+        let _ = std::fs::rename(path, path.with_extension("log.1")); // înlocuiește generația veche (și pe Windows)
+    }
+    let ts = chrono::Local::now().format("%Y-%m-%d %H:%M:%S");
+    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(path) {
         let _ = writeln!(f, "{ts} {line}");
     }
 }
@@ -83,7 +96,8 @@ fn dead(v: &Session, cfg: &Config, t: f64) -> bool {
 #[derive(Default)]
 pub struct Security {
     sessions: Mutex<HashMap<String, Session>>,
-    fails: Mutex<HashMap<String, (u32, f64)>>,
+    /// ip -> (încercări, blocat până la, ultima încercare)
+    fails: Mutex<HashMap<String, (u32, f64, f64)>>,
     has_users: AtomicBool,
 }
 
@@ -246,6 +260,11 @@ pub fn is_local_peer(peer: &SocketAddr, headers: &HeaderMap) -> bool {
     ip.is_loopback() && !PROXY_HEADERS.iter().any(|h| headers.contains_key(*h))
 }
 
+/// Conexiune locală tratată ca admin fără login: `is_local_peer` ȘI `LOCAL_AUTO_ADMIN` nedezactivat.
+pub fn is_local_admin(cfg: &Config, peer: &SocketAddr, headers: &HeaderMap) -> bool {
+    cfg.local_auto_admin && is_local_peer(peer, headers)
+}
+
 fn hdr<'a>(h: &'a HeaderMap, k: &str) -> Option<&'a str> {
     h.get(k).and_then(|v| v.to_str().ok())
 }
@@ -331,7 +350,9 @@ impl Security {
         let mut s = self.sessions.lock().ok()?;
         let t = now();
         if s.get(tok).is_some_and(|v| dead(v, cfg, t)) {
-            if let Some(v) = s.remove(tok) {
+            let expired = s.remove(tok);
+            drop(s); // jurnalul scrie pe disc: nu cât ținem lock-ul pe care îl așteaptă fiecare cerere autentificată
+            if let Some(v) = expired {
                 let why = if v.exp < t { "durata maximă" } else { "inactivitate" };
                 audit(cfg, &format!("Sesiune expirată ({why}): {} ({})", v.name.as_deref().unwrap_or("(parola comună)"), v.ip));
             }
@@ -384,7 +405,7 @@ impl Security {
     pub(super) fn locked(&self, ip: &str) -> u64 {
         let f = self.fails.lock().ok().and_then(|f| f.get(ip).copied());
         match f {
-            Some((_, until)) if until > now() => (until - now()) as u64,
+            Some((_, until, _)) if until > now() => (until - now()).ceil() as u64,
             _ => 0,
         }
     }
@@ -397,12 +418,37 @@ impl Security {
 
     pub(super) fn record_fail(&self, ip: &str) {
         if let Ok(mut f) = self.fails.lock() {
-            let e = f.entry(ip.to_string()).or_insert((0, 0.0));
+            let t = now();
+            let e = f.entry(ip.to_string()).or_insert((0, 0.0, t));
             e.0 += 1;
+            e.2 = t;
             if e.0 >= MAX_FAILS {
-                *e = (0, now() + LOCK_SECONDS);
+                *e = (0, t + LOCK_SECONDS, t);
             }
         }
+    }
+
+    /// Numără încercarea de login ÎNAINTE de verificarea parolei (și o iartă la succes cu `clear_fails`). Numărată abia după, cereri
+    /// paralele ar fi trecut toate de `locked` și ar fi pornit câte un scrypt. Întoarce secundele de așteptare; 0 = încercarea e admisă.
+    pub(super) fn reserve_attempt(&self, ip: &str) -> u64 {
+        let Ok(mut f) = self.fails.lock() else { return 0 };
+        let t = now();
+        if f.len() > 1024 {
+            f.retain(|_, e| e.1 > t || t - e.2 <= FAIL_WINDOW); // harta nu crește la nesfârșit sub un atac de pe multe adrese
+        }
+        let e = f.entry(ip.to_string()).or_insert((0, 0.0, t));
+        if e.1 > t {
+            return (e.1 - t).ceil() as u64;
+        }
+        if t - e.2 > FAIL_WINDOW {
+            e.0 = 0;
+        }
+        e.0 += 1;
+        e.2 = t;
+        if e.0 >= MAX_FAILS {
+            *e = (0, t + LOCK_SECONDS, t);
+        }
+        0
     }
 
     pub fn session_count(&self) -> usize {
@@ -474,7 +520,7 @@ fn access(st: &AppState, headers: &HeaderMap, path: &str, query: Option<&str>, m
 }
 
 async fn login(st: &AppState, ip: &str, secure: bool, body: Option<Value>) -> Response {
-    let wait = st.sec.locked(ip);
+    let wait = st.sec.reserve_attempt(ip);
     if wait > 0 {
         return json_response(StatusCode::TOO_MANY_REQUESTS, json!({"detail": format!("Prea multe încercări. Reîncearcă peste {wait} s.")}));
     }
@@ -483,11 +529,18 @@ async fn login(st: &AppState, ip: &str, secure: bool, body: Option<Value>) -> Re
     let name: String = body["username"].as_str().unwrap_or("").trim().to_lowercase().chars().take(64).collect();
     let (mut uid, mut role, mut ok, mut why) = (None, String::new(), false, "parola comună nu e setată");
     if !name.is_empty() {
-        // cont personal
-        let u = st.store.get_user_by_name(&name).ok().flatten();
-        // scrypt costă ~100 ms de CPU: pe un thread separat, ca login-urile simultane să nu blocheze restul cererilor
-        let (pw, hash) = (given.clone(), u.as_ref().map(|u| u.pw_hash.clone()).unwrap_or_else(|| dummy_hash().to_string()));
-        let good = tokio::task::spawn_blocking(move || verify_password(&pw, &hash)).await.unwrap_or(false);
+        // cont personal. Căutarea în SQLite și scrypt (~100 ms de CPU, ~16 MiB) rulează pe un thread blocant, nu pe cel async, și cel mult
+        // `SCRYPT_SLOTS` simultan: login-ul e deschis oricui din rețea, iar cererile în plus așteaptă (ieftin) în loc să umfle memoria
+        let _slot = SCRYPT_SLOTS.acquire().await.ok();
+        let (store, uname, pw) = (st.store.clone(), name.clone(), given.clone());
+        let (u, good) = tokio::task::spawn_blocking(move || {
+            let u = store.get_user_by_name(&uname).ok().flatten();
+            let hash = u.as_ref().map(|u| u.pw_hash.clone()).unwrap_or_else(|| dummy_hash().to_string());
+            let good = verify_password(&pw, &hash);
+            (u, good)
+        })
+        .await
+        .unwrap_or((None, false));
         why = match &u {
             None => "utilizator inexistent",
             Some(u) if u.disabled => "cont dezactivat",
@@ -506,13 +559,10 @@ async fn login(st: &AppState, ip: &str, secure: bool, body: Option<Value>) -> Re
     }
     let shown = if name.is_empty() { "(parola comună)".to_string() } else { format!("{:?}", name.chars().take(32).collect::<String>()) };
     if !ok {
-        audit(&st.cfg, &format!("Login eșuat de la {ip}: {shown} — {why}"));
-        st.sec.record_fail(ip);
+        audit(&st.cfg, &format!("Login eșuat de la {ip}: {shown} — {why}")); // încercarea e numărată deja de `reserve_attempt`
         return json_response(StatusCode::UNAUTHORIZED, json!({"detail": "Utilizator sau parolă greșită."}));
     }
-    if let Ok(mut f) = st.sec.fails.lock() {
-        f.remove(ip);
-    }
+    st.sec.clear_fails(ip);
     let tok = match st.sec.new_session(&st.cfg, uid, if name.is_empty() { None } else { Some(name) }, &role, ip) {
         Ok(t) => t,
         Err(msg) => {
@@ -522,7 +572,8 @@ async fn login(st: &AppState, ip: &str, secure: bool, body: Option<Value>) -> Re
     };
     audit(&st.cfg, &format!("Login reușit de la {ip}: {shown} ({role})"));
     if let Some(id) = uid {
-        let _ = st.store.touch_user(id);
+        let store = st.store.clone();
+        let _ = tokio::task::spawn_blocking(move || store.touch_user(id)).await;
     }
     let mut resp = json_response(StatusCode::OK, json!({"ok": true}));
     let cookie = format!(
@@ -546,7 +597,7 @@ pub async fn guard(State(st): State<AppState>, ConnectInfo(peer): ConnectInfo<So
     if let Some(reason) = check_request(&st.cfg, &method, &path, req.headers(), &scheme) {
         return deny(&reason);
     }
-    let local = is_local_peer(&peer, req.headers());
+    let local = is_local_admin(&st.cfg, &peer, req.headers());
 
     if path == "/api/whoami" {
         if local {
@@ -669,6 +720,18 @@ mod tests {
     }
 
     #[test]
+    fn local_auto_admin_can_be_switched_off_for_a_local_reverse_proxy() {
+        // nginx pe aceeași mașină (`proxy_pass http://127.0.0.1:8000`) nu adaugă niciun antet X-Forwarded-*: fără opțiune, toți ar fi admin
+        let p: SocketAddr = "127.0.0.1:5000".parse().unwrap();
+        let mut c = cfg(true);
+        c.local_auto_admin = true;
+        assert!(is_local_admin(&c, &p, &HeaderMap::new()));
+        c.local_auto_admin = false;
+        assert!(!is_local_admin(&c, &p, &HeaderMap::new()));
+        assert!(is_local_peer(&p, &HeaderMap::new()), "detectarea rămâne aceeași; doar acordarea rolului se oprește");
+    }
+
+    #[test]
     fn roles() {
         let (post, del, patch) = (Method::POST, Method::DELETE, Method::PATCH);
         assert!(can_write("admin", &post, "/api/scan"));
@@ -715,6 +778,53 @@ mod session_tests {
         s.record_fail("1.2.3.4");
         assert!(s.locked("1.2.3.4") > 0, "blocat după {MAX_FAILS} eșecuri");
         assert_eq!(s.locked("5.6.7.8"), 0, "alt IP nu e afectat");
+    }
+
+    #[test]
+    fn access_log_rotates_and_keeps_one_old_generation() {
+        let d = tempfile::tempdir().unwrap();
+        let p = d.path().join("access.log");
+        for i in 0..40 {
+            write_audit(&p, &format!("linia {i:03} {}", "x".repeat(40)), 500);
+        }
+        let old = d.path().join("access.log.1");
+        assert!(old.is_file(), "s-a făcut rotația");
+        let size = |f: &std::path::Path| std::fs::metadata(f).unwrap().len();
+        assert!(size(&p) <= 500 + 100 && size(&old) <= 500 + 100, "ambele fișiere rămân mici: {} / {}", size(&p), size(&old));
+        let all = std::fs::read_to_string(&p).unwrap();
+        assert!(all.contains("linia 039"), "cea mai nouă linie e în fișierul curent");
+        assert!(std::fs::read_dir(d.path()).unwrap().count() == 2, "doar curentul și o generație veche");
+    }
+
+    #[test]
+    fn concurrent_logins_cannot_slip_past_the_lockout() {
+        // 20 cereri paralele de pe același IP: toate văd „nu e blocat” dacă numărarea vine după verificare. Cu rezervarea, doar
+        // primele MAX_FAILS pornesc verificarea parolei, restul primesc 429 imediat.
+        let s = Security::default();
+        let admitted = (0..20).filter(|_| s.reserve_attempt("9.9.9.9") == 0).count();
+        assert_eq!(admitted, MAX_FAILS as usize);
+        assert!(s.reserve_attempt("9.9.9.9") > 0);
+        assert_eq!(s.reserve_attempt("8.8.8.8"), 0, "alt IP nu e afectat");
+        s.clear_fails("9.9.9.9");
+        assert_eq!(s.reserve_attempt("9.9.9.9"), 0, "un login reușit ridică blocarea");
+    }
+
+    #[test]
+    fn old_failures_expire_and_the_map_is_pruned() {
+        let s = Security::default();
+        for _ in 0..MAX_FAILS - 1 {
+            assert_eq!(s.reserve_attempt("1.1.1.1"), 0);
+        }
+        // greșelile vechi nu se adună cu cea de azi
+        s.fails.lock().unwrap().get_mut("1.1.1.1").unwrap().2 -= FAIL_WINDOW + 1.0;
+        assert_eq!(s.reserve_attempt("1.1.1.1"), 0);
+        assert_eq!(s.fails.lock().unwrap()["1.1.1.1"].0, 1);
+        // harta se curăță de intrările expirate
+        for i in 0..1100 {
+            s.fails.lock().unwrap().insert(format!("ip{i}"), (1, 0.0, 0.0));
+        }
+        s.reserve_attempt("2.2.2.2");
+        assert!(s.fails.lock().unwrap().len() < 10);
     }
 
     #[test]

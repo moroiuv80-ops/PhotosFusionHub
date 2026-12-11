@@ -100,6 +100,9 @@ pub struct Config {
     pub strict_local: bool,
     pub allowed_hosts: Vec<String>,
     pub lan_access: bool,
+    /// Conexiunile de pe aceeași mașină (loopback, fără antete de proxy) primesc rolul admin fără autentificare. `LOCAL_AUTO_ADMIN=0` îl oprește:
+    /// obligatoriu când în fața aplicației stă un proxy invers pe aceeași mașină (nginx etc.), altfel toți clienții lui trec drept „locali”.
+    pub local_auto_admin: bool,
     /// HTTPS opțional: certificat + cheie privată în format PEM (`TLS_CERT` / `TLS_KEY`); ambele sau niciuna
     pub tls_cert: Option<PathBuf>,
     pub tls_key: Option<PathBuf>,
@@ -193,6 +196,7 @@ impl Config {
                 .map(|v| v.split(',').map(|h| h.trim().to_string()).filter(|h| !h.is_empty()).collect())
                 .unwrap_or_default(),
             lan_access,
+            local_auto_admin: env_str("LOCAL_AUTO_ADMIN").as_deref() != Some("0"),
             tls_cert: env_str("TLS_CERT").map(|p| Self::near_exe(PathBuf::from(p))),
             tls_key: env_str("TLS_KEY").map(|p| Self::near_exe(PathBuf::from(p))),
             access_password: env_str("ACCESS_PASSWORD").unwrap_or_default(),

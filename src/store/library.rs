@@ -52,7 +52,10 @@ fn truncate(s: String, n: usize) -> String {
 impl Store {
     // ------------------------------------------------------------- amprente
     pub fn ensure_chash(&self, id: i64) -> Result<Option<String>> {
-        let con = self.db.open()?;
+        self.ensure_chash_on(&self.db.open()?, id)
+    }
+
+    fn ensure_chash_on(&self, con: &Connection, id: i64) -> Result<Option<String>> {
         let row: Option<(Option<String>, String)> = con.query_row("SELECT chash, path FROM photos WHERE id=?1", [id], |r| Ok((r.get(0)?, r.get(1)?))).ok();
         let Some((chash, path)) = row else { return Ok(None) };
         if chash.is_some() {
@@ -64,11 +67,13 @@ impl Store {
     }
 
     /// Amprentele pozelor (le calculează dacă lipsesc), fără dubluri, în ordine.
+    /// O singură conexiune pentru tot lotul (înainte: una per id) și deduplicare în O(n), nu cu `contains` pe un vector.
     pub(crate) fn chashes(&self, ids: &[i64]) -> Result<Vec<String>> {
-        let mut out: Vec<String> = vec![];
+        let con = self.db.open()?;
+        let (mut out, mut seen) = (Vec::with_capacity(ids.len()), std::collections::HashSet::new());
         for id in ids {
-            if let Some(h) = self.ensure_chash(*id)? {
-                if !out.contains(&h) {
+            if let Some(h) = self.ensure_chash_on(&con, *id)? {
+                if seen.insert(h.clone()) {
                     out.push(h);
                 }
             }
@@ -103,27 +108,31 @@ impl Store {
 
     pub fn set_favorite(&self, ids: &[i64], value: bool) -> Result<usize> {
         let hs = self.chashes(ids)?;
-        let con = self.db.open()?;
+        let mut con = self.db.open()?;
+        let tx = con.transaction()?; // un commit pentru tot lotul, nu unul per poză
         for h in &hs {
             if value {
-                con.execute("INSERT OR IGNORE INTO lib.favorites VALUES(?1)", [h])?;
+                tx.execute("INSERT OR IGNORE INTO lib.favorites VALUES(?1)", [h])?;
             } else {
-                con.execute("DELETE FROM lib.favorites WHERE chash=?1", [h])?;
+                tx.execute("DELETE FROM lib.favorites WHERE chash=?1", [h])?;
             }
         }
+        tx.commit()?;
         Ok(hs.len())
     }
 
     pub fn set_archived(&self, ids: &[i64], value: bool) -> Result<usize> {
         let hs = self.chashes(ids)?;
-        let con = self.db.open()?;
+        let mut con = self.db.open()?;
+        let tx = con.transaction()?;
         for h in &hs {
             if value {
-                con.execute("INSERT OR IGNORE INTO lib.archived VALUES(?1)", [h])?;
+                tx.execute("INSERT OR IGNORE INTO lib.archived VALUES(?1)", [h])?;
             } else {
-                con.execute("DELETE FROM lib.archived WHERE chash=?1", [h])?;
+                tx.execute("DELETE FROM lib.archived WHERE chash=?1", [h])?;
             }
         }
+        tx.commit()?;
         Ok(hs.len())
     }
 
@@ -193,7 +202,7 @@ impl Store {
             None => hs[0].clone(),
         };
         let mut con = self.db.open()?;
-        let tx = con.transaction()?;
+        let tx = con.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
         let mut old: Vec<i64> = vec![];
         for h in &hs {
             if let Ok(s) = tx.query_row("SELECT stack_id FROM lib.stack_items WHERE chash=?1", [h], |r| r.get::<_, i64>(0)) {
@@ -243,7 +252,7 @@ impl Store {
     pub fn remove_from_stack(&self, photo_id: i64) -> Result<bool> {
         let Some(h) = self.ensure_chash(photo_id)? else { return Ok(false) };
         let mut con = self.db.open()?;
-        let tx = con.transaction()?;
+        let tx = con.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
         let Ok(s) = tx.query_row("SELECT stack_id FROM lib.stack_items WHERE chash=?1", [&h], |r| r.get::<_, i64>(0)) else { return Ok(false) };
         tx.execute("DELETE FROM lib.stack_items WHERE chash=?1", [&h])?;
         prune_stack(&tx, s)?;
@@ -719,15 +728,24 @@ impl Store {
         Ok(json!({"user_tags": tags, "suppressed_tags": supp, "excluded": excl, "favorites": fav, "albums": albums, "saved": saved, "archived": arch, "rotations": rots, "stacks": stks}))
     }
 
+    /// Are library.db ceva ce nu se poate reconstrui din poze? Doar atunci merită un backup automat.
+    /// Contează și arborele (persoane/relații), conturile, stivele, rotirile și arhiva, nu doar etichetele și albumele.
+    fn has_library_data(&self) -> Result<bool> {
+        let con = self.db.open()?;
+        // numele sunt constante; un tabel care lipsește ar fi o eroare, nu „zero”, ca să nu pierdem tăcut backup-ul
+        let sql = ["user_tags", "suppressed_tags", "excluded", "favorites", "albums", "saved_searches", "people", "users", "stacks", "rotations", "archived"]
+            .iter()
+            .map(|t| format!("EXISTS(SELECT 1 FROM lib.{t})"))
+            .collect::<Vec<_>>()
+            .join(" OR ");
+        Ok(con.query_row(&format!("SELECT {sql}"), [], |r| r.get(0))?)
+    }
+
     /// Copie de siguranță a library.db (VACUUM INTO). Maxim una la 12 ore; păstrează ultimele 7.
     pub fn backup_library(&self, force: bool) -> Result<Option<PathBuf>> {
         let bdir = self.cfg.data_dir.join("backups");
-        if !force {
-            let s = self.library_stats()?;
-            let total: i64 = ["user_tags", "suppressed", "excluded", "favorites", "albums", "saved"].iter().map(|k| s[k].as_i64().unwrap_or(0)).sum();
-            if total == 0 {
-                return Ok(None);
-            }
+        if !force && !self.has_library_data()? {
+            return Ok(None);
         }
         std::fs::create_dir_all(&bdir)?;
         let mut existing: Vec<PathBuf> = std::fs::read_dir(&bdir)?
@@ -1092,6 +1110,15 @@ mod tests {
             s.backup_library(true).unwrap();
         }
         assert_eq!(s.library_stats().unwrap()["backups"], BACKUP_KEEP as i64);
+    }
+
+    #[test]
+    fn a_family_tree_alone_is_enough_for_an_automatic_backup() {
+        let (_t, s, _) = setup();
+        assert!(s.backup_library(false).unwrap().is_none());
+        // doar arborele: nicio etichetă, niciun album, niciun favorit
+        s.create_person(&crate::store::genealogy::Profile { name: Some("Ion".into()), ..Default::default() }).unwrap();
+        assert!(s.backup_library(false).unwrap().is_some());
     }
 
     #[test]

@@ -60,6 +60,18 @@ fn walk(dir: &std::path::Path) -> usize {
 }
 
 #[test]
+fn a_panicking_import_phase_does_not_leave_the_importer_busy() {
+    let e = env();
+    std::panic::set_hook(Box::new(|_| {})); // panica de mai jos e intenționată
+    let imp = e.state.importer.clone();
+    imp.clone().guarded(|_| panic!("simulat"));
+    let _ = std::panic::take_hook();
+    assert!(!imp.busy());
+    assert_eq!(imp.snapshot()["phase"], "error");
+    assert!(imp.snapshot()["error"].as_str().unwrap().contains("căzut"));
+}
+
+#[test]
 fn autoscan_mark_sets_pending() {
     let e = env();
     assert!(!e.state.watcher.pending());

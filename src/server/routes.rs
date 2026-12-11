@@ -20,7 +20,8 @@ use crate::search;
 use crate::store::{Card, Filters, Store};
 
 type ApiResult<T> = Result<T, ApiError>;
-pub(super) const CACHE: &str = "public, max-age=86400";
+/// `private`: pozele și videoclipurile familiei nu au ce căuta într-un cache comun (proxy) care le-ar servi fără autentificare.
+pub(super) const CACHE: &str = "private, max-age=86400";
 
 /// Rulează cod blocant (SQLite, model, disc) fără să blocheze runtime-ul.
 pub(super) async fn blocking<T: Send + 'static>(f: impl FnOnce() -> anyhow::Result<T> + Send + 'static) -> ApiResult<T> {
@@ -500,12 +501,28 @@ pub(super) async fn serve_file(path: PathBuf, mime: &str, download_as: Option<St
     Ok(r)
 }
 
-pub async fn thumb(State(st): State<AppState>, Path(id): Path<i64>) -> ApiResult<Response> {
-    let r = row_for(&st, id).await?;
-    let (src, key) = (r["path"].as_str().unwrap_or("").to_string(), r["key"].as_str().unwrap_or("").to_string());
+/// Generări de miniaturi la cerere simultane: fiecare decodează o poză întreagă (zeci de MB în RAM), iar o pagină de galerie cere zeci deodată.
+static THUMB_GEN: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(4);
+
+/// Miniatura unei poze. Calea obișnuită (miniatura e deja pe disc) face un singur SELECT: nu mai atinge originalul (`is_file` + canonicalizarea
+/// căii și a fiecărui folder), care pe un disc extern sau de rețea costa cel mai mult și făcea miniaturile să dispară când sursa nu e montată.
+/// Fișierul e legat de conținut (`key`), deci ETag-ul e `key`; revalidarea ține de un 304 fără citirea fișierului.
+/// `private`: o miniatură e o poză a familiei, nu are ce căuta într-un cache comun.
+pub async fn thumb(State(st): State<AppState>, Path(id): Path<i64>, headers: axum::http::HeaderMap) -> ApiResult<Response> {
+    let s = st.clone();
+    let row = blocking(move || Ok(s.store.get(id)?)).await?.ok_or_else(|| ApiError::not_found("Imagine inexistentă"))?;
+    let key = row["key"].as_str().unwrap_or("").to_string();
     let dst = st.store.thumb_path(&key);
-    if !dst.exists() {
-        // miniatura nu a apucat să fie scrisă la indexare
+    let etag = format!("\"{key}\"");
+    if dst.is_file() {
+        return serve_thumb(dst, &etag, &headers).await;
+    }
+    // miniatura nu a apucat să fie scrisă la indexare: acum originalul contează, deci doar din folderele configurate
+    let r = row_for(&st, id).await?;
+    let src = r["path"].as_str().unwrap_or("").to_string();
+    let _slot = THUMB_GEN.acquire().await.ok();
+    if !dst.is_file() {
+        // (o altă cerere a putut-o genera cât am așteptat locul)
         let d = dst.clone();
         let is_vid = crate::video::is_video(&src);
         blocking(move || {
@@ -518,7 +535,24 @@ pub async fn thumb(State(st): State<AppState>, Path(id): Path<i64>) -> ApiResult
         .await
         .map_err(|_| ApiError::unprocessable("Nu pot genera miniatura"))?;
     }
-    serve_file(dst, "image/jpeg", None).await
+    serve_thumb(dst, &etag, &headers).await
+}
+
+async fn serve_thumb(dst: PathBuf, etag: &str, headers: &axum::http::HeaderMap) -> ApiResult<Response> {
+    let fresh = headers.get(header::IF_NONE_MATCH).and_then(|v| v.to_str().ok()).is_some_and(|v| v.contains(etag));
+    let mut r = if fresh {
+        let mut r = Response::new(axum::body::Body::empty());
+        *r.status_mut() = StatusCode::NOT_MODIFIED;
+        r
+    } else {
+        serve_file(dst, "image/jpeg", None).await?
+    };
+    let h = r.headers_mut();
+    h.insert(header::CACHE_CONTROL, HeaderValue::from_static("private, max-age=86400"));
+    if let Ok(v) = HeaderValue::from_str(etag) {
+        h.insert(header::ETAG, v);
+    }
+    Ok(r)
 }
 
 pub async fn image(State(st): State<AppState>, Path(id): Path<i64>, Query(q): Query<HashMap<String, String>>) -> ApiResult<Response> {

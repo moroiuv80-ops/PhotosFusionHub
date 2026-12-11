@@ -318,7 +318,16 @@ pub fn import(store: &Store, data: &[u8]) -> Result<Report> {
         if p.first_name.as_deref() == Some("") && p.last_name.as_deref() == Some("") {
             p.name = Some(format!("Persoană {}", r.xref));
         }
-        let (id, _) = store.create_person(&p)?;
+        let id = match store.create_person(&p) {
+            Ok((id, _)) => id,
+            Err(e) => {
+                // importul e totul-sau-nimic pentru erorile fatale: persoanele deja create nu rămân pe jumătate (relațiile vin abia după)
+                for made in ids.values() {
+                    let _ = store.delete_person(*made);
+                }
+                return Err(e);
+            }
+        };
         ids.insert(r.xref.clone(), id);
         report.people += 1;
         let mut famc = None;
@@ -422,6 +431,27 @@ mod tests {
         let mut want = vec![(ion.id, vasile.id, "bio".to_string()), (ana.id, vasile.id, "bio".into()), (vasile.id, mihai.id, "adoptive".into())];
         want.sort();
         assert_eq!(edges, want);
+    }
+
+    #[test]
+    fn a_fatal_error_midway_leaves_no_half_imported_people() {
+        let (t, s) = store();
+        // a doua inserare în `people` eșuează (simulează un disc plin / bază blocată la mijlocul importului)
+        rusqlite::Connection::open(t.path().join("library.db"))
+            .unwrap()
+            .execute_batch("CREATE TRIGGER stop_second BEFORE INSERT ON people WHEN (SELECT COUNT(*) FROM people) >= 1 BEGIN SELECT RAISE(ABORT, 'simulat'); END;")
+            .unwrap();
+        let ged = "0 HEAD
+0 @I1@ INDI
+1 NAME Ana /Ionescu/
+0 @I2@ INDI
+1 NAME Dan /Ionescu/
+0 @I3@ INDI
+1 NAME Eva /Ionescu/
+0 TRLR
+";
+        assert!(import(&s, ged.as_bytes()).is_err());
+        assert!(s.graph().unwrap().people.is_empty(), "prima persoană, deja creată, a fost scoasă la loc");
     }
 
     #[test]

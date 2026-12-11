@@ -418,3 +418,33 @@ async fn stack_suggestions_pairs_bursts_apply_and_ignore() {
     assert_eq!(post(&e, "/api/stacks/apply", Some(json!({"all": true}))).await.json()["created"], 1);
     assert_eq!(get(&e, "/api/photos").await.json()["total"], 4);
 }
+
+#[tokio::test]
+async fn every_bulk_route_refuses_an_absurdly_long_id_list() {
+    let e = env();
+    index_all(&e);
+    let red = id_of(&e, "red").await;
+    let album = post(&e, "/api/albums", Some(json!({"name": "A"}))).await.json()["id"].as_i64().unwrap();
+    let many: Vec<i64> = (1..=20_001).collect();
+    let items = format!("/api/albums/{album}/items");
+    let remove = format!("{items}/remove");
+    for (uri, body) in [
+        ("/api/bulk/favorite", json!({"ids": many})),
+        ("/api/bulk/archive", json!({"ids": many})),
+        ("/api/bulk/tags", json!({"ids": many, "tag": "x"})),
+        ("/api/bulk/delete", json!({"ids": many})),
+        ("/api/stacks", json!({"ids": many})),
+        ("/api/stacks/ignore", json!({"ids": many})),
+        ("/api/duplicates/ignore", json!({"ids": many})),
+        ("/api/trash/restore", json!({"ids": many})),
+        ("/api/trash/purge", json!({"ids": many})),
+        (items.as_str(), json!({"ids": many})),
+        (remove.as_str(), json!({"ids": many})),
+    ] {
+        let r = post(&e, uri, Some(body)).await;
+        assert_eq!(r.status, 400, "{uri}: {}", r.detail());
+        assert!(r.detail().contains("Prea multe"), "{uri}: {}", r.detail());
+    }
+    // o cerere normală merge
+    assert_eq!(post(&e, "/api/bulk/favorite", Some(json!({"ids": [red]}))).await.status, 200);
+}

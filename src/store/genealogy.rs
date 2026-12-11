@@ -249,7 +249,7 @@ impl Store {
     /// Șterge persoana și relațiile ei; fețele ei rămân fără persoană (nu mai apar în listă).
     pub fn delete_person(&self, id: i64) -> Result<()> {
         let mut con = self.con()?;
-        let tx = con.transaction()?;
+        let tx = con.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
         load(&tx, id)?;
         tx.execute("DELETE FROM lib.parent_of WHERE parent_id=?1 OR child_id=?1", [id])?;
         tx.execute("DELETE FROM lib.partnership WHERE a=?1 OR b=?1", [id])?;
@@ -328,7 +328,7 @@ impl Store {
     /// Mută fața la altă persoană (sau, cu `None`, la o persoană nouă fără nume) și ține la zi sumele vectorilor.
     pub fn assign_face(&self, face_id: i64, to: Option<i64>) -> Result<i64> {
         let mut con = self.con()?;
-        let tx = con.transaction()?;
+        let tx = con.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
         let (vec, from): (Vec<u8>, Option<i64>) =
             tx.query_row("SELECT vec, person_id FROM faces WHERE id=?1", [face_id], |r| Ok((r.get(0)?, r.get(1)?))).map_err(|_| invalid("Față inexistentă."))?;
         let v = super::blob_to_f32(&vec);

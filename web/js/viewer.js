@@ -70,9 +70,9 @@ async function undoDelete(ids) {
   catch (e) { toast(e.message, 6000); }
 }
 function toastAction(msg, label, fn, ms = 10000) {
-  const t = $('#toast'), b = el('button', 'btn sm', label); b.style.marginLeft = '10px';
-  b.onclick = async () => { t.classList.remove('show'); await fn(); };
-  t.replaceChildren(el('span', '', msg), b); t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), ms);
+  const t = $('#toast'), b = el('button', 'btn sm', label); b.style.marginLeft = '10px'; toastHold = true;
+  b.onclick = async () => { clearTimeout(toastT); t.classList.remove('show'); toastRelease(); await fn(); };
+  t.replaceChildren(el('span', '', msg), b); t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => { t.classList.remove('show'); toastRelease(); }, ms);
 }
 $('#btnDel').onclick = async () => {
   const it = S.items[S.cur]; if (!it || !confirm(delConfirm(1, `„${it.name}"`))) return;
@@ -87,7 +87,17 @@ $('#btnDel').onclick = async () => {
     refreshStatus(); loadColl(); delResultToast(r); }
   catch (e) { toast(e.message); }
 };
-const closeLb = () => { ssStop(); lbVideoStop(); $('#lb').classList.remove('isvideo'); if (Z.full) lbToggleFull(false); $('#lb').classList.remove('open'); Z.tok++; $('#lbImg').removeAttribute('src'); };
+const closeLb = () => { ssStop(); lbVideoStop(); $('#lb').classList.remove('isvideo'); if (Z.full) lbToggleFull(false); $('#lb').classList.remove('open'); Z.tok++; $('#lbImg').removeAttribute('src'); lbReloadIfStale(); };
+// Reîncărcările de fundal (scanare/import terminat) nu schimbă lista cât timp o poză e deschisă: S.cur e un indice, iar favorit/etichetă/rotire/ștergere
+// lucrează pe S.items[S.cur]. Lista se reîncarcă la închidere, într-un ciclu următor: cine a închis lightbox-ul ca să schimbe vizualizarea (căutare, hartă) apucă să o schimbe.
+let lbStale = false;
+function softReload() {
+  if ($('#lb').classList.contains('open')) { lbStale = true; return; }
+  // loadGallery(true) videază selecția: cine a bifat 40 de poze nu le pierde la sfârșitul unei scanări, ci primește butonul „reîncarcă”
+  if (S.sel.size) { pill.textContent = 'Biblioteca s-a modificat — reîncarcă'; pill.classList.add('show'); return; }
+  loadGallery(true);
+}
+function lbReloadIfStale() { if (lbStale) setTimeout(() => { lbStale = false; if (S.view === 'library' && S.mode === 'gallery' && !S.sim && !$('#lb').classList.contains('open')) softReload(); }, 0); }
 $('#lbClose').onclick = closeLb;
 $('#lbPrev').onclick = () => { ssStop(true); openLb(S.cur - 1); };
 $('#lbNext').onclick = () => { ssStop(true); openLb(S.cur + 1); };
@@ -104,6 +114,7 @@ document.addEventListener('keydown', e => {
     }
     if (!wideNav()) navToggle(false); hideSugg(); return;
   }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;   // Ctrl+R/F/S, Alt+← etc. sunt ale browserului: nu rotesc, nu comută, nu navighează
   if (CMP.active && !$('#lb').classList.contains('open') && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) {
     if (e.key === 'q' || e.key === 'Q') cmpNavLeft('L');
     else if (e.key === 'e' || e.key === 'E') cmpNavRight('L');
@@ -127,8 +138,7 @@ document.addEventListener('keydown', e => {
   else if (e.key === '-' || e.key === '_') { ssStop(true); lbZoomBy(1 / 1.25); }
   else if (e.key === '0') lbFit(); else if (e.key === '1') lbZoomTo(1);
   else if (e.key === 'f' || e.key === 'F') lbToggleFull(); else if (e.key === 'i' || e.key === 'I') lbToggleInfo();
-  else if (e.key === 'r' && e.shiftKey) rotRotate(false);
-  else if (e.key === 'R' || e.key === 'r') rotRotate(true);
+  else if (e.key === 'r' || e.key === 'R') rotRotate(!e.shiftKey);   // Shift+R = stânga (cu Shift, `key` e „R”; Caps Lock nu schimbă sensul)
   else if (e.key === ' ' && !onBtn) { e.preventDefault(); ssToggle(); }
   else if (e.key === 'c' || e.key === 'C') { const n = S.items[S.cur + 1]; if (n) cmpOpen(S.items[S.cur], n); }
 });

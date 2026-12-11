@@ -13,7 +13,7 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 
 use super::routes::{blocking, serve_file, serve_ranged, CACHE, P};
-use super::{gone, ApiError, AppState, HttpError, IdsBody};
+use super::{cap_ids, gone, ApiError, AppState, HttpError, IdsBody};
 use crate::config;
 use crate::logbus::log;
 use crate::{media, video};
@@ -21,8 +21,6 @@ use crate::{media, video};
 type ApiResult<T> = Result<T, ApiError>;
 
 // ------------------------------------------------------------------------------------------------ ștergere (prin coș)
-/// Plafoane largi, doar împotriva cererilor scăpate de sub control: interfața trimite toate pozele selectate într-o singură cerere.
-const MAX_BULK_IDS: usize = 20_000;
 const MAX_DUP_GROUP: usize = 500;
 
 /// Mod „trash”: fișierul se mută în coș. Mod „library”: doar se scoate din bibliotecă.
@@ -37,9 +35,7 @@ pub async fn remove_photo(State(st): State<AppState>, Path(id): Path<i64>) -> Ap
 }
 
 pub async fn bulk_delete(State(st): State<AppState>, Json(b): Json<IdsBody>) -> ApiResult<Json<Value>> {
-    if b.ids.len() > MAX_BULK_IDS {
-        return Err(ApiError::bad(format!("Prea multe poze într-o singură cerere (maximum {MAX_BULK_IDS}).")));
-    }
+    cap_ids(b.ids.len())?;
     blocking(move || Ok(Json(st.trash.remove_photos(&b.ids, "galerie", true)?))).await
 }
 
@@ -221,6 +217,7 @@ pub async fn dup_resolve(State(st): State<AppState>, Json(b): Json<ResolveBody>)
 }
 
 pub async fn dup_ignore(State(st): State<AppState>, Json(b): Json<IdsBody>) -> ApiResult<Json<Value>> {
+    cap_ids(b.ids.len())?;
     blocking(move || Ok(Json(json!({"key": st.store.ignore_group(&b.ids)?})))).await
 }
 
@@ -336,6 +333,7 @@ pub struct TrashIdsBody {
 
 pub async fn trash_restore(State(st): State<AppState>, Json(b): Json<TrashIdsBody>) -> ApiResult<Json<Value>> {
     let ids = b.ids.filter(|i| !i.is_empty()).ok_or_else(|| ApiError::bad("Nu ai ales nimic."))?;
+    cap_ids(ids.len())?;
     blocking(move || {
         let mut res = st.trash.restore(&ids)?;
         // pozele cu date păstrate revin imediat în galerie; scanarea pornește doar pentru cele care trebuie reindexate
@@ -347,6 +345,7 @@ pub async fn trash_restore(State(st): State<AppState>, Json(b): Json<TrashIdsBod
 
 /// Șterge DEFINITIV din coș (`ids: null` -> tot coșul).
 pub async fn trash_purge(State(st): State<AppState>, Json(b): Json<TrashIdsBody>) -> ApiResult<Json<Value>> {
+    cap_ids(b.ids.as_ref().map_or(0, Vec::len))?;
     blocking(move || Ok(Json(json!({"purged": st.trash.purge(b.ids.as_deref())?})))).await
 }
 

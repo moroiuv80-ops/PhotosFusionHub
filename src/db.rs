@@ -243,6 +243,9 @@ impl Db {
     /// Conexiune nouă (una per cerere/thread), cu `library.db` atașat ca `lib`.
     pub fn open(&self) -> Result<Connection> {
         let con = Connection::open(&self.index_path)?;
+        // Tranzacțiile care CITESC apoi SCRIU (create_stack, delete_person, merge_people…) pornesc cu `TransactionBehavior::Immediate`: o
+        // tranzacție obișnuită care ia întâi citirea și apoi cere scrierea primește SQLITE_BUSY pe loc dacă altcineva a scris între timp,
+        // fără să aștepte `busy_timeout`. Cu Immediate, blocarea de scriere se ia de la început și așteptarea de mai jos se aplică.
         con.busy_timeout(Duration::from_secs(60))?;
         con.execute("ATTACH DATABASE ?1 AS lib", [self.lib_path.to_string_lossy().as_ref()])?;
         // WAL + NORMAL: fără fsync la fiecare commit (scanări mult mai rapide); baza rămâne consistentă la cădere de curent,

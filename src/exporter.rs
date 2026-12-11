@@ -74,7 +74,8 @@ impl ExportJob {
     }
 
     fn run(self: Arc<Self>, files: Vec<(String, String)>, dest: PathBuf) {
-        let res = (|| -> Result<()> {
+        // o panică ar lăsa `running = true` și exporturile următoare ar primi „Un export rulează deja”
+        let res = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| (|| -> Result<()> {
             std::fs::create_dir_all(&dest)?;
             log(format!("Export album „{}”: {} poze -> {}", self.snapshot().album.unwrap_or_default(), files.len(), dest.display()));
             for (path, _) in &files {
@@ -98,7 +99,8 @@ impl ExportJob {
                 self.set(|s| s.copied += 1);
             }
             Ok(())
-        })();
+        })()))
+        .unwrap_or_else(|_| Err(anyhow::anyhow!("exportul a căzut neașteptat")));
         match res {
             Ok(()) => {
                 self.set(|s| s.finished = true);
@@ -223,6 +225,24 @@ mod tests {
         let a = store.create_album("Vara: 2024?").unwrap();
         store.album_add(a, &ids).unwrap();
         (tmp, store, a, root)
+    }
+
+    #[test]
+    fn files_outside_the_configured_folders_never_reach_an_archive_or_export() {
+        let (tmp, store, a, root) = setup();
+        // rând rămas în index după ce folderul a fost scos din setări (sau legătură simbolică spre exterior)
+        let secret = tmp.path().join("secret.jpg");
+        std::fs::write(&secret, b"SECRET").unwrap();
+        let h = crate::hash::hash_bytes(b"SECRET");
+        let rec = NewPhoto { path: secret.to_string_lossy().into_owned(), key: h.clone(), name: "secret".into(), chash: h, size: 6, taken: 1.7e9, kind: "image".into(), ..Default::default() };
+        let id = store.add(&[rec], &[vec![0.0, 1.0]]).unwrap()[0];
+        store.album_add(a, &[id]).unwrap();
+        let files = store.album_files(a).unwrap().1;
+        assert_eq!(files.len(), 3, "cele trei poze din folder rămân, secretul nu");
+        assert!(files.iter().all(|(p, _)| !p.contains("secret")));
+        // un fișier dispărut rămâne în listă: exportul îl numără la „lipsă”
+        std::fs::remove_file(root.join("c.jpg")).unwrap();
+        assert_eq!(store.album_files(a).unwrap().1.len(), 3);
     }
 
     #[test]

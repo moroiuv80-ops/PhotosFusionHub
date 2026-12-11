@@ -159,6 +159,20 @@ impl ImportJob {
         v
     }
 
+    /// Rulează o fază a importului; o panică ar lăsa faza „analyzing”/„copying” pe veci, iar `busy()` ar bloca importurile,
+    /// urmărirea folderelor și indexarea de noapte până la repornire.
+    #[doc(hidden)] // pub doar ca testele de integrare să poată simula o panică
+    pub fn guarded(self: Arc<Self>, phase: fn(Arc<Self>)) {
+        let me = Arc::clone(&self);
+        if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| phase(me))).is_err() {
+            self.with(|i| {
+                i.state.phase = "error".into();
+                i.state.error = Some("Importul a căzut neașteptat; verifică jurnalul și încearcă din nou.".into());
+            });
+            log("Import: EROARE: thread căzut (panică).");
+        }
+    }
+
     pub fn busy(&self) -> bool {
         self.with(|i| matches!(i.state.phase.as_str(), "listing" | "analyzing" | "copying"))
     }
@@ -240,7 +254,7 @@ impl ImportJob {
             };
         });
         let me = Arc::clone(self);
-        std::thread::spawn(move || me.analyze());
+        std::thread::spawn(move || me.guarded(Self::analyze));
         Ok(())
     }
 
@@ -479,7 +493,7 @@ impl ImportJob {
             i.state.result = None;
         });
         let me = Arc::clone(self);
-        std::thread::spawn(move || me.execute());
+        std::thread::spawn(move || me.guarded(Self::execute));
         Ok(())
     }
 

@@ -878,4 +878,13 @@ const I18N_EN = {
   '{} luni': '{1} months',
   '1 an': '1 year',
   '1 lună': '1 month',
+  // ---- erori de rețea / sesiune
+  'Serverul nu răspunde. Verifică rețeaua și încearcă din nou.': 'The server is not responding. Check the network and try again.',
+  'Serverul nu răspunde': 'The server is not responding',
+  'Prea multe cereri; încearcă din nou peste puțin.': 'Too many requests; try again in a moment.',
+  'Serverul nu e gata încă; încearcă din nou.': 'The server is not ready yet; try again.',
+  'Eroare HTTP {}': 'HTTP error {1}',
+  'Sesiunea a expirat. Modificările nesalvate din fișă se pierd la reautentificare: copiază-le, apoi reîncarcă pagina.': 'Your session has expired. Unsaved changes in the profile are lost when you sign in again: copy them, then reload the page.',
+  'Conexiunea cu serverul s-a pierdut. Se reîncearcă automat.': 'Lost connection to the server. Retrying automatically.',
+  'Conexiunea cu serverul a revenit.': 'Connection to the server is back.',
 };

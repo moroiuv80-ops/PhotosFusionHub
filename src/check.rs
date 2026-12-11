@@ -161,6 +161,13 @@ pub fn run(cfg: &Arc<Config>, full: bool, reference: Option<&Path>, save: Option
     } else {
         r.ok("acces din rețea oprit (doar acest calculator)");
     }
+    if cfg.local_auto_admin {
+        r.ok("conexiunile de pe această mașină sunt administrator fără login (LOCAL_AUTO_ADMIN=0 le oprește; obligatoriu în spatele unui proxy local)");
+    } else if !cfg.lan_access {
+        r.warn("LOCAL_AUTO_ADMIN=0 fără LAN_ACCESS=1: nu te poți autentifica de nicăieri");
+    } else {
+        r.ok("LOCAL_AUTO_ADMIN=0: și conexiunile locale se autentifică");
+    }
     match std::net::TcpListener::bind((cfg.host.as_str(), cfg.port)) {
         Ok(_) => r.ok(format!("portul {} e liber pe {}", cfg.port, cfg.host)),
         Err(e) => r.warn(format!("portul {} nu e liber ({e}): rulează deja aplicația? Schimbă PORT", cfg.port)),

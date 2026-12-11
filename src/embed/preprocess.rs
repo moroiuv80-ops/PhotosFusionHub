@@ -50,6 +50,8 @@ pub fn target_size(height: u32, width: u32, max_patches: u32) -> Option<(u32, u3
 pub fn load_for_embedding(path: &std::path::Path) -> anyhow::Result<RgbImage> {
     use image::{ImageDecoder, ImageReader};
     let mut decoder = ImageReader::open(path)?.with_guessed_format()?.into_decoder()?;
+    let (w, h) = decoder.dimensions();
+    crate::media::check_pixels(w, h)?;
     let orientation = decoder.orientation().unwrap_or(image::metadata::Orientation::NoTransforms);
     let mut img = DynamicImage::from_decoder(decoder)?;
     img.apply_orientation(orientation);
@@ -81,6 +83,8 @@ pub fn load_from_bytes_max(data: &[u8], max: u32) -> anyhow::Result<RgbImage> {
         return Ok(fit_rgb_max(rgb, max));
     }
     let mut decoder = ImageReader::new(std::io::Cursor::new(data)).with_guessed_format()?.into_decoder()?;
+    let (w, h) = decoder.dimensions();
+    crate::media::check_pixels(w, h)?;
     let orientation = decoder.orientation().unwrap_or(image::metadata::Orientation::NoTransforms);
     let mut img = DynamicImage::from_decoder(decoder)?;
     img.apply_orientation(orientation);

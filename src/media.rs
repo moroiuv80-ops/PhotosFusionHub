@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 pub fn decode_heic(data: &[u8]) -> Option<image::RgbImage> {
     // dimensiunile din antet, înainte de orice alocare: un fișier ostil/corupt nu poate cere zeci de GB
     let info = heic::ImageInfo::from_bytes(data).ok()?;
-    if (info.width as u64).saturating_mul(info.height as u64) > MAX_HEIC_PIXELS {
+    if check_pixels(info.width, info.height).is_err() {
         return None;
     }
     // decodorul e tânăr (0.1): o panică pe un fișier corupt devine „nedecodabil”, nu un thread mort
@@ -17,8 +17,17 @@ pub fn decode_heic(data: &[u8]) -> Option<image::RgbImage> {
     image::RgbImage::from_raw(out.width, out.height, out.data)
 }
 
-/// Limita de pixeli la decodarea HEIC (~200 MP ≈ 600 MB RGB; telefoanele au 12–50 MP).
-pub const MAX_HEIC_PIXELS: u64 = 200_000_000;
+/// Limita de pixeli la orice decodare (~200 MP ≈ 600 MB RGB; telefoanele au 12–50 MP). Un antet JPEG/PNG poate declara 65535×65535
+/// (~12,8 GB): `image` alocă după antet, iar o alocare eșuată oprește procesul (nu e panică, `catch_unwind` n-o prinde).
+pub const MAX_PIXELS: u64 = 200_000_000;
+
+/// Respinge dimensiunile din antet înainte de orice alocare. Se apelează pe `decoder.dimensions()`, după `into_decoder()`.
+pub fn check_pixels(w: u32, h: u32) -> Result<()> {
+    if (w as u64).saturating_mul(h as u64) > MAX_PIXELS {
+        anyhow::bail!("imagine prea mare: {w}×{h} px (maxim {} MP)", MAX_PIXELS / 1_000_000);
+    }
+    Ok(())
+}
 
 pub fn is_raw(path: &Path) -> bool {
     crate::raw::is_raw(path)
@@ -40,10 +49,19 @@ pub fn load_oriented(src: &Path) -> Result<DynamicImage> {
         return crate::raw::decode(&data).map(|(i, _)| DynamicImage::ImageRgb8(i)).ok_or_else(|| anyhow::anyhow!("RAW fără previzualizare JPEG"));
     }
     let mut decoder = ImageReader::open(src)?.with_guessed_format()?.into_decoder()?;
+    let (w, h) = decoder.dimensions();
+    check_pixels(w, h)?;
     let orientation = decoder.orientation().unwrap_or(image::metadata::Orientation::NoTransforms);
     let mut img = DynamicImage::from_decoder(decoder)?;
     img.apply_orientation(orientation);
     Ok(img)
+}
+
+/// Fișier temporar propriu fiecărei scrieri: două cereri pentru aceeași miniatură nu se mai calcă pe un `.tmp` comun
+/// (rezultatul era un 422 sau un JPEG trunchiat păstrat în cache).
+pub fn unique_tmp(dst: &Path) -> PathBuf {
+    static N: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    dst.with_extension(format!("{}.{}.tmp", std::process::id(), N.fetch_add(1, std::sync::atomic::Ordering::Relaxed)))
 }
 
 /// Scrie un JPEG (calitate `quality`), eventual micșorat să încapă în `max_side` px. Scriere atomică (fișier temporar + redenumire).
@@ -60,13 +78,22 @@ pub fn make_jpeg(src: &Path, dst: &Path, max_side: Option<u32>, quality: u8) -> 
     if let Some(dir) = dst.parent() {
         std::fs::create_dir_all(dir)?;
     }
-    let tmp = dst.with_extension("tmp");
-    {
+    write_jpeg_atomic(dst, quality, &DynamicImage::ImageRgb8(rgb))
+}
+
+/// Scriere atomică: fișier temporar unic + redenumire; la eroare temporarul se șterge.
+pub fn write_jpeg_atomic(dst: &Path, quality: u8, img: &DynamicImage) -> Result<()> {
+    let tmp = unique_tmp(dst);
+    let res = (|| -> Result<()> {
         let f = std::io::BufWriter::new(std::fs::File::create(&tmp)?);
-        image::codecs::jpeg::JpegEncoder::new_with_quality(f, quality).encode_image(&DynamicImage::ImageRgb8(rgb))?;
+        image::codecs::jpeg::JpegEncoder::new_with_quality(f, quality).encode_image(img)?;
+        std::fs::rename(&tmp, dst)?;
+        Ok(())
+    })();
+    if res.is_err() {
+        let _ = std::fs::remove_file(&tmp);
     }
-    std::fs::rename(&tmp, dst)?;
-    Ok(())
+    res
 }
 
 /// Micșorează (nu mărește) să încapă în pătratul `side`.
@@ -92,13 +119,7 @@ pub fn make_video_thumb(src: &Path, dst: &Path, max_side: u32, quality: u8) -> R
     if let Some(dir) = dst.parent() {
         std::fs::create_dir_all(dir)?;
     }
-    let tmp = dst.with_extension("tmp");
-    {
-        let f = std::io::BufWriter::new(std::fs::File::create(&tmp)?);
-        image::codecs::jpeg::JpegEncoder::new_with_quality(f, quality).encode_image(&DynamicImage::ImageRgb8(frame))?;
-    }
-    std::fs::rename(&tmp, dst)?;
-    Ok(())
+    write_jpeg_atomic(dst, quality, &DynamicImage::ImageRgb8(frame))
 }
 
 /// Adevărat dacă `path` (după rezolvarea legăturilor) se află sub unul dintre folderele configurate.
@@ -123,6 +144,30 @@ mod tests {
         assert_eq!((out.width(), out.height()), (360, 180));
         make_jpeg(&src, &tmp.path().join("full.jpg"), None, 92).unwrap();
         assert_eq!(image::open(tmp.path().join("full.jpg")).unwrap().width(), 800);
+    }
+
+    /// JPEG valid de 8×8 cu antetul SOF0 rescris la 65535×65535: decodorul ar cere ~12,8 GB înainte să citească un singur pixel.
+    fn hostile_jpeg() -> Vec<u8> {
+        let mut buf = vec![];
+        image::RgbImage::from_pixel(8, 8, image::Rgb([1, 2, 3])).write_to(&mut std::io::Cursor::new(&mut buf), image::ImageFormat::Jpeg).unwrap();
+        let i = buf.windows(2).position(|w| w == [0xFF, 0xC0]).expect("SOF0");
+        buf[i + 5..i + 9].copy_from_slice(&[0xFF, 0xFF, 0xFF, 0xFF]); // înălțime, lățime
+        buf
+    }
+
+    #[test]
+    fn oversized_header_is_rejected_before_any_allocation() {
+        let tmp = tempfile::tempdir().unwrap();
+        let p = tmp.path().join("ostil.jpg");
+        std::fs::write(&p, hostile_jpeg()).unwrap();
+        let e = load_oriented(&p).unwrap_err().to_string();
+        assert!(e.contains("prea mare"), "{e}");
+        assert!(crate::embed::preprocess::load_for_embedding(&p).is_err());
+        assert!(crate::embed::preprocess::load_from_bytes_max(&hostile_jpeg(), 1024).is_err());
+        assert!(make_jpeg(&p, &tmp.path().join("t.jpg"), Some(360), 80).is_err());
+        // limita nu atinge pozele obișnuite
+        assert!(check_pixels(12_000, 9_000).is_ok());
+        assert!(check_pixels(20_000, 20_000).is_err());
     }
 
     #[test]

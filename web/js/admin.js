@@ -152,8 +152,16 @@ $('#vidInc').onchange = () => {
   S.video = $('#vidInc').checked; try { localStorage.setItem('pfh_video', S.video ? '1' : '0'); } catch (e) {}
   if (S.mode === 'search' || S.q || S.sim) runSearch();
 };
+// Serverul căzut nu mai e invizibil: punctul de stare devine roșu și, o singură dată, apare un mesaj (și unul la revenire).
+let linkLost = false;
+function linkDown(e) {
+  if (e && e.status && e.status < 500) return;   // 4xx = serverul răspunde; 401 îl tratează api()
+  const dot = $('#mDot'), m = 'Serverul nu răspunde'; dot.className = 'dot err'; dot.title = m; dot.setAttribute('aria-label', m);
+  if (!linkLost) { linkLost = true; toast('Conexiunea cu serverul s-a pierdut. Se reîncearcă automat.', 6000); }
+}
+function linkUp() { if (linkLost) { linkLost = false; toast('Conexiunea cu serverul a revenit.'); } }
 async function refreshStatus() {
-  let s; try { s = await api('/api/status'); } catch (e) { return; }
+  let s; try { s = await api('/api/status'); } catch (e) { linkDown(e); return; } linkUp();
   const prev = S.st; S.st = s; const sc = s.scan;
   const dot = $('#mDot');                                  // un singur punct de stare; textul e în tooltip (și în Panou)
   const msg = s.model_ready ? 'EmbeddingGemma 2: gata (local' + (s.offline ? ', offline)' : ')')
@@ -178,7 +186,7 @@ async function refreshStatus() {
   $('#scanDetail').textContent = sc.error ? sc.error : tot ? `${dn.toLocaleString(LOCALE)}/${tot.toLocaleString(LOCALE)} · ${sc.speed} poze/s${sc.running && sc.eta != null ? ' · rămas ~' + fmtEta(sc.eta) : ''} · eșuate: ${sc.failed}` : (sc.phase === 'done' ? `Nimic nou de indexat · scoase din index: ${sc.removed}` : '—');
   if (!sc.error && (sc.moved || sc.dups || sc.excluded)) $('#scanDetail').textContent += ` · mutate/redenumite: ${sc.moved} · duplicate exacte: ${sc.dups} · excluse: ${sc.excluded}`;
   if (sc.running && !S.wasRunning) toast('Scanare pornită — poți folosi galeria în timp ce rulează.');
-  if (S.wasRunning && !sc.running) { navReload(); loadPeople(); if (S.mode === 'gallery') loadGallery(true); if (sc.error) toast(sc.error, 8000); else toast(sc.phase === 'stopped' ? 'Scanare oprită.' : 'Scanare terminată.'); }
+  if (S.wasRunning && !sc.running) { navReload(); loadPeople(); if (S.mode === 'gallery') softReload(); if (sc.error) toast(sc.error, 8000); else toast(sc.phase === 'stopped' ? 'Scanare oprită.' : 'Scanare terminată.'); }
   S.wasRunning = sc.running;
   if ($('#dash').classList.contains('open')) refreshLogs();
 }
@@ -270,7 +278,7 @@ function renderImport(st) {
       if (r.manifest) box.append(el('div', 'sub mono', 'Jurnal: ' + r.manifest));
     }
   }
-  if (IMP.lastPhase !== ph && ph === 'done') { refreshStatus(); if (S.mode === 'gallery') loadGallery(true); }
+  if (IMP.lastPhase !== ph && ph === 'done') { refreshStatus(); if (S.mode === 'gallery') softReload(); }
   IMP.lastPhase = ph;
 }
 async function refreshImport() { try { renderImport(await api('/api/import/status')); } catch (e) {} }
@@ -295,7 +303,7 @@ async function loadUsers() {
     sel.onchange = async () => { try { await api(`/api/users/${u.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ role: sel.value }) }); toast('Rol actualizat', 2000); } catch (e) { toast(e.message); } loadUsers(); };
     const last = el('span', 'sub', u.last_login ? 'ultima: ' + new Date(u.last_login * 1000).toLocaleString() : 'niciodată');
     const act = (label, fn) => { const b = el('button', 'btn sm', label); b.type = 'button'; b.onclick = fn; return b; };
-    const patch = async body => { try { await api(`/api/users/${u.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); } catch (e) { toast(e.message); } loadUsers(); };
+    const patch = async body => { let ok = true; try { await api(`/api/users/${u.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); } catch (e) { ok = false; toast(e.message); } loadUsers(); return ok; };
     const ses = live.find(s => s.uid === u.id);
     if (ses) {
       const idle = Math.max(0, Math.round((Date.now() / 1000 - ses.last) / 60));
@@ -304,7 +312,7 @@ async function loadUsers() {
     row.append(name, sel, last,
       ...(ses ? [act('Deconectează', async () => { try { await api(`/api/sessions/${u.id}/revoke`, { method: 'POST' }); toast('Utilizator deconectat', 2000); } catch (e) { toast(e.message); } loadUsers(); })] : []),
       act(u.disabled ? 'Activează' : 'Dezactivează', () => patch({ disabled: !u.disabled })),
-      act('Parolă nouă', () => { const p = prompt(`Parolă nouă pentru ${u.username} (min. ${r.min_password} caractere):`); if (p) patch({ password: p }).then(() => toast('Parolă schimbată; sesiunile au fost închise', 3000)); }),
+      act('Parolă nouă', () => { const p = prompt(`Parolă nouă pentru ${u.username} (min. ${r.min_password} caractere):`); if (p) patch({ password: p }).then(ok => { if (ok) toast('Parolă schimbată; sesiunile au fost închise', 3000); }); }),
       act('Șterge', async () => { if (!confirm(`Ștergi utilizatorul „${u.username}"?`)) return; try { await api(`/api/users/${u.id}`, { method: 'DELETE' }); } catch (e) { toast(e.message); } loadUsers(); }));
     if (u.disabled) name.style.opacity = '.5';
     return row;

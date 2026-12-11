@@ -215,7 +215,7 @@ impl Store {
             return Err(invalid("Alege două persoane diferite."));
         }
         let mut con = self.con()?;
-        let tx = con.transaction()?;
+        let tx = con.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
         let get = |id: i64| -> Result<(String, Vec<f32>)> {
             tx.query_row("SELECT name, sum FROM lib.people WHERE id=?1", [id], |r| Ok((r.get::<_, String>(0)?, blob_to_f32(&r.get::<_, Vec<u8>>(1)?))))
                 .map_err(|_| invalid("Persoană inexistentă."))

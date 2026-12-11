@@ -96,7 +96,14 @@ pub fn meta(data: &[u8], pv: &Preview) -> ExifMeta {
 /// Decodează previzualizarea și aplică orientarea `m.orientation` (din `meta`). `None` = JPEG corupt.
 pub fn decode_preview(pv: &Preview, m: &ExifMeta) -> Option<RgbImage> {
     // panică într-un decodor de JPEG pe un fișier corupt = „nedecodabil”, nu un thread mort
-    let img = std::panic::catch_unwind(|| image::load_from_memory_with_format(pv.jpeg, image::ImageFormat::Jpeg)).ok()?.ok()?;
+    let img = std::panic::catch_unwind(|| -> Option<image::DynamicImage> {
+        use image::ImageDecoder;
+        let dec = image::ImageReader::with_format(std::io::Cursor::new(pv.jpeg), image::ImageFormat::Jpeg).into_decoder().ok()?;
+        let (w, h) = dec.dimensions();
+        crate::media::check_pixels(w, h).ok()?; // antet ostil: fără alocare de zeci de GB
+        image::DynamicImage::from_decoder(dec).ok()
+    })
+    .ok()??;
     let mut img = img;
     if let Some(o) = image::metadata::Orientation::from_exif(m.orientation as u8) {
         img.apply_orientation(o);
