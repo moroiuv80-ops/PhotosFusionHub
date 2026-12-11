@@ -406,13 +406,13 @@ pub async fn events(State(st): State<AppState>, Query(q): Query<HashMap<String, 
     let trip = float_in(&p, "trip", 0.0, 0.0, 30.0)?;
     let video = p.int("video")?.unwrap_or(1) != 0;
     blocking(move || {
-        let (total, mut items) = st.store.events(gap, min, offset, limit, km, trip, video)?;
+        let (total, hidden, mut items) = st.store.events(gap, min, offset, limit, km, trip, video)?;
         for it in &mut items {
             if let (Some(lat), Some(lon)) = (it["place"]["lat"].as_f64(), it["place"]["lon"].as_f64()) {
                 it["place"]["name"] = json!(st.geo.label(lat, lon));
             }
         }
-        Ok(Json(json!({"total": total, "items": items, "gps_pending": st.store.gps_pending()?, "geo": st.geo.available()})))
+        Ok(Json(json!({"total": total, "hidden": hidden, "items": items, "gps_pending": st.store.gps_pending()?, "geo": st.geo.available()})))
     })
     .await
 }

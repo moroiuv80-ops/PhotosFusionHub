@@ -123,7 +123,7 @@ function makeTile(it) {
 const filtParams = p => { if (S.stack) p.set('stack', S.stack.id); if (S.t0 !== null) { p.set('t0', S.t0); p.set('t1', S.t1); } if (S.folder) p.set('folder', S.folder.key); if (S.df) p.set('df', S.df); if (S.dt) p.set('dt', S.dt); if (S.tag) p.set('tag', S.tag); if (S.person) p.set('person', S.person.id); if (S.kind) p.set('kind', S.kind); if (S.coll && S.coll.type === 'fav') p.set('fav', 1); if (S.coll && S.coll.type === 'archive') p.set('archive', 1); if (S.coll && S.coll.type === 'album') p.set('album', S.coll.id); if (S.geo) { p.set('lat', S.geo.lat); p.set('lon', S.geo.lon); p.set('radius_km', S.geo.radius); } if (S.place) p.set(S.place.type === 'city' ? 'place' : 'country', S.place.key); return p; };
 const refilter = () => S.view !== 'library' ? leaveView() : (S.mode === 'search' || S.q || S.sim) ? runSearch() : loadGallery(true);
 function showEmpty(title, txt, btn, fn) {
-  const e = $('#empty'); e.classList.toggle('show', !!title);
+  const e = $('#empty'); e.classList.toggle('show', !!title); $('#firstRun').hidden = true;
   if (!title) return; $('#emptyTitle').textContent = title; $('#emptyTxt').textContent = txt; announce(title);
   const b = $('#emptyBtn'); b.hidden = !btn; b.textContent = btn || ''; b.onclick = fn;
 }
@@ -173,8 +173,9 @@ async function loadGallery(reset = false) {
     if (startIdx === 0) { tlSync(); memSync(); }
 
     const filtered = S.tag || S.person || S.coll || S.folder || S.df || S.dt || S.geo || S.place;
-    if (r.total === 0) showEmpty(filtered ? 'Nicio poză pentru filtrul ales' : 'Nicio fotografie indexată încă',
-      filtered ? 'Schimbă eticheta, colecția, perioada sau locația.' : 'Adaugă folderul cu poze și pornește scanarea din Panou Local AI.', filtered ? null : 'Deschide Panou Local AI', openDash);
+    if (r.total === 0 && !filtered && !S.kind && !(S.st && S.st.indexed > 0)) { showEmpty('Bine ai venit în PhotoFusionHub', 'Trei pași și pozele tale apar aici. Totul rămâne pe acest calculator.'); $('#firstRun').hidden = false; frRender(); }
+    else if (r.total === 0) showEmpty(filtered ? 'Nicio poză pentru filtrul ales' : 'Nicio fotografie indexată încă',
+      filtered ? 'Schimbă eticheta, colecția, perioada sau locația.' : 'Adaugă folderul cu poze și pornește scanarea din Panou.', filtered ? null : 'Deschide Panou', openDash);
     else showEmpty('');
   } catch (e) { toast('Eroare: ' + e.message); } finally { if (seq === S.gseq) { S.loading = false; skel(false); } }
 }
@@ -289,6 +290,7 @@ function nearHere(g) {
 }
 // locația și colecția (Favorite / Arhivă / album) se înlocuiesc reciproc: un singur filtru principal
 const clearLoc = () => { S.geo = null; S.place = null; };
+const clearEvent = () => { S.t0 = S.t1 = null; S.tlabel = ''; };   // intervalul unui eveniment (din Events) nu se aplică peste un album / Arhivă / Favorite alese după el
 function setGeo(lat, lon, radius, label, fromMap) {
   S.coll = null; loadColl();
   S.geo = { lat, lon, radius, label: `${label} · ${radius} km`, fromMap: !!fromMap };

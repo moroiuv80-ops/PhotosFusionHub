@@ -106,6 +106,12 @@ async fn events_space_report_and_geo_place() {
     let t0 = r["items"][0]["t0"].as_f64().unwrap();
     let al = post(&e, "/api/events/album", Some(json!({"name": "Eveniment", "t0": t0 - 1.0, "t1": t0 + 1.0}))).await.json();
     assert_eq!(al["added"], 3);
+    let r = get(&e, "/api/events?min=2").await.json(); // sugestia care are deja album dispare din listă
+    assert_eq!((r["total"].as_i64(), r["hidden"].as_i64(), r["items"].as_array().unwrap().len()), (Some(0), Some(1), 0));
+    delete(&e, &format!("/api/albums/{}", al["id"])).await;
+    assert_eq!(get(&e, "/api/events?min=2").await.json()["total"], 1, "fără album, sugestia revine");
+    let al = post(&e, "/api/events/album", Some(json!({"name": "Eveniment", "t0": t0 - 1.0, "t1": t0 + 1.0}))).await.json();
+    assert_eq!(al["added"], 3);
 
     let sp = get(&e, "/api/reports/space").await.json();
     assert_eq!(sp["photos"], 3);
@@ -128,7 +134,7 @@ async fn events_space_report_and_geo_place() {
     let d = get(&e, &format!("/api/photo/{id}")).await.json();
     assert_eq!(d["gps"]["place"], "Bucharest, Romania");
     let ev = get(&e, "/api/events?min=2&km=0").await.json();
-    assert!(!ev["items"].as_array().unwrap().is_empty());
+    assert_eq!(ev["items"].as_array().unwrap().len() as i64 + ev["hidden"].as_i64().unwrap(), 1, "grupul fie apare, fie e ascuns pentru că are album");
 }
 
 #[tokio::test]

@@ -56,7 +56,7 @@ function dupGroup(g) {
 }
 
 // ---------- evenimente ----------
-const EV = { offset: 0, total: 0, loading: false };
+const EV = { offset: 0, total: 0, hidden: 0, loading: false };
 function fmtRange(e) {
   const a = new Date(e.t0 * 1000), b = new Date(e.t1 * 1000), D = d => d.toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', year: 'numeric' }),
     T = d => d.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' });
@@ -78,9 +78,12 @@ async function eventsLoad(reset) {
     EV.total = r.total; EV.offset += 40; const frag = document.createDocumentFragment(); r.items.forEach(e => frag.appendChild(makeEventCard(e))); grid.appendChild(frag);
     $('#evGeoNote').textContent = r.gps_pending ? `Se citește locația pentru ${r.gps_pending.toLocaleString(LOCALE)} poze; reîncarcă în câteva secunde.`
       : (!r.geo ? 'Numele orașelor lipsesc: rulează „python download_geonames.py” o dată (cu internet).' : '');
-    $('#evInfo').textContent = r.total ? `${r.total.toLocaleString(LOCALE)} evenimente` : 'niciun eveniment la aceste setări';
+    EV.hidden = r.hidden; evInfo();
     showEmpty(r.total ? '' : 'Niciun eveniment', 'Încearcă o pauză mai lungă sau un minim mai mic de poze.');
   } catch (e) { toast(e.message, 5000); } finally { EV.loading = false; }
+}
+function evInfo() {
+  $('#evInfo').textContent = EV.total ? tr(`${EV.total.toLocaleString(LOCALE)} evenimente`) + (EV.hidden ? ' · ' + tr(`${EV.hidden.toLocaleString(LOCALE)} ascunse: au deja album`) : '') : tr('niciun eveniment la aceste setări');
 }
 function makeEventCard(e) {
   const c = el('div', 'card ev'), th = el('div', 'thumb'), img = el('img'), title = fmtRange(e);
@@ -88,7 +91,9 @@ function makeEventCard(e) {
   const m = el('div', 'meta'), act = el('div', 'row'), mk = el('button', 'btn sm', 'Creează album');
   const where = e.place ? (e.place.name || `${e.place.lat.toFixed(3)}, ${e.place.lon.toFixed(3)}`) : '';
   mk.onclick = async ev => { ev.stopPropagation(); const n = await askText('Numele albumului:', { value: [where, title, e.hint].filter(Boolean).join(' · '), ok: 'Creează' }); if (!n) return;
-    try { const r = await impPost('/api/events/album', { name: n.trim(), t0: e.t0, t1: e.t1, video: $('#evVid').checked }); toast(`Album creat cu ${r.added} poze.`); loadColl(); } catch (err) { toast(err.message, 5000); } };
+    try { const r = await impPost('/api/events/album', { name: n.trim(), t0: e.t0, t1: e.t1, video: $('#evVid').checked }); toast(`Album creat cu ${r.added} poze.`); loadColl();
+      c.remove(); EV.total--; EV.offset--; EV.hidden++; evInfo(); if (!grid.children.length) eventsLoad(true);   // sugestia cu album iese din listă (offset-ul scade ca pagina următoare să nu sară un eveniment)
+    } catch (err) { toast(err.message, 5000); } };
   act.appendChild(mk); m.append(el('h4', '', title), el('div', 'date', [e.place ? '📍 ' + where : '', e.hint ? '#' + e.hint : ''].filter(Boolean).join('  ') || ' '), act); c.append(th, m);
   kbCard(c, title); c.onclick = () => { S.t0 = e.t0; S.t1 = e.t1; S.tlabel = title; S.coll = null; S.tag = null; S.kind = $('#evVid').checked ? null : 'image'; S.folder = null; S.df = S.dt = S.dlabel = ''; S.q = ''; S.sim = null; $('#q').value = ''; $('#btnClr').hidden = true;
     markTree(); loadColl(); leaveView(); };

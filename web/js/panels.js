@@ -1,5 +1,8 @@
 // ---------- panou Local AI ----------
 let logSeq = 0;
+// Panou în taburi (WAI-ARIA tabs: săgeți/Home/End mută focusul și selecția); ultimul tab ales se păstrează între deschideri
+function dashTab(k, focus) { tabMark($('#dashTabs'), k, focus); document.querySelectorAll('#dash .dp').forEach(p => { p.hidden = p.dataset.k !== k; }); }
+tabKeys($('#dashTabs'), dashTab);
 function openDash() { $('#dash').classList.add('open'); watchBench(); refreshStatus(); refreshLogs(); loadFolders(); loadUsers(); }
 function closeDash() { $('#dash').classList.remove('open'); }
 $('#btnDash').onclick = openDash; $('#dashClose').onclick = closeDash; $('#dash').addEventListener('click', e => { if (e.target.id === 'dash') closeDash(); });
@@ -16,11 +19,26 @@ async function loadFolders() {
       try { await api('/api/folders?path=' + encodeURIComponent(f.path), { method: 'DELETE' }); loadFolders(); } catch (e) { toast(e.message); } };
     row.append(s, b); return row; })); } catch (e) {}
 }
-$('#btnAddFolder').onclick = async () => {
-  const v = $('#newFolder').value.trim(); fieldError($('#newFolder')); if (!v) return;
-  try { await api('/api/folders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path: v }) }); $('#newFolder').value = ''; loadFolders(); }
-  catch (e) { fieldError($('#newFolder'), e.message); }
+const addFolder = async inp => {
+  const v = inp.value.trim(); fieldError(inp); if (!v) return false;
+  try { await api('/api/folders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path: v }) }); inp.value = ''; loadFolders(); return true; }
+  catch (e) { fieldError(inp, e.message); return false; }
 };
+$('#btnAddFolder').onclick = () => addFolder($('#newFolder'));
+// C6: ghid de prima rulare (folder → scanare → gata), în starea goală a bibliotecii nefiltrate; se reîmprospătează din refreshStatus
+async function frRender() {
+  if ($('#firstRun').hidden) return;
+  let fs = []; try { fs = (await api('/api/folders')).folders; } catch (e) { return; }
+  const sc = (S.st && S.st.scan) || {}, run = !!sc.running, admin = !!(ME && ME.role === 'admin'), ok = fs.length > 0;
+  $('#frFolders').replaceChildren(...fs.map(f => el('div', '', (f.exists ? '✓ ' : '⚠ ') + f.path + (f.exists ? '' : tr('  (nu există)')))));
+  $('#frForm').hidden = !admin; $('#frNoAdmin').hidden = admin;
+  $('#frScan').hidden = !admin || !ok; $('#frScan').disabled = run;
+  $('#frScanTxt').textContent = !ok ? tr('Mai întâi alege folderul.') : run ? tr('Se scanează…') + (sc.total ? ' ' + (sc.done || 0).toLocaleString(LOCALE) + '/' + sc.total.toLocaleString(LOCALE) : '')
+    : sc.phase === 'done' ? tr('Scanarea s-a terminat, dar nu am găsit poze în folder. Verifică folderul ales.') : tr('Pornește scanarea: pozele din folder intră în bibliotecă.');
+  $('#frS1').classList.toggle('done', ok); $('#frS2').classList.toggle('done', run || sc.phase === 'done');
+}
+$('#frForm').onsubmit = async e => { e.preventDefault(); if (await addFolder($('#frPath'))) { await frRender(); $('#frScan').focus(); } };
+$('#frScan').onclick = async () => { try { await api('/api/scan', { method: 'POST' }); } catch (e) { toast(e.message, 5000); } await refreshStatus(); };
 $('#libImportBtn').onclick = () => $('#libFile').click();
 $('#libFile').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
@@ -29,7 +47,7 @@ $('#libFile').onchange = async e => {
     toast(`Importat: ${n.user_tags} etichete, ${n.suppressed_tags} șterse, ${n.excluded} excluderi.`, 5000); refreshStatus(); }
   catch (err) { toast(err.message, 6000); }
 };
-$('#btnScan').onclick = async () => { await api('/api/scan', { method: 'POST' }); refreshStatus(); };
+$('#btnScan').onclick = async () => { await api('/api/scan', { method: 'POST' }); refreshStatus(); };   // același POST ca butonul „Scanează” din ghidul de prima rulare (#frScan)
 const startJob = async job => { try { const r = await impPost('/api/scan', { job }); if (!r.started) toast('O scanare rulează deja.'); } catch (e) { toast(e.message, 6000); } refreshStatus(); };
 $('#btnFaces').onclick = () => startJob('faces'); $('#btnEmbed').onclick = () => startJob('embed');
 $('#btnStop').onclick = async () => { await api('/api/scan/stop', { method: 'POST' }); refreshStatus(); };
@@ -87,15 +105,16 @@ function renderLib(force) {
     navItem('image', 'Toată biblioteca', st.indexed, !filtered && lib, resetAll),
     ...(kinds.video ? [navItem('image', 'Poze', kinds.image, S.kind === 'image' && lib, () => setKind('image')),
                        navItem('video', 'Videoclipuri', kinds.video, S.kind === 'video' && lib, () => setKind('video'))] : []),
-    navItem('archive', 'Arhivă', null, S.coll && S.coll.type === 'archive' && lib, () => { S.coll = S.coll && S.coll.type === 'archive' ? null : { type: 'archive' }; if (S.coll) { S.kind = null; clearLoc(); } loadColl(); refilter(); }),
-    navItem('heart', 'Favorite', fav, isFav && lib, () => { S.coll = isFav ? null : { type: 'fav' }; if (S.coll) { S.kind = null; clearLoc(); } loadColl(); refilter(); }),
+    navItem('archive', 'Arhivă', null, S.coll && S.coll.type === 'archive' && lib, () => { S.coll = S.coll && S.coll.type === 'archive' ? null : { type: 'archive' }; if (S.coll) { S.kind = null; clearLoc(); clearEvent(); } loadColl(); refilter(); }),
+    navItem('heart', 'Favorite', fav, isFav && lib, () => { S.coll = isFav ? null : { type: 'fav' }; if (S.coll) { S.kind = null; clearLoc(); clearEvent(); } loadColl(); refilter(); }),
     ...(PPL.allowed ? [navItem('users', 'Persoane', PPL.list.length, v === 'people', enterPeople, 'Persoane, fișe, locații și arbore genealogic')] : []),
     navItem('pin', 'Hartă', null, v === 'map', enterMap, 'Pozele cu locație, pe o hartă offline'),
     navItem('calendar', 'Evenimente', null, v === 'events', enterEvents, 'Poze grupate automat după momentul în care au fost făcute'),
-    navItem('chart', 'Spațiu', null, v === 'space', enterSpace, 'Raport: cât ocupă biblioteca și ce se poate recupera'),
-    navItem('trash', 'Coș', tr, v === 'trash', enterTrash, 'Fișiere șterse, păstrate temporar'),
+    navItem('trash', 'Coș', tr, v === 'trash', enterTrash, 'Fișiere șterse, păstrate temporar'));
+  $('#navTools').replaceChildren(
     navItem('copy', 'Duplicate', null, false, dupOpen, 'Duplicate identice și poze asemănătoare'),
-    navItem('layers', 'Stive', null, false, stkOpen, 'Propuneri de stive: perechi (RAW+JPEG, HEIC+JPG) și rafale'));
+    navItem('layers', 'Stive', null, false, stkOpen, 'Propuneri de stive: perechi (RAW+JPEG, HEIC+JPG) și rafale'),
+    navItem('chart', 'Spațiu', null, v === 'space', enterSpace, 'Raport: cât ocupă biblioteca și ce se poate recupera'));
 }
 function setKind(k) { S.kind = S.kind === k ? null : k; if (S.kind) S.coll = null; if (S.view !== 'library') { leaveView(); return; } loadColl(); refilter(); }   // Poze / Videoclipuri înlocuiesc Favorite / albumul
 function renderViewTitle() {
@@ -126,7 +145,7 @@ async function loadColl() {
     if (S.coll && S.coll.type === 'album' && !r.albums.find(a => a.id === S.coll.id)) { S.coll = null; refilter(); }
     const aid = S.coll && S.coll.type === 'album' ? S.coll.id : null;
     $('#navAlbums').replaceChildren(
-      ...r.albums.map(a => navItem('folder', a.name, a.count, aid === a.id, () => { S.coll = aid === a.id ? null : { type: 'album', id: a.id, name: a.name }; if (S.coll) { S.kind = null; clearLoc(); } loadColl(); refilter(); })),
+      ...r.albums.map(a => navItem('folder', a.name, a.count, aid === a.id, () => { S.coll = aid === a.id ? null : { type: 'album', id: a.id, name: a.name }; if (S.coll) { S.kind = null; clearLoc(); clearEvent(); } loadColl(); refilter(); })),
       navItem('plus', 'Album nou', null, false, async () => { const n = await askText('Numele albumului:', { ok: 'Creează' }); if (!n) return;
         try { await impPost('/api/albums', { name: n.trim() }); loadColl(); } catch (e) { toast(e.message, 5000); } }));
     $('#selAlbumDel').hidden = aid === null; $('#albZip').href = aid ? `/api/albums/${aid}/zip` : '#';

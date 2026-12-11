@@ -515,8 +515,9 @@ impl Store {
         Ok(self.db.open()?.query_row("SELECT COUNT(*) FROM photos WHERE gps IS NULL", [], |r| r.get(0))?)
     }
 
-    /// Evenimente după timp ȘI loc. -> (total, pagina cerută). `place.name` îl adaugă API-ul (din `Geo`).
-    pub fn events(&self, gap_hours: f64, min_n: usize, offset: usize, limit: usize, km: f64, trip_days: f64, include_video: bool) -> Result<(usize, Vec<Value>)> {
+    /// Evenimente după timp ȘI loc. -> (total, ascunse, pagina cerută). `place.name` îl adaugă API-ul (din `Geo`).
+    /// Sugestiile care au deja album (creat din ele) nu se mai arată: `ascunse` = câte grupuri au fost scoase din listă.
+    pub fn events(&self, gap_hours: f64, min_n: usize, offset: usize, limit: usize, km: f64, trip_days: f64, include_video: bool) -> Result<(usize, usize, Vec<Value>)> {
         let gap = gap_hours.clamp(0.25, 24.0 * 30.0) * 3600.0;
         let con = self.db.open()?;
         let sql = format!(
@@ -530,6 +531,28 @@ impl Store {
         };
         let mut groups: Vec<_> = group_events(&rows, gap, km, trip_days * 86400.0, MAX_SPAN_S).into_iter().filter(|g| g.n >= min_n.max(2)).collect();
         groups.sort_by(|a, b| b.t0.partial_cmp(&a.t0).unwrap_or(std::cmp::Ordering::Equal));
+        // Un album „acoperă” un eveniment dacă are ≥80% din pozele lui ȘI cel puțin jumătate din pozele albumului sunt în interval:
+        // un album creat din sugestie (`album_from_range`) are 100%/100%, iar unul larg (ex. un an întreg) nu ascunde evenimentele pe care nu le-a creat nimeni din sugestie.
+        let covers = {
+            let mut st = con.prepare(&format!(
+                "SELECT ai.album_id, p.taken FROM lib.album_items ai JOIN photos p ON p.chash=ai.chash WHERE p.taken >= 631152000 {}ORDER BY ai.album_id, p.taken",
+                if include_video { "" } else { "AND COALESCE(p.kind,'image')='image' " }
+            ))?;
+            let mut per: Vec<Vec<f64>> = vec![];
+            let mut last = None;
+            for r in st.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, f64>(1)?)))? {
+                let (a, t) = r?;
+                if last != Some(a) { per.push(vec![]); last = Some(a); }
+                per.last_mut().expect("tocmai adăugat").push(t);
+            }
+            per
+        };
+        let before = groups.len();
+        groups.retain(|g| !covers.iter().any(|t| {
+            let inside = t.partition_point(|x| *x <= g.t1) - t.partition_point(|x| *x < g.t0);
+            inside * 5 >= g.n * 4 && inside * 2 >= t.len()
+        }));
+        let hidden = before - groups.len();
         let total = groups.len();
         let mut items = vec![];
         for g in groups.iter().skip(offset).take(limit) {
@@ -544,7 +567,7 @@ impl Store {
             let place = if g.n_gps > 0 { json!({"lat": g.lat, "lon": g.lon, "n_gps": g.n_gps}) } else { Value::Null };
             items.push(json!({"t0": g.t0, "t1": g.t1, "n": g.n, "cover": g.cover, "hint": hint.unwrap_or_default(), "place": place}));
         }
-        Ok((total, items))
+        Ok((total, hidden, items))
     }
 
     // ------------------------------------------------------------- rotații non-destructive
@@ -1138,12 +1161,22 @@ mod tests {
 
     #[test]
     fn events_and_space_report() {
-        let (_t, s, _) = setup();
-        let (total, items) = s.events(12.0, 2, 0, 10, 50.0, 0.0, true).unwrap();
-        assert_eq!(total, 1); // p0+p1 sunt apropiate; p2 e singur (min 2)
+        let (_t, s, ids) = setup();
+        let (total, hidden, items) = s.events(12.0, 2, 0, 10, 50.0, 0.0, true).unwrap();
+        assert_eq!((total, hidden), (1, 0)); // p0+p1 sunt apropiate; p2 e singur (min 2)
         assert_eq!((items[0]["n"].as_i64(), items[0]["hint"].as_str()), (Some(2), Some("vacanta")));
         assert!(items[0]["place"].is_null());
         assert_eq!(s.events(12.0, 1, 0, 10, 50.0, 0.0, true).unwrap().0, 1); // min_n minim 2
+        // sugestia dispare după ce a devenit album și reapare când albumul e șters; un album larg nu o ascunde
+        let (aid, added) = s.album_from_range("Vacanță", 1.7e9 - 1.0, 1.7e9 + 101.0, true).unwrap();
+        assert_eq!(added, 2);
+        let (total, hidden, items) = s.events(12.0, 2, 0, 10, 50.0, 0.0, true).unwrap();
+        assert_eq!((total, hidden, items.len()), (0, 1, 0));
+        s.delete_album(aid).unwrap();
+        assert_eq!(s.events(12.0, 2, 0, 10, 50.0, 0.0, true).unwrap().1, 0);
+        let part = s.create_album("Doar una").unwrap();
+        s.album_add(part, &ids[..1]).unwrap();
+        assert_eq!(s.events(12.0, 2, 0, 10, 50.0, 0.0, true).unwrap().1, 0, "un album cu doar jumătate din poze nu ascunde sugestia");
         let r = s.space_report(5).unwrap();
         assert_eq!((r["photos"].as_i64(), r["bytes"].as_i64()), (Some(3), Some(6000)));
         assert_eq!(r["folders"][0]["folder"], "vacanta");

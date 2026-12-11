@@ -188,7 +188,7 @@ async function refreshStatus() {
   if (!sc.error && (sc.moved || sc.dups || sc.excluded)) $('#scanDetail').textContent += ` · mutate/redenumite: ${sc.moved} · duplicate exacte: ${sc.dups} · excluse: ${sc.excluded}`;
   if (sc.running && !S.wasRunning) toast('Scanare pornită — poți folosi galeria în timp ce rulează.');
   if (S.wasRunning && !sc.running) { navReload(); loadPeople(); if (S.mode === 'gallery') softReload(); if (sc.error) toast(sc.error, 8000); else toast(sc.phase === 'stopped' ? 'Scanare oprită.' : 'Scanare terminată.'); }
-  S.wasRunning = sc.running;
+  S.wasRunning = sc.running; frRender();
   if ($('#dash').classList.contains('open')) refreshLogs();
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshStatus(); });   // fila ascunsă nu interoghează serverul; la revenire se reîmprospătează o dată
@@ -290,9 +290,10 @@ $('#emptyBtn').hidden = true;
 const ROLE_RO = { admin: 'administrator', editor: 'editor', viewer: 'vizitator' };
 async function loadUsers() {
   const box = $('#usersBox');
-  let r; try { r = await api('/api/users'); } catch (e) { box.hidden = true; return; }   // non-admin: secțiunea nu apare
-  box.hidden = false;
-  $('#usersLan').textContent = r.lan_access ? '' : ' Accesul din rețea e oprit (LAN_ACCESS=0 în run.bat): conturile se vor folosi după activare.';
+  const tab = $('#dtUtilizatori'), hide = () => { box.hidden = tab.hidden = true; if (tab.getAttribute('aria-selected') === 'true') dashTab('Stare'); };
+  let r; try { r = await api('/api/users'); } catch (e) { hide(); return; }   // non-admin: secțiunea și tab-ul nu apar
+  box.hidden = tab.hidden = false;
+  $('#usersLan').textContent = r.lan_access ? '' : ' Accesul din rețea e oprit (LAN_ACCESS=0): conturile se vor folosi după activare.';
   const list = $('#userList');
   let live = []; try { live = (await api('/api/sessions')).sessions; } catch (e) {}
   if (!r.users.length) { list.replaceChildren(el('div', 'sub', 'Niciun cont. Fără conturi, accesul din rețea folosește doar parola comună (dacă există).')); return; }

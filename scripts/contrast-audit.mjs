@@ -100,7 +100,8 @@ async function themeRun(theme) {
   if (await run(`!!document.querySelector('.pcard2')`)) {                // panoul „Persoane” și o fișă cu locații vizitate
     await audit(theme, 'persoane');
     await run(`openProfile(FAM.g.people.find(p => p.photos > 0).id)`, true); await sleep(1500);
-    await audit(theme, 'fișa persoanei'); await run(`closeProfile()`); await sleep(300);
+    for (const k of ['date', 'places', 'rels']) { if (!(await run(`!!document.getElementById('ppt-${k}')`))) continue; await run(`document.getElementById('ppt-${k}').click()`); await sleep(700); await audit(theme, 'fișa persoanei · ' + k); }   // tab-urile ascunse nu se văd, deci se parcurg pe rând
+    await run(`closeProfile()`); await sleep(300);
     await run(`openTree(null)`, true); await sleep(1500); await audit(theme, 'arbore genealogic'); await run(`closeTree()`); await sleep(300);
   }
   for (const [sel, name] of [['#btnDash', 'panou'], ['#btnHelp', 'ajutor']]) {

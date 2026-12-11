@@ -76,3 +76,13 @@ function fieldError(inp, msg) {
   inp.addEventListener('input', () => fieldError(inp), { once: true });
   return false;
 }
+// Tab-uri (WAI-ARIA): `tabMark` marchează tab-ul ales (aria-selected + roving tabindex); `tabKeys` leagă clicul și săgețile/Home/End pe o bară de [role=tab] cu data-k.
+function tabMark(bar, k, focus) { bar.querySelectorAll('[role=tab]').forEach(t => { const on = t.dataset.k === k; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; if (on && focus) t.focus(); }); }
+function tabKeys(bar, select) {
+  bar.addEventListener('click', e => { const t = e.target.closest('[role=tab]'); if (t) select(t.dataset.k); });
+  bar.addEventListener('keydown', e => {
+    const tabs = [...bar.querySelectorAll('[role=tab]')].filter(t => !t.hidden), i = tabs.indexOf(document.activeElement);
+    const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key]; if (i < 0 || to === undefined) return;
+    e.preventDefault(); e.stopPropagation(); select(tabs[(to + tabs.length) % tabs.length].dataset.k, true);
+  });
+}

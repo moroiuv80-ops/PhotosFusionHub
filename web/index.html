@@ -36,7 +36,8 @@
 
 <div id="shell">
 <nav id="nav" class="glass" aria-label="Navigare">
-  <div class="ns" data-k="lib"><button class="nsh"><span class="car">▾</span>Bibliotecă</button><div class="nsb" id="navLib"></div></div>
+  <div class="ns" data-k="lib"><button class="nsh"><span class="car">▾</span>Răsfoiește</button><div class="nsb" id="navLib"></div></div>
+  <div class="ns" data-k="tools"><button class="nsh"><span class="car">▾</span>Instrumente</button><div class="nsb" id="navTools"></div></div>
   <div class="ns" data-k="alb"><button class="nsh"><span class="car">▾</span>Albume</button><div class="nsb" id="navAlbums"></div></div>
   <div class="ns" data-k="saved"><button class="nsh"><span class="car">▾</span>Căutări salvate</button><div class="nsb" id="navSaved"></div></div>
   <div class="ns" data-k="fold"><button class="nsh"><span class="car">▾</span>Foldere</button><div class="nsb"><div id="navFolders"></div></div></div>
@@ -96,7 +97,16 @@
   <div id="skel" hidden aria-hidden="true"></div>
   <div id="memories" hidden></div>
   <section id="grid"></section>
-  <div id="empty"><div class="ico" id="icEmpty"></div><b id="emptyTitle" style="color:var(--fg)"></b><span id="emptyTxt" style="max-width:420px"></span><button class="btn" id="emptyBtn"></button></div>
+  <div id="empty"><div class="ico" id="icEmpty"></div><b id="emptyTitle" style="color:var(--fg)"></b><span id="emptyTxt" style="max-width:420px"></span><button class="btn" id="emptyBtn"></button>
+    <ol id="firstRun" class="steps" hidden>
+      <li id="frS1"><b>Alege folderul cu poze</b>
+        <div class="sub mono" id="frFolders"></div>
+        <form id="frForm" class="row" style="gap:8px"><label class="sr" for="frPath">Calea completă a folderului cu poze</label>
+          <input class="field grow" id="frPath" placeholder="calea completă a folderului" spellcheck="false" autocapitalize="none" autocomplete="off"><button class="btn pri sm" type="submit">Adaugă folderul</button></form>
+        <div class="sub" id="frNoAdmin" hidden>Cere administratorului să adauge folderul cu poze.</div></li>
+      <li id="frS2"><b>Scanează</b><div class="sub" id="frScanTxt"></div><div><button class="btn pri sm" id="frScan" type="button">Scanează pozele</button></div></li>
+      <li id="frS3"><b>Gata</b><div class="sub">Pozele apar aici pe măsură ce sunt adăugate. Poți răsfoi și căuta în timp ce se indexează.</div></li>
+    </ol></div>
   <div id="sentinel" style="height:1px"></div>
 </main>
 </div>
@@ -145,7 +155,14 @@
   <div class="mh"><div class="row" style="gap:10px"><span class="ic-purple" style="display:flex" id="icCpu2"></span>
     <div><b>Panou control Local AI</b><div class="sub">EmbeddingGemma 2 multimodal · căutare vectorială exactă (rulează pe calculatorul tău)</div></div></div>
     <button class="iconbtn" id="dashClose" aria-label="Închide"><span id="icX1" style="display:flex"></span></button></div>
+  <div class="tabs" id="dashTabs" role="tablist" aria-label="Secțiunile panoului">
+    <button class="tab" role="tab" id="dtStare" data-k="Stare" aria-controls="dpStare" aria-selected="true" type="button">Stare</button>
+    <button class="tab" role="tab" id="dtBiblioteca" data-k="Biblioteca" aria-controls="dpBiblioteca" aria-selected="false" tabindex="-1" type="button">Biblioteca</button>
+    <button class="tab" role="tab" id="dtUtilizatori" data-k="Utilizatori" aria-controls="dpUtilizatori" aria-selected="false" tabindex="-1" type="button" hidden>Utilizatori</button>
+    <button class="tab" role="tab" id="dtAvansat" data-k="Avansat" aria-controls="dpAvansat" aria-selected="false" tabindex="-1" type="button">Avansat</button>
+  </div>
   <div class="mb">
+    <div class="dp" role="tabpanel" id="dpStare" data-k="Stare" aria-labelledby="dtStare" tabindex="0">
     <div class="cards4">
       <div class="stat"><small>Model</small><b id="sModel">—</b><em id="sModelSub">—</em></div>
       <div class="stat"><small>Dimensiune vector</small><b id="sDim">—</b><em>float32 · normalizați L2 · scor cosine</em></div>
@@ -164,16 +181,14 @@
       <div class="sub" id="scanBacklog" hidden></div>
       <div class="sub">Se procesează doar pozele noi sau modificate. Poți opri oricând: progresul se salvează și scanarea continuă de unde a rămas. Fețele și vectorii pentru căutare sunt etape separate: poți porni oricare singură.</div>
     </div>
+    <div><div class="row" style="justify-content:space-between;margin-bottom:6px"><label class="sub" style="font-weight:600;text-transform:uppercase;letter-spacing:.06em">Jurnal procesare</label>
+      <button class="iconbtn sub" id="btnClrLogs" style="font-size:12px" aria-label="Șterge jurnalul">Golește</button></div><div id="logs"></div></div>
+    </div>
+    <div class="dp" role="tabpanel" id="dpBiblioteca" data-k="Biblioteca" aria-labelledby="dtBiblioteca" tabindex="0" hidden>
     <div class="box">
       <b>Foldere scanate</b><div id="folders" style="display:flex;flex-direction:column;gap:6px"></div>
       <label class="sub" for="newFolder">Folder de adăugat</label>
-      <div class="row" style="gap:8px"><input class="field grow" id="newFolder" placeholder="ex: D:\Poze\Vacante"><button class="btn sm" id="btnAddFolder">Adaugă</button></div>
-    </div>
-    <div class="box">
-      <b>Test de viteză</b>
-      <div class="sub">Măsoară pe calculatorul tău cât ar dura indexarea (cu modelul real), fără să scrie nimic în index. Se compară setarea curentă cu una mai rapidă (IMAGE_SOFT_TOKENS=70).</div>
-      <div class="row" style="gap:8px"><input type="number" class="field" id="benchN" value="16" min="2" max="64" style="width:80px"><span class="sub">poze din folderele tale</span><button class="btn pri sm" id="benchRun">Măsoară</button></div>
-      <div class="sub mono" id="benchOut"></div>
+      <div class="row" style="gap:8px"><input class="field grow" id="newFolder" placeholder="calea completă a folderului" spellcheck="false" autocapitalize="none"><button class="btn sm" id="btnAddFolder">Adaugă</button></div>
     </div>
     <div class="box">
       <b>Ștergere și coș</b>
@@ -187,6 +202,29 @@
       <label class="radio"><input type="checkbox" id="setFaces"><span>Recunoaște fețele din poze (oprit implicit). Datele rămân doar pe acest calculator și se arată numai administratorului și editorilor. <span class="sub" id="setFacesInfo"></span></span></label>
       <div class="row" style="gap:8px"><button class="btn sm" id="facesScan">Scanează fețele</button><button class="btn sm" id="facesClear">Șterge datele faciale</button></div>
     </div>
+    <div class="box">
+      <b>Biblioteca ta (date personale)</b><div class="sub mono" id="libStats">—</div>
+      <div class="sub">Etichetele manuale, etichetele automate șterse de tine și pozele excluse sunt păstrate separat de index (<span class="mono">data/library.db</span>)
+        și legate de <b>conținutul</b> pozei: supraviețuiesc mutărilor, redenumirilor și „Resetează indexul". Backup automat în <span class="mono">data/backups</span>.</div>
+      <div class="row" style="gap:8px"><a class="btn sm" id="libExport" href="/api/library/export" download style="text-decoration:none">Exportă (JSON)</a>
+        <button class="btn sm" id="libImportBtn">Importă…</button><input type="file" id="libFile" accept=".json,application/json" hidden></div>
+    </div>
+    </div>
+    <div class="dp" role="tabpanel" id="dpUtilizatori" data-k="Utilizatori" aria-labelledby="dtUtilizatori" tabindex="0" hidden>
+    <div class="box" id="usersBox">
+      <div class="row" style="justify-content:space-between;margin-bottom:8px"><b>Utilizatori (acces din rețea)</b></div>
+      <div class="sub">Rol: <b>administrator</b> = tot; <b>editor</b> = etichete, favorite, albume, căutări salvate; <b>vizitator</b> = doar vede. Toți văd toată biblioteca. Calculatorul gazdă rămâne mereu administrator, fără parolă.
+        <span id="usersLan"></span></div>
+      <div id="userList" style="display:flex;flex-direction:column;gap:6px;margin-top:10px"></div>
+      <form id="userForm" class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap;align-items:flex-end" autocomplete="off">
+        <label class="sub" style="flex:1;min-width:110px">Utilizator nou<input class="field" id="newUserName" autocapitalize="none" spellcheck="false" style="width:100%"></label>
+        <label class="sub" style="flex:1;min-width:130px">Parola (min. 10 caractere)<input class="field" id="newUserPw" type="password" autocomplete="new-password" style="width:100%"></label>
+        <label class="sub">Rol<select class="field" id="newUserRole"><option value="viewer">vizitator</option><option value="editor">editor</option><option value="admin">administrator</option></select></label>
+        <button class="btn sm pri" type="submit">+ Adaugă</button>
+      </form>
+    </div>
+    </div>
+    <div class="dp" role="tabpanel" id="dpAvansat" data-k="Avansat" aria-labelledby="dtAvansat" tabindex="0" hidden>
     <div class="box">
       <b>Indexare și automatizare</b>
       <label class="radio"><input type="checkbox" id="setLow"><span>Prioritate scăzută pentru indexare (calculatorul rămâne fluid; recomandat)</span></label>
@@ -203,29 +241,15 @@
       <div class="sub" id="setHeic"></div>
     </div>
     <div class="box">
-      <b>Biblioteca ta (date personale)</b><div class="sub mono" id="libStats">—</div>
-      <div class="sub">Etichetele manuale, etichetele automate șterse de tine și pozele excluse sunt păstrate separat de index (<span class="mono">data/library.db</span>)
-        și legate de <b>conținutul</b> pozei: supraviețuiesc mutărilor, redenumirilor și „Resetează indexul". Backup automat în <span class="mono">data/backups</span>.</div>
-      <div class="row" style="gap:8px"><a class="btn sm" id="libExport" href="/api/library/export" download style="text-decoration:none">Exportă (JSON)</a>
-        <button class="btn sm" id="libImportBtn">Importă…</button><input type="file" id="libFile" accept=".json,application/json" hidden></div>
+      <b>Test de viteză</b>
+      <div class="sub">Măsoară pe calculatorul tău cât ar dura indexarea (cu modelul real), fără să scrie nimic în index. Se compară setarea curentă cu una mai rapidă (IMAGE_SOFT_TOKENS=70).</div>
+      <div class="row" style="gap:8px"><input type="number" class="field" id="benchN" value="16" min="2" max="64" style="width:80px"><span class="sub">poze din folderele tale</span><button class="btn pri sm" id="benchRun">Măsoară</button></div>
+      <div class="sub mono" id="benchOut"></div>
     </div>
-    <div class="box" id="usersBox">
-      <div class="row" style="justify-content:space-between;margin-bottom:8px"><b>Utilizatori (acces din rețea)</b></div>
-      <div class="sub">Rol: <b>administrator</b> = tot; <b>editor</b> = etichete, favorite, albume, căutări salvate; <b>vizitator</b> = doar vede. Toți văd toată biblioteca. Calculatorul gazdă rămâne mereu administrator, fără parolă.
-        <span id="usersLan"></span></div>
-      <div id="userList" style="display:flex;flex-direction:column;gap:6px;margin-top:10px"></div>
-      <form id="userForm" class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap;align-items:flex-end" autocomplete="off">
-        <label class="sub" style="flex:1;min-width:110px">Utilizator nou<input class="field" id="newUserName" autocapitalize="none" spellcheck="false" style="width:100%"></label>
-        <label class="sub" style="flex:1;min-width:130px">Parola (min. 10 caractere)<input class="field" id="newUserPw" type="password" autocomplete="new-password" style="width:100%"></label>
-        <label class="sub">Rol<select class="field" id="newUserRole"><option value="viewer">vizitator</option><option value="editor">editor</option><option value="admin">administrator</option></select></label>
-        <button class="btn sm pri" type="submit">+ Adaugă</button>
-      </form>
-    </div>
-    <div><div class="row" style="justify-content:space-between;margin-bottom:6px"><label class="sub" style="font-weight:600;text-transform:uppercase;letter-spacing:.06em">Jurnal procesare</label>
-      <button class="iconbtn sub" id="btnClrLogs" style="font-size:12px" aria-label="Șterge jurnalul">Golește</button></div><div id="logs"></div></div>
     <div class="row" style="justify-content:space-between;border-top:1px solid var(--line);padding-top:14px;font-size:12px">
       <span class="sub row" style="gap:8px"><span id="icHdd" style="display:flex"></span>Indexul (vectori, miniaturi) e în <span class="mono">data/</span> și se poate reface oricând. Pozele tale nu sunt modificate niciodată.</span>
       <button class="btn bad sm" id="btnReset">Resetează indexul</button></div>
+    </div>
   </div>
 </div></div>
 
@@ -240,7 +264,7 @@
         <div class="row" style="gap:8px"><button class="btn sm" id="impPick">Alege fișiere…</button><span class="sub" id="impPickInfo"></span></div>
         <div class="sub">sau un folder de pe calculator (recomandat pentru colecții mari: nu se încarcă prin browser):</div>
         <label class="sub" for="impSource">Folder sursă</label>
-        <input class="field" id="impSource" placeholder="ex: D:\Telefon\DCIM"></div>
+        <input class="field" id="impSource" placeholder="calea completă a folderului" spellcheck="false" autocapitalize="none"></div>
       <div class="box"><b>Detalii (opționale)</b>
         <label class="sub" for="impEvent">Nume eveniment</label>
         <input class="field" id="impEvent" placeholder="ex: Grecia - Naxos">
