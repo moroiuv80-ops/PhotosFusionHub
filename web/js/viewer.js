@@ -343,6 +343,15 @@ window.addEventListener('resize', () => { if ($('#lb').classList.contains('open'
       lbZoomAt((a[0] + b[0]) / 2 - r.left, (a[1] + b[1]) / 2 - r.top, Z.s * (d / Z.pinch)); Z.pinch = d; ssStop(true); }
     else if (Z.drag && Z.s > Z.fit * 1.001) { Z.x = Z.drag.ox + e.clientX - Z.drag.x; Z.y = Z.drag.oy + e.clientY - Z.drag.y; lbClampPan(); lbApply(); box.classList.add('dragging'); ssStop(true); }
   });
+  // C4: swipe orizontal = poza următoare/precedentă, în jos = închide. Doar cu un deget și la fit; butoanele rămân alternativa (2.5.7).
+  let sw = null;
+  box.addEventListener('pointerdown', e => { sw = e.pointerType !== 'mouse' && Z.pts.size === 1 && Z.s <= Z.fit * 1.001 && !e.target.closest('.lbctl, .fbox, #lbWho') ? { x: e.clientX, y: e.clientY, t: Date.now() } : null; });
+  box.addEventListener('pointerup', e => {
+    const g = sw; sw = null; if (!g || Z.pts.size !== 1 || Z.s > Z.fit * 1.001 || Date.now() - g.t > 800) return;
+    const dx = e.clientX - g.x, dy = e.clientY - g.y;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > 1.5 * Math.abs(dy)) { ssStop(true); openLb(S.cur + (dx < 0 ? 1 : -1)); }
+    else if (dy > 90 && dy > 1.5 * Math.abs(dx)) closeLb();
+  });
   const up = e => { Z.pts.delete(e.pointerId); Z.pinch = 0; Z.drag = null; box.classList.remove('dragging'); };
   box.addEventListener('pointerup', up); box.addEventListener('pointercancel', up);
   box.addEventListener('wheel', e => { ssStop(true); }, { passive: true });

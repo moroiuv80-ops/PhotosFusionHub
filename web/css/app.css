@@ -642,3 +642,7 @@ main:focus { outline:none; }
 @media (pointer:coarse) { .ni .mini { display:inline-flex; } }
 .tn button.nm { background:none; border:none; color:inherit; font:inherit; text-align:left; padding:0; }
 .tn span.caret { display:inline-block; flex:none; }
+
+/* C4: bara lightbox pe mai multe rânduri când nu încape (telefon), centrată, fără să iasă din ecran */
+#lbBar { left:8px; right:8px; margin:0 auto; width:fit-content; max-width:calc(100% - 16px); transform:none; flex-wrap:wrap; justify-content:center; }
+@media (max-width:560px) { #ssOverlay { bottom:calc(max(14px, var(--safe-b) + 8px) + 120px); } }   /* sare peste bara pe două rânduri */
