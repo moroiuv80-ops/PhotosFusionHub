@@ -57,6 +57,9 @@ pub async fn bulk_meta(State(st): State<AppState>, Json(b): Json<MetaBody>) -> A
             let dt = chrono::NaiveDateTime::parse_from_str(s, "%Y-%m-%dT%H:%M:%S")
                 .or_else(|_| chrono::NaiveDateTime::parse_from_str(s, "%Y-%m-%dT%H:%M"))
                 .map_err(|_| ApiError::bad("Dată invalidă"))?;
+            if !crate::exif_write::YEARS.contains(&chrono::Datelike::year(&dt)) {
+                return Err(ApiError::bad(format!("Dată invalidă: anul trebuie să fie între {} și {}", crate::exif_write::YEARS.start(), crate::exif_write::YEARS.end())));
+            }
             let ts = chrono::TimeZone::from_local_datetime(&chrono::Local, &dt).earliest().ok_or_else(|| ApiError::bad("Dată invalidă"))?;
             Some(ts.timestamp() as f64)
         }

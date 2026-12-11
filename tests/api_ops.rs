@@ -407,6 +407,10 @@ async fn bulk_meta_writes_exif_and_keeps_library_links() {
 
     assert_eq!(post(&e, "/api/bulk/meta", Some(json!({"ids": [jpg]}))).await.status, 400);
     assert_eq!(post(&e, "/api/bulk/meta", Some(json!({"ids": [jpg], "lat": 47.0}))).await.status, 400);
+    // anii în afara 1900–2100 (inclusiv 5 cifre) se refuză înainte să se atingă vreun fișier
+    for bad in ["12345-01-01T10:00", "1899-12-31T23:59", "2101-01-01T00:00"] {
+        assert_eq!(post(&e, "/api/bulk/meta", Some(json!({"ids": [jpg], "taken": bad}))).await.status, 400, "{bad}");
+    }
     let r = post(&e, "/api/bulk/meta", Some(json!({"ids": [jpg, png], "taken": "2020-05-17T14:30", "lat": 47.1585, "lon": 27.6014}))).await.json();
     assert_eq!(r["ok"], 1, "{r}");
     assert_eq!(r["failed"][0]["id"], png); // PNG nu primește EXIF
