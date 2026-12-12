@@ -110,5 +110,4 @@ async fn heic_is_converted_for_the_browser() {
     // „Cameră și setări” din EXIF-ul HEIC
     let d = get(&e, &format!("/api/photo/{id}")).await.json();
     assert!(d["exif"].as_array().unwrap().iter().any(|r| r[0] == "Dispozitiv" && r[1] == "TestCam Model X"));
-    assert_eq!(get(&e, "/api/settings").await.json()["heic"], true);
 }

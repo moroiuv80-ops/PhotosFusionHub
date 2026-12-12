@@ -305,11 +305,6 @@ impl Embedder {
         })
     }
 
-    /// Poate rula cadre de video (există graful vision pentru bugetul de video).
-    pub fn video_ready(&self) -> bool {
-        self.vision.iter().any(|(t, _)| *t == self.video_soft_tokens)
-    }
-
     /// Rulează LM pe un lot de secvențe (padding la dreapta). `feats[b]` = soft tokens inserate începând de la poziția 2.
     fn run_lm(&self, seqs: &[Vec<i64>], feats: &[Option<Vec<f32>>]) -> Result<Vec<Vec<f32>>> {
         let b = seqs.len();

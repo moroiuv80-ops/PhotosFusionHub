@@ -53,8 +53,6 @@ use std::sync::{Arc, RwLock};
 use crate::config::Config;
 use crate::db::{f32_to_blob, Db};
 
-pub const MIN_VALID_TS: f64 = 631_152_000.0; // 1990-01-01
-
 /// Poza minimă de scris în index.
 #[derive(Debug, Clone, Default)]
 pub struct NewPhoto {

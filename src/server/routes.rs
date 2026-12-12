@@ -142,11 +142,7 @@ fn settings_view(st: &AppState) -> Value {
         o.insert("watch_available".into(), st.watcher.available().into());
         o.insert("watching".into(), st.watcher.watching().into());
         o.insert("watch_pending".into(), st.watcher.pending().into());
-        o.insert("heic".into(), true.into()); // decodor Rust pur, încorporat
         o.insert("faces_models".into(), crate::faces::available(&st.cfg).into());
-        o.insert("yield_cpu_pct".into(), st.cfg.yield_cpu_pct.into());
-        o.insert("battery".into(), Value::Null);
-        o.insert("quantize".into(), "".into());
     }
     v
 }
@@ -157,13 +153,10 @@ pub async fn get_settings(State(st): State<AppState>) -> Json<Value> {
 
 #[derive(Deserialize, Default)]
 pub struct SettingsBody {
-    low_priority: Option<bool>,
-    yield_to_user: Option<bool>,
     watch: Option<bool>,
     schedule: Option<String>,
     delete_mode: Option<String>,
     trash_days: Option<i64>,
-    plugged_only: Option<bool>,
     faces: Option<bool>,
     embed_when: Option<String>,
     embed_from: Option<String>,
@@ -178,15 +171,6 @@ pub fn valid_hhmm(s: &str, allow_empty: bool) -> bool {
 
 pub async fn set_settings(State(st): State<AppState>, Json(b): Json<SettingsBody>) -> ApiResult<Json<Value>> {
     let mut upd = Map::new();
-    if let Some(v) = b.low_priority {
-        upd.insert("low_priority".into(), v.into());
-    }
-    if let Some(v) = b.yield_to_user {
-        upd.insert("yield_to_user".into(), v.into());
-    }
-    if let Some(v) = b.plugged_only {
-        upd.insert("plugged_only".into(), v.into());
-    }
     if let Some(v) = b.faces {
         if v && !crate::faces::available(&st.cfg) {
             return Err(ApiError::bad(format!("Lipsesc modelele de fețe din {} (yunet.onnx, sface.onnx) — vezi MODEL.md.", st.cfg.faces_dir().display())));

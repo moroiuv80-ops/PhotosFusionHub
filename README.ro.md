@@ -174,6 +174,7 @@ tests/                         teste de integrare
 * [`THIRD_PARTY.ro.md`](THIRD_PARTY.ro.md): componente terțe, licențe, brevete
 * [`cross-platform.ro.md`](cross-platform.ro.md): planul pentru Linux, Docker și sisteme slabe
 * [`docs/FEATURES.ro.md`](docs/FEATURES.ro.md): prezentarea completă a funcționalităților, inclusiv varianta portabilă
+* [`docs/GLOSAR.md`](docs/GLOSAR.md): glosarul termenilor din interfață (română → engleză, un singur fișier); citește-l înainte de a adăuga texte în UI
 
 ## Licență
 

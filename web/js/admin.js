@@ -80,8 +80,7 @@ $('#ltPurge').onclick = async () => { const it = S.items[S.cur]; if (!it) return
 function renderSettings(st) {
   if (!st) return;
   const tr = S.st && S.st.trash; if (tr) $('#trashInfo').textContent = tr.count ? `Coș: ${fisiere(tr.count)} · ${fmtSize(tr.bytes)}` : 'Coșul e gol.';
-  $('#setPlug').checked = st.plugged_only; $('#setPlugInfo').textContent = st.battery ? `(acum: ${st.battery.plugged ? 'la priză' : 'pe baterie'}, ${st.battery.percent}%)` : '(nu am detectat baterie)';
-  $('#setLow').checked = st.low_priority; $('#setYield').checked = st.yield_to_user; $('#setWatch').checked = st.watch; $('#setWatch').disabled = !st.watch_available;
+  $('#setWatch').checked = st.watch; $('#setWatch').disabled = !st.watch_available;
   if (document.activeElement !== $('#setSched')) $('#setSched').value = st.schedule || '';
   const ew = document.querySelector(`input[name=embedWhen][value=${st.embed_when}]`); if (ew) ew.checked = true;
   $('#embedNight').hidden = st.embed_when !== 'night';
@@ -93,12 +92,8 @@ function renderSettings(st) {
   document.querySelectorAll('.delTxt').forEach(e => { e.textContent = st.delete_mode === 'trash' ? 'Mută în coș' : 'Elimină din bibliotecă'; });
   $('#btnDel').title = st.delete_mode === 'trash' ? `Mută fișierul în coș (se șterge definitiv după ${st.trash_days > 0 ? st.trash_days + ' zile' : 'ce golești coșul'}).` : 'Scoate poza din bibliotecă. Fișierul de pe disc NU se șterge.';
   $('#dupSub').textContent = st.delete_mode === 'trash' ? '„Păstrează” mută celelalte copii în coș; le poți restaura, iar după perioada setată se șterg definitiv.' : 'Nimic nu se șterge de pe disc: „Păstrează” scoate doar celelalte copii din bibliotecă.';
-  $('#setHeic').textContent = st.heic ? 'Suport HEIC/HEIF (iPhone): activ.' : 'Suport HEIC/HEIF: inactiv (instalează „pillow-heif”).';
 }
 async function saveSetting(body) { try { renderSettings(await impPost('/api/settings', body)); } catch (e) { toast(e.message, 6000); refreshStatus(); } }
-$('#setLow').onchange = () => saveSetting({ low_priority: $('#setLow').checked });
-$('#setYield').onchange = () => saveSetting({ yield_to_user: $('#setYield').checked });
-$('#setPlug').onchange = () => saveSetting({ plugged_only: $('#setPlug').checked });
 $('#setWatch').onchange = () => saveSetting({ watch: $('#setWatch').checked });
 $('#setSched').onchange = () => saveSetting({ schedule: $('#setSched').value });
 document.querySelectorAll('input[name=embedWhen]').forEach(r => { r.onchange = () => saveSetting({ embed_when: r.value }); });
@@ -182,7 +177,7 @@ async function refreshStatus() {
   const bl = $('#scanBacklog'); bl.hidden = !back;
   bl.textContent = back ? `${back.toLocaleString(LOCALE)} poze nu sunt încă căutabile după conținut${set.embed_when === 'night' ? ` — se indexează noaptea (${set.embed_from}${set.embed_until ? '–' + set.embed_until : ''})` : set.embed_when === 'manual' ? ' — pornește „Indexează pentru căutare”' : ''}.` : '';
   $('#btnScanTxt').textContent = 'Scanează poze noi';
-  const label = { idle: 'Inactiv', scanning: 'Se caută fișiere…', loading_model: 'Se încarcă modelul…', ingesting: sc.stopping ? 'Se oprește…' : 'Adaug pozele în bibliotecă…', indexing: sc.stopping ? 'Se oprește…' : (sc.paused ? (sc.paused_reason === 'baterie' ? 'Pauză (pe baterie)' : 'Pauză (calculatorul e folosit)') : 'Analizez pozele (vectori)…'), faces: sc.stopping ? 'Se oprește…' : 'Analizez fețele (persoane)…', fingerprint: 'Calculez amprente de conținut…', moves: 'Caut mutări/redenumiri…', done: 'Gata', stopped: 'Oprită', error: 'Eroare' }[sc.phase] || sc.phase;
+  const label = { idle: 'Inactiv', scanning: 'Se caută fișiere…', loading_model: 'Se încarcă modelul…', ingesting: sc.stopping ? 'Se oprește…' : 'Adaug pozele în bibliotecă…', indexing: sc.stopping ? 'Se oprește…' : 'Analizez pozele (vectori)…', faces: sc.stopping ? 'Se oprește…' : 'Analizez fețele (persoane)…', fingerprint: 'Calculez amprente de conținut…', moves: 'Caut mutări/redenumiri…', done: 'Gata', stopped: 'Oprită', error: 'Eroare' }[sc.phase] || sc.phase;
   $('#scanStatus').textContent = label;
   $('#scanDetail').textContent = sc.error ? sc.error : tot ? `${dn.toLocaleString(LOCALE)}/${tot.toLocaleString(LOCALE)} · ${sc.speed} poze/s${sc.running && sc.eta != null ? ' · rămas ~' + fmtEta(sc.eta) : ''} · eșuate: ${sc.failed}` : (sc.phase === 'done' ? `Nimic nou de indexat · scoase din index: ${sc.removed}` : '—');
   if (!sc.error && (sc.moved || sc.dups || sc.excluded)) $('#scanDetail').textContent += ` · mutate/redenumite: ${sc.moved} · duplicate exacte: ${sc.dups} · excluse: ${sc.excluded}`;

@@ -15,7 +15,7 @@ use regex::Regex;
 use serde::Serialize;
 use std::collections::{HashMap, HashSet};
 use std::io::Cursor;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{mpsc, Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
@@ -53,8 +53,6 @@ pub struct IndexState {
     pub speed: f64,
     pub eta: Option<u64>,
     pub stopping: bool,
-    pub paused: bool,
-    pub paused_reason: Option<String>,
     pub error: Option<String>,
 }
 
@@ -545,8 +543,6 @@ impl Indexer {
             s.running = false;
             s.stopping = false;
             s.eta = None;
-            s.paused = false;
-            s.paused_reason = None;
         });
     }
 
@@ -1236,16 +1232,6 @@ fn prepare_guarded(
             None
         }
     }
-}
-
-/// Folderul unei poze față de rădăcinile scanate (pentru afișare).
-pub fn rel_path(path: &str, roots: &[String]) -> String {
-    for r in roots {
-        if let Ok(rel) = Path::new(path).strip_prefix(PathBuf::from(r)) {
-            return rel.to_string_lossy().replace('\\', "/");
-        }
-    }
-    Path::new(path).file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()
 }
 
 #[cfg(test)]

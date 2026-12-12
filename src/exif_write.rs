@@ -23,10 +23,6 @@ fn kind(path: &Path) -> Option<FileExtension> {
     }
 }
 
-pub fn supported(path: &Path) -> bool {
-    kind(path).is_some()
-}
-
 fn dms(deg: f64) -> Vec<uR64> {
     let d = deg.floor();
     let m = ((deg - d) * 60.0).floor();

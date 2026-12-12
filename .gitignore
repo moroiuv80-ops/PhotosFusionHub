@@ -19,3 +19,5 @@
 /models_old
 /output_ps.txt
 /scripts/.axe
+__pycache__/
+*.pyc

@@ -178,6 +178,7 @@ Every document has an English version and a Romanian one (`*.ro.md`).
 * [`THIRD_PARTY.md`](THIRD_PARTY.md): third-party components, licences, patents
 * [`cross-platform.md`](cross-platform.md): the plan for Linux, Docker and low-resource systems
 * [`docs/FEATURES.md`](docs/FEATURES.md): the full feature overview, including the portable edition
+* [`docs/GLOSAR.md`](docs/GLOSAR.md): glossary of interface terms (Romanian → English, single file); read it before adding UI text
 * [`.env.example`](.env.example): every setting, with comments
 
 ## License

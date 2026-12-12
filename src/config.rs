@@ -42,8 +42,6 @@ fn env_flag(key: &str, default: bool) -> bool {
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(default)]
 pub struct Settings {
-    pub low_priority: bool,
-    pub yield_to_user: bool,
     pub watch: bool,
     /// "HH:MM" sau gol = dezactivat
     pub schedule: String,
@@ -51,7 +49,6 @@ pub struct Settings {
     pub delete_mode: String,
     /// zile până la golirea definitivă a coșului (0 = niciodată)
     pub trash_days: u32,
-    pub plugged_only: bool,
     /// recunoaștere facială (persoane): oprită implicit, date biometrice
     pub faces: bool,
     /// când se calculează vectorii pentru căutare: "auto" (la fiecare scanare), "night" (în fereastra `embed_from`–`embed_until`) sau "manual"
@@ -64,13 +61,10 @@ pub struct Settings {
 impl Default for Settings {
     fn default() -> Self {
         Self {
-            low_priority: true,
-            yield_to_user: false,
             watch: false,
             schedule: String::new(),
             delete_mode: "trash".into(),
             trash_days: 30,
-            plugged_only: true,
             faces: false,
             embed_when: "auto".into(),
             embed_from: "01:00".into(),
@@ -125,7 +119,6 @@ pub struct Config {
     pub video_frames: u32,
     pub video_soft_tokens: u32,
     pub video_sample_mb: u64,
-    pub yield_cpu_pct: f64,
     pub watch_quiet: f64,
     pub watch_tick: f64,
 
@@ -214,7 +207,6 @@ impl Config {
             video_frames: env_parse("VIDEO_FRAMES", 4),
             video_soft_tokens: env_parse("VIDEO_SOFT_TOKENS", 70),
             video_sample_mb: env_parse("VIDEO_SAMPLE_MB", 64),
-            yield_cpu_pct: env_parse("YIELD_CPU_PCT", 50.0),
             watch_quiet: env_parse("WATCH_QUIET", 20.0),
             watch_tick: env_parse("WATCH_TICK", 2.0),
             settings_cache: Arc::default(),

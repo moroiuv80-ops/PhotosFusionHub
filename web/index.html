@@ -230,9 +230,6 @@ try { var l; try { l = localStorage.getItem('lang'); } catch (e) {} if (l !== 'r
     <div class="dp" role="tabpanel" id="dpAvansat" data-k="Avansat" aria-labelledby="dtAvansat" tabindex="0" hidden>
     <div class="box">
       <b>Indexare și automatizare</b>
-      <label class="radio"><input type="checkbox" id="setLow"><span>Prioritate scăzută pentru indexare (calculatorul rămâne fluid; recomandat)</span></label>
-      <label class="radio"><input type="checkbox" id="setYield"><span>Pauză automată cât timp alte programe folosesc mult procesorul</span></label>
-      <label class="radio"><input type="checkbox" id="setPlug"><span>Pauză cât laptopul funcționează pe baterie <span class="sub" id="setPlugInfo"></span></span></label>
       <label class="radio"><input type="checkbox" id="setWatch"><span>Urmărește folderele și indexează automat pozele noi <span class="sub" id="setWatchInfo"></span></span></label>
       <div class="row" style="gap:8px"><span class="sub">Scanare programată zilnic la</span><input type="time" class="field" id="setSched"><span class="sub">(gol = oprită)</span></div>
       <b class="sub" style="margin-top:6px">Indexarea pentru căutare (vectori)</b>
@@ -241,7 +238,7 @@ try { var l; try { l = localStorage.getItem('lang'); } catch (e) {} if (l !== 'r
       <label class="radio"><input type="radio" name="embedWhen" value="manual"><span>Doar manual, cu butonul „Indexează pentru căutare”</span></label>
       <div class="row" style="gap:8px" id="embedNight"><span class="sub">Fereastra de noapte: de la</span><input type="time" class="field" id="setEmbFrom"><span class="sub">până la</span><input type="time" class="field" id="setEmbUntil"><span class="sub">(gol = până termină; progresul se păstrează de la o noapte la alta)</span></div>
       <div class="sub">Până se termină indexarea, căutarea semantică acoperă doar pozele deja indexate; căutarea după nume, persoane și etichete merge oricum.</div>
-      <div class="sub" id="setHeic"></div>
+      <div class="sub">Suport HEIC/HEIF (iPhone): activ.</div>
     </div>
     <div class="box">
       <b>Test de viteză</b>

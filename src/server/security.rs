@@ -450,10 +450,6 @@ impl Security {
         }
         0
     }
-
-    pub fn session_count(&self) -> usize {
-        self.sessions.lock().map(|s| s.len()).unwrap_or(0)
-    }
 }
 
 /// Interogări automate ale interfeței (galeria live): nu dovedesc că utilizatorul e prezent, deci nu prelungesc sesiunea.
