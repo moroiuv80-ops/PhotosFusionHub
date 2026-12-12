@@ -89,8 +89,8 @@ function paintPeopleGrid() {
 function personCard(p) {
   const card = el('div', 'pcard2'), main = el('button', 'pc-main'); main.type = 'button'; main.title = 'Deschide fișa';
   const av = el('span', 'pc-av' + (p.name ? '' : ' un')); av.append(avatar(p, 'pbig'));
-  main.append(av, el('span', 'pc-name' + (p.name ? '' : ' un'), p.name ? personName(p) : tr('De identificat')), el('span', 'sub pc-years', famYears(p)));
-  card.append(el('span', 'pc-badge' + (p.photos ? '' : ' none'), p.photos ? p.photos.toLocaleString(LOCALE) : '0')); card.lastChild.title = tr(p.photos ? `${p.photos.toLocaleString(LOCALE)} poze` : 'fără poze');
+  main.append(av, Object.assign(el('span', 'pc-name' + (p.name ? '' : ' un'), p.name ? personName(p) : tr('De identificat')), { translate: !p.name }), el('span', 'sub pc-years', famYears(p)));
+  card.append(el('span', 'pc-badge' + (p.photos ? '' : ' none'), p.photos ? p.photos.toLocaleString(LOCALE) : '0')); card.lastChild.title = tr(p.photos ? poze(p.photos) : 'fără poze');
   main.onclick = () => openProfile(p.id); card.append(main);
   if (!p.name && !isViewer()) {                          // etichetare rapidă direct pe card
     const row = el('div', 'pc-quick'), inp = el('input', 'field'), ok = el('button', 'btn sm pri'); ok.innerHTML = ic('check', 16); ok.title = tr('Salvează'); ok.setAttribute('aria-label', 'Salvează'); inp.placeholder = 'Dă un nume'; inp.maxLength = 60; inp.setAttribute('aria-label', 'Numele persoanei');
@@ -105,7 +105,7 @@ function personCard(p) {
 function renderFacesSettings() {
   const box = $('#facesBox'); if (!box) return;
   $('#setFaces').checked = PPL.enabled; $('#setFaces').disabled = !PPL.models;
-  $('#setFacesInfo').textContent = !PPL.models ? '(lipsesc modelele din models/faces — vezi MODEL.md)' : PPL.enabled ? `— ${PPL.faces.toLocaleString(LOCALE)} fețe găsite, ${PPL.pending.toLocaleString(LOCALE)} poze de analizat` : '';
+  $('#setFacesInfo').textContent = !PPL.models ? '(lipsesc modelele din models/faces — vezi MODEL.md)' : PPL.enabled ? `— ${PPL.faces.toLocaleString(LOCALE)} fețe găsite, ${poze(PPL.pending)} de analizat` : '';
   $('#facesScan').disabled = !PPL.enabled;
 }
 $('#setFaces').onchange = async () => {

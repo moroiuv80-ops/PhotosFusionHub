@@ -73,6 +73,8 @@ async function tlSync() {
   } catch (e) { if (seq === TL.seq) { tlBar.hidden = true; document.body.classList.remove('hasTl'); } return; }
   tlBar.hidden = false; document.body.classList.add('hasTl'); tlSbw(); TL.cur = tlCurrent(); tlPaint();
 }
+// rezervă din start locul barei: padding-ul de 50 px adăugat abia după primul paint reașază toată grila; tlSync îl scoate dacă bara nu apare
+function tlReserve() { const s = $('#sort').value; if (S.view === 'library' && (s === 'date-desc' || s === 'date-asc')) document.body.classList.add('hasTl'); }
 const tlSbw = () => document.documentElement.style.setProperty('--sbw', Math.max(0, window.innerWidth - document.documentElement.clientWidth) + 'px');
 window.addEventListener('resize', () => { tlSbw(); tlPaint(); });
 new ResizeObserver(() => { if (!tlBar.hidden) tlPaint(); }).observe(tlBar);

@@ -565,7 +565,7 @@ impl Indexer {
         let configured = self.cfg.get_folders();
         let roots: Vec<String> = configured.iter().filter(|r| Path::new(r).is_dir()).cloned().collect();
         if roots.is_empty() {
-            return Err(anyhow!("Niciun folder de poze valid. Adaugă unul în Panou Local AI."));
+            return Err(anyhow!("Niciun folder de poze valid. Adaugă unul în Panou."));
         }
         log(format!("Scanare foldere: {}", roots.join(", ")));
 

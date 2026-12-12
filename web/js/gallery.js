@@ -103,21 +103,28 @@ function fmtDur(sec) {
   sec = Math.max(0, Math.round(sec || 0)); const hh = Math.floor(sec / 3600), mm = Math.floor(sec % 3600 / 60), ss = sec % 60;
   return hh ? `${hh}:${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}` : `${mm}:${String(ss).padStart(2, '0')}`;
 }
+// descriere pentru cititoarele de ecran: „Fotografie din 12 iulie 2023: IMG_1234.jpg”
+const altOf = it => {
+  const d = it.taken ? new Date(it.taken * 1000).toLocaleDateString(LOCALE, { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+  return (it.kind === 'video' ? 'Videoclip' : 'Fotografie') + (d ? ' din ' + d : '') + ': ' + it.name;
+};
 function makeTile(it) {
   const c = el('div', 'card tile'), img = el('img');
-  img.loading = 'lazy'; img.decoding = 'async'; img.alt = it.name; img.src = '/api/thumb/' + it.id; fadeIn(img); c.appendChild(img);
-  if (it.stack > 1) { const b = el('div', 'stackbadge'); b.innerHTML = ic('layers', 12) + '<span>' + it.stack + '</span>'; b.title = tr('Stivă de ' + it.stack + ' poze'); c.appendChild(b); }
+  img.decoding = 'async'; img.alt = '';   // descrierea e pe card (aria-label), imaginea e decorativă
+  if (S.base === 0 && it._virtualIndex < 8) { img.loading = 'eager'; img.fetchPriority = 'high'; } else img.loading = 'lazy';   // primul rând apare fără așteptare
+  img.src = '/api/thumb/' + it.id; fadeIn(img); c.appendChild(img);
+  if (it.stack > 1) { const b = el('div', 'stackbadge'); b.innerHTML = ic('layers', 12) + '<span>' + it.stack + '</span>'; b.title = tr('Stivă de ' + poze(it.stack)); c.appendChild(b); }
   if (it.kind === 'video') c.appendChild(el('div', 'vbadge', fmtDur(it.duration)));
   if (it.score !== undefined) { const b = el('div', 'score', Math.round(it.score * 100) + '%'); b.title = 'Similaritate cosine: ' + it.score.toFixed(4); c.appendChild(b); }
-  const cap = el('div', 'cap'); cap.append(el('b', '', it.name), el('span', '', it.date + (it.kind === 'video' ? ' · ' + fmtDur(it.duration) : ''))); c.appendChild(cap);
+  const cap = el('div', 'cap'); cap.append(Object.assign(el('b', '', it.name), { translate: false }), el('span', '', it.date + (it.kind === 'video' ? ' · ' + fmtDur(it.duration) : ''))); c.appendChild(cap);
   const heart = el('button', 'heart' + (it.fav ? ' on' : '')); heart.innerHTML = ic('heart'); heart.title = 'Favorită'; heart.setAttribute('aria-label', 'Favorită'); heart.setAttribute('aria-pressed', String(!!it.fav));
   heart.onclick = e => { e.stopPropagation(); setFav([it], !it.fav); };
   const chk = el('div', 'chk'); chk.innerHTML = ic('check'); c.append(heart, chk);
   chk.title = 'Selectează'; chk.setAttribute('aria-hidden', 'true'); chk.style.cursor = 'pointer';   // doar pentru mouse; de la tastatură selectezi cu Space pe card
   const toggleSel = e => cardClick(it, { shiftKey: e.shiftKey, ctrlKey: true, preventDefault() {} });
   chk.onclick = e => { e.stopPropagation(); toggleSel(e); };   // bifa doar selectează, nu deschide poza
-  c.onclick = e => cardClick(it, e); it._el = c; it._heart = heart; kbCard(c, it.name, toggleSel);
-  if (S.sel.has(it.id)) { c.classList.add('sel'); c.setAttribute('aria-label', it.name + ' — selectată'); }
+  c.onclick = e => cardClick(it, e); it._el = c; it._heart = heart; kbCard(c, altOf(it), toggleSel);
+  if (S.sel.has(it.id)) { c.classList.add('sel'); c.setAttribute('aria-label', altOf(it) + ' — selectată'); }
   return c;
 }
 const filtParams = p => { if (S.stack) p.set('stack', S.stack.id); if (S.t0 !== null) { p.set('t0', S.t0); p.set('t1', S.t1); } if (S.folder) p.set('folder', S.folder.key); if (S.df) p.set('df', S.df); if (S.dt) p.set('dt', S.dt); if (S.tag) p.set('tag', S.tag); if (S.person) p.set('person', S.person.id); if (S.kind) p.set('kind', S.kind); if (S.coll && S.coll.type === 'fav') p.set('fav', 1); if (S.coll && S.coll.type === 'archive') p.set('archive', 1); if (S.coll && S.coll.type === 'album') p.set('album', S.coll.id); if (S.geo) { p.set('lat', S.geo.lat); p.set('lon', S.geo.lon); p.set('radius_km', S.geo.radius); } if (S.place) p.set(S.place.type === 'city' ? 'place' : 'country', S.place.key); return p; };
@@ -130,17 +137,21 @@ function showEmpty(title, txt, btn, fn) {
 
 // ---------- „În această zi”: bandă cu pozele din aceeași zi, din anii trecuți (doar în biblioteca nefiltrată) ----------
 async function memSync() {
-  const box = $('#memories'), seq = ++S.mseq; box.hidden = true;
+  const box = $('#memories'), seq = ++S.mseq, hide = () => { box.hidden = true; box.classList.remove('pend'); }; hide();
   if (S.view !== 'library' || S.mode !== 'gallery' || S.coll || S.tag || S.person || S.kind || S.folder || S.df || S.dt || S.t0 !== null || S.sim || S.geo || S.place || S.q) return;
+  let seen = false; try { seen = localStorage.getItem('pfh_mem') === '1'; } catch (e) {}
+  if (seen) { box.replaceChildren(); box.classList.add('pend'); box.hidden = false; }   // data trecută a avut amintiri: rezervă locul, ca grila să nu sară în jos
   try {
-    const r = await api('/api/memories'); if (seq !== S.mseq || !r.length) return;
+    const r = await api('/api/memories'); if (seq !== S.mseq) return;
+    try { localStorage.setItem('pfh_mem', r.length ? '1' : '0'); } catch (e) {}
+    if (!r.length) return hide();
     box.replaceChildren(...r.map(m => {
       const b = el('button', 'mem'), img = el('img'); img.loading = 'lazy'; img.alt = ''; img.src = '/api/thumb/' + m.cover_id; fadeIn(img);
       b.append(img, el('span', '', tr('În această zi') + ' · ' + m.year + ' · ' + m.count));
       b.onclick = () => { S.df = S.dt = m.date; S.dlabel = m.date; loadColl(); refilter(); }; return b;
     }));
-    box.hidden = false;
-  } catch (e) {}
+    box.classList.remove('pend'); box.hidden = false;
+  } catch (e) { if (seq === S.mseq) hide(); }
 }
 
 // ---------- galerie (scroll infinit, paginare pe server) ----------
@@ -169,6 +180,7 @@ async function loadGallery(reset = false) {
     // Adaugă itemii la listă, apoi așază rândurile și randează fereastra vizibilă
     const startIdx = S.items.length;
     r.items.forEach((it, i) => { it._virtualIndex = startIdx + i; it._rendered = false; S.items.push(it); });
+    if (startIdx === 0 && r.total) tlReserve();   // locul barei de cronologie, înainte de primul layout
     layoutOn(); layoutAppend(); renderWindow(true);
     if (startIdx === 0) { tlSync(); memSync(); }
 
@@ -247,7 +259,16 @@ function showSugg() {
     c.onclick = () => { try { localStorage.removeItem('pfh_recent'); } catch (e) {} showSugg(); }; parts.push(hd, ...rec.map(mk)); }
   parts.push(el('div', 'sgh', 'Încearcă'), ...SAMPLES.map(mk)); $('#sugg').replaceChildren(...parts); $('#sugg').classList.add('show');
 }
-$('#q').addEventListener('focus', showSugg); $('#q').addEventListener('input', showSugg); $('#q').addEventListener('blur', () => setTimeout(hideSugg, 150));
+$('#q').addEventListener('focus', showSugg); $('#q').addEventListener('input', showSugg);
+// sugestiile se parcurg de la tastatură: ↓ din câmp intră în listă, ↑/↓ mută, Esc revine în câmp; se închid doar când focusul iese și din câmp, și din listă
+$('#q').addEventListener('keydown', e => { if (e.key === 'ArrowDown' && $('#sugg').classList.contains('show')) { const f = $('#sugg button'); if (f) { e.preventDefault(); f.focus(); } } });
+$('#sugg').addEventListener('keydown', e => {
+  const items = [...$('#sugg').querySelectorAll('button')], i = items.indexOf(document.activeElement);
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); (items[i + (e.key === 'ArrowDown' ? 1 : -1)] || (e.key === 'ArrowUp' ? $('#q') : items[i])).focus(); }
+  else if (e.key === 'Escape') { e.stopPropagation(); $('#q').focus(); hideSugg(); }   // focus() redeschide lista (showSugg), apoi o închidem; stopPropagation: scurtătura globală Esc ar scoate focusul din câmp
+});
+const suggOut = () => setTimeout(() => { const a = document.activeElement; if (a !== $('#q') && !$('#sugg').contains(a)) hideSugg(); }, 150);   // doar dacă focusul nu a revenit în câmp sau în listă
+$('#q').addEventListener('blur', suggOut); $('#sugg').addEventListener('focusout', suggOut);
 $('#sort').onchange = $('#k').onchange = runSearch;
 
 async function runSearch() {
@@ -275,7 +296,7 @@ async function runSearch() {
     $('#stats').classList.add('show');
     $('#statsTxt').textContent = S.sim ? `Poze similare cu „${S.sim.name}"${q ? ` și cu textul „${q}"` : ''} · ${r.ms} ms · poți scrie text în căutare ca să combini.`
       : `Interogare vectorizată local cu EmbeddingGemma 2 în ${r.ms} ms. Rezultate după similaritate cosine.`;
-    $('#statsCnt').textContent = `${S.items.length} fotografii potrivite`; setViewCount(S.items.length); if (q && !S.sim) addRecent(q);
+    $('#statsCnt').textContent = `Rezultate: ${poze(S.items.length)}`; setViewCount(S.items.length); if (q && !S.sim) addRecent(q);
     $('#nlIgnore').hidden = !r.parsed;
     if (r.parsed) $('#statsTxt').textContent = (r.parsed.clean ? `Căutare „${r.parsed.clean}" · ` : 'Doar perioada (fără potrivire semantică) · ') + `perioadă detectată în text: ${r.parsed.label} (aplicată ca filtru de dată)`;
     S.items.length ? showEmpty('') : showEmpty('Nicio fotografie găsită', 'Încearcă alt termen sau resetează filtrele.', 'Resetează căutarea', () => { S.place = null; S.person = null; S.tag = null; S.coll = null; S.sim = null; S.geo = null; $('#btnClr').click(); loadColl(); });

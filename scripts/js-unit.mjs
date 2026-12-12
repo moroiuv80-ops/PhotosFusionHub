@@ -150,13 +150,13 @@ const keySrc = js('viewer.js');
 const kStart = keySrc.indexOf("document.addEventListener('keydown', e => {");
 assert.ok(kStart >= 0, 'handlerul de taste nu mai e unde era');
 const keyCode = keySrc.slice(kStart, keySrc.indexOf('\n});', kStart) + 4);
-function makeKeys({ open = true, kind = 'image' } = {}) {
+function makeKeys({ open = true, kind = 'image', keys = true } = {}) {
   const calls = [], handlers = [];
   const spy = name => (...a) => calls.push([name, ...a]);
   const ctx = {
     document: { addEventListener: (t, f) => t === 'keydown' && handlers.push(f), activeElement: { tagName: 'BODY' }, querySelectorAll: () => [] },
     $: () => ({ classList: { contains: () => open } }),
-    S: { items: [{ kind }], cur: 0 }, Z: { full: false, slideshow: { active: false } }, CMP: { active: false },
+    keysOn: () => keys, S: { items: [{ kind }], cur: 0 }, Z: { full: false, slideshow: { active: false } }, CMP: { active: false },
     ...Object.fromEntries(['rotRotate', 'openLb', 'ssStop', 'lbToggleFull', 'lbToggleInfo', 'lbZoomBy', 'lbFit', 'lbZoomTo', 'ssToggle', 'cmpOpen', 'lbWake'].map(k => [k, spy(k)])),
   };
   run(keyCode, ctx);
@@ -181,6 +181,12 @@ await test('taste: r = dreapta, Shift+R = stânga (cum promite ajutorul), indife
   const k = makeKeys();
   k.press('r'); k.press('R', { shiftKey: true }); k.press('R'); /* Caps Lock fără Shift */ k.press('r', { shiftKey: true });
   assert.deepEqual(did(k, 'rotRotate').map(c => c[1]), [true, false, true, false]);
+});
+await test('taste (C21): cu scurtăturile cu o tastă dezactivate, literele/cifrele nu fac nimic, dar săgețile merg', () => {
+  const k = makeKeys({ keys: false });
+  for (const key of ['f', 'i', 'r', 'c', '+', '-', '0', '1']) k.press(key);
+  assert.deepEqual(k.calls, [], 'nicio literă/cifră');
+  k.press('ArrowRight'); assert.deepEqual(did(k, 'openLb').map(c => c[1]), [1]);
 });
 await test('taste: cu lightbox-ul închis tastele nu fac nimic', () => { const k = makeKeys({ open: false }); k.press('r'); k.press('ArrowRight'); assert.deepEqual(k.calls, []); });
 
@@ -268,6 +274,29 @@ await test('announce: același mesaj la rând se ignoră, rafalele se comasează
   await new Promise(r => setTimeout(r, 600)); assert.equal(live.textContent, 'B');
   live.textContent = ''; announce('B'); await new Promise(r => setTimeout(r, 600)); assert.equal(live.textContent, '', 'repetarea nu mai anunță');
   announce('C'); await new Promise(r => setTimeout(r, 600)); assert.equal(live.textContent, 'C');
+});
+
+// ---------- C17: plural românesc, mărimi și normalizarea pentru engleză ----------
+const pluralCode = between(js('core.js'), 'const fmtSize', 'const fmtEta', 'plural');
+const { poze, fisiere, fmtSize } = run(pluralCode + '; return { poze, fisiere, fmtSize };', { LOCALE: 'ro-RO' });
+await test('plural: 1 poză · 0 și 2–19 poze · de la 20 „de poze”', () => {
+  const got = [0, 1, 2, 5, 19, 20, 21, 100, 101, 119, 120, 1000].map(poze);
+  assert.deepEqual(got, ['0 poze', '1 poză', '2 poze', '5 poze', '19 poze', '20 de poze', '21 de poze', '100 de poze', '101 poze', '119 poze', '120 de poze', '1.000 de poze']);
+  assert.equal(fisiere(1), '1 fișier'); assert.equal(fisiere(3), '3 fișiere'); assert.equal(fisiere(25), '25 de fișiere');
+});
+await test('fmtSize: separator zecimal din limba curentă (1,50 GB în ro, 1.50 GB în en)', () => {
+  assert.equal(fmtSize(1.5 * 1073741824), '1,50 GB'); assert.equal(fmtSize(2048), '2 KB');
+  const en = run(pluralCode + '; return { fmtSize };', { LOCALE: 'en-GB' }).fmtSize;
+  assert.equal(en(1.5 * 1073741824), '1.50 GB');
+});
+const trCode = between(js('i18n.js'), 'const tr = (() => {', 'if (LANG !== ', 'tr');
+const trEn = run(trCode + '; return tr;', { LANG: 'en', I18N_EN: { '{} poze': '{1} photos', 'Alese: {} fișiere': 'Chosen: {1} files', '↑ {} poze noi — arată': '↑ {1} new photos — show', '↑ o poză nouă — arată': '↑ 1 new photo — show', 'Panou': 'Dashboard' } });
+await test('tr(en): formele românești de plural ajung la forma corectă în engleză', () => {
+  assert.equal(trEn('20 de poze'), '20 photos'); assert.equal(trEn('1 poză'), '1 photo'); assert.equal(trEn('5 poze'), '5 photos');
+  assert.equal(trEn('21 de poze'), '21 photos'); assert.equal(trEn('11 poze'), '11 photos'); assert.equal(trEn('1.000 de poze'), '1.000 photos');
+  assert.equal(trEn('Alese: 1 fișier'), 'Chosen: 1 file'); assert.equal(trEn('Alese: 12 fișiere'), 'Chosen: 12 files');
+  assert.equal(trEn('↑ 30 de poze noi — arată'), '↑ 30 new photos — show'); assert.equal(trEn('↑ o poză nouă — arată'), '↑ 1 new photo — show');
+  assert.equal(trEn('Panou'), 'Dashboard'); assert.equal(trEn('text fără intrare'), 'text fără intrare');
 });
 
 console.log(`\n${n} teste JS trecute`);

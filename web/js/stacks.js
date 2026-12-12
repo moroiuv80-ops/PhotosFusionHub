@@ -4,7 +4,7 @@ let stackSeq = 0;
 async function stackSelected() {
   const its = selItems();
   if (its.length < 2) { toast(tr('Alege cel puțin două poze pentru o stivă.'), 4000); return; }
-  try { await impPost('/api/stacks', { ids: its.map(i => i.id), cover: its[0].id, kind: 'manual' }); clearSel(); toast(tr('Stivă creată din ' + its.length + ' poze')); refilter(); }
+  try { await impPost('/api/stacks', { ids: its.map(i => i.id), cover: its[0].id, kind: 'manual' }); clearSel(); toast(tr('Stivă creată din ' + poze(its.length))); refilter(); }
   catch (e) { toast(e.message, 5000); }
 }
 // după o schimbare care poate desface stiva, ieșim din vizualizarea ei și reîncărcăm galeria
@@ -20,7 +20,7 @@ async function stackPanel(it) {
   let info; try { info = await api(`/api/photo/${it.id}/stack`); } catch (e) { return; }
   if (seq !== stackSeq || S.items[S.cur] !== it || !info) return;
   const n = info.members.length, isCover = info.cover === it.id, open = !!(S.stack && S.stack.id === info.id);
-  $('#lbStackTxt').textContent = tr(isCover ? 'Coperta unei stive de ' + n + ' poze.' : 'Face parte dintr-o stivă de ' + n + ' poze.');
+  $('#lbStackTxt').textContent = tr(isCover ? 'Coperta unei stive de ' + poze(n) + '.' : 'Face parte dintr-o stivă de ' + poze(n) + '.');
   $('#stkOpen').hidden = open; $('#stkCover').hidden = isCover;
   $('#stkOpen').onclick = () => { S.stack = { id: info.id, n }; clearSel(); closeLb(); renderActive(); refilter(); };
   $('#stkCover').onclick = async () => { try { await impPost(`/api/stacks/${info.id}/cover`, { photo_id: it.id }); closeLb(); toast(tr('Copertă schimbată')); refilter(); } catch (e) { toast(e.message, 5000); } };
@@ -53,7 +53,7 @@ async function stkLoad(reset) {
 }
 function stkGroup(g) {
   const box = el('div', 'dgrp'), head = el('div', 'row'), mem = el('div', 'dmembers'); let cover = g.ids[0];
-  head.append(el('b', '', tr((g.kind === 'pair' ? 'Pereche · ' : 'Rafală · ') + g.members.length + ' poze')), el('span', 'sub', tr(g.kind === 'pair' ? 'același nume, formate diferite' : 'poze făcute una după alta')));
+  head.append(el('b', '', tr((g.kind === 'pair' ? 'Pereche · ' : 'Rafală · ') + poze(g.members.length))), el('span', 'sub', tr(g.kind === 'pair' ? 'același nume, formate diferite' : 'poze făcute una după alta')));
   const paint = () => mem.querySelectorAll('.dmem').forEach(m => { m.classList.toggle('keep', +m.dataset.id === cover); m.querySelector('.rk span').textContent = tr(+m.dataset.id === cover ? 'Copertă' : ''); });
   g.members.forEach(m => {
     const c = el('div', 'dmem'); c.dataset.id = m.id; const img = el('img'); img.loading = 'lazy'; img.src = '/api/thumb/' + m.id; img.title = m.name;

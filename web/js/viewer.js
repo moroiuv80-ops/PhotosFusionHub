@@ -116,6 +116,7 @@ document.addEventListener('keydown', e => {
     if (!wideNav()) navToggle(false); hideSugg(); return;
   }
   if (e.ctrlKey || e.metaKey || e.altKey) return;   // Ctrl+R/F/S, Alt+← etc. sunt ale browserului: nu rotesc, nu comută, nu navighează
+  if (e.key.length === 1 && e.key !== ' ' && !keysOn()) return;   // scurtăturile cu o literă/cifră pot fi dezactivate; săgețile, Esc și Spațiu rămân
   if (CMP.active && !$('#lb').classList.contains('open') && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) {
     if (e.key === 'q' || e.key === 'Q') cmpNavLeft('L');
     else if (e.key === 'e' || e.key === 'E') cmpNavRight('L');
@@ -258,12 +259,12 @@ function rotGetDimensions() {
 function ssStart() {
   if (S.items.length <= 1) return;
   Z.slideshow.active = true; Z.slideshow.pausedByUser = false;
-  $('#ssPlay').classList.add('on'); $('#ssPlay').textContent = '⏸'; { const b = $('#ssPlay'); b.title = 'Oprește slideshow (Spațiu)'; b.setAttribute('aria-label', b.title); } ssScheduleNext();
+  $('#ssPlay').classList.add('on'); $('#ssPlay').textContent = '⏸'; { const b = $('#ssPlay'); b.title = 'Oprește prezentarea (Spațiu)'; b.setAttribute('aria-label', b.title); } ssScheduleNext();
 }
 function ssStop(userPause = false) {
   Z.slideshow.active = false; if (userPause) Z.slideshow.pausedByUser = true;
   if (Z.slideshow.timerId) { clearTimeout(Z.slideshow.timerId); Z.slideshow.timerId = null; }
-  $('#ssPlay').classList.remove('on'); $('#ssPlay').textContent = '▶'; { const b = $('#ssPlay'); b.title = 'Pornește slideshow (Spațiu)'; b.setAttribute('aria-label', b.title); }
+  $('#ssPlay').classList.remove('on'); $('#ssPlay').textContent = '▶'; { const b = $('#ssPlay'); b.title = 'Pornește prezentarea (Spațiu)'; b.setAttribute('aria-label', b.title); }
 }
 function ssToggle() {
   if (Z.slideshow.active) ssStop(true); else { ssStart(); lbWake(); }

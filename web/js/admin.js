@@ -2,7 +2,7 @@
 const TR = { offset: 0, total: 0, bytes: 0, days: 30, loading: false };
 function updateTrashLabels() { renderLib(); }
 function trashInfo() {
-  $('#trInfo').textContent = TR.total ? `${TR.total.toLocaleString(LOCALE)} fișiere · ${fmtSize(TR.bytes)} · ${TR.days > 0 ? 'se șterg definitiv după ' + TR.days + ' zile' : 'nu se golesc automat'}` : 'gol';
+  $('#trInfo').textContent = TR.total ? `${fisiere(TR.total)} · ${fmtSize(TR.bytes)} · ${TR.days > 0 ? 'se șterg definitiv după ' + TR.days + ' zile' : 'nu se golesc automat'}` : 'gol';
   $('#trEmpty').disabled = !TR.total; updateTrashLabels();
 }
 const VIEW_NAMES = { trash: 'Coș', events: 'Evenimente', space: 'Spațiu', people: 'Persoane', map: 'Hartă' };
@@ -63,15 +63,15 @@ async function trashRestore(ids) {
 }
 async function trashPurge(ids, text) {
   if (!await ask({ body: text + '\nAceastă acțiune NU se poate anula.', ok: 'Șterge definitiv', danger: true })) return false;
-  try { const r = await impPost('/api/trash/purge', { ids }); if (ids) trashRemoveLocal(ids); else trashLoad(true); toast(`${r.purged} fișiere șterse definitiv.`); return true; }
+  try { const r = await impPost('/api/trash/purge', { ids }); if (ids) trashRemoveLocal(ids); else trashLoad(true); toast(`Șterse definitiv: ${fisiere(r.purged)}.`); return true; }
   catch (e) { toast(e.message, 6000); return false; }
 }
 const trSel = () => S.items.filter(i => S.sel.has(i.id));
 $('#trBack').onclick = leaveView; $('#trSelMode').onclick = () => { if (S.selMode) clearSel(); else { S.selMode = true; updateSel(); } };
 $('#trDone').onclick = () => clearSel(); $('#trAll').onclick = () => { S.items.forEach(i => S.sel.add(i.id)); updateSel(); };
 $('#trRestore').onclick = () => { const its = trSel(); if (its.length) trashRestore(its.map(i => i.id)); };
-$('#trPurge').onclick = () => { const its = trSel(); if (its.length) trashPurge(its.map(i => i.id), `Ștergi DEFINITIV ${its.length} fișiere din coș?`); };
-const emptyTrash = () => { const n = (S.st && S.st.trash && S.st.trash.count) || TR.total; if (n) trashPurge(null, `Golești tot coșul? ${n.toLocaleString(LOCALE)} fișiere vor fi șterse DEFINITIV.`); };
+$('#trPurge').onclick = () => { const its = trSel(); if (its.length) trashPurge(its.map(i => i.id), `Ștergi DEFINITIV ${fisiere(its.length)} din coș?`); };
+const emptyTrash = () => { const n = (S.st && S.st.trash && S.st.trash.count) || TR.total; if (n) trashPurge(null, `Golești tot coșul? Se șterg DEFINITIV ${fisiere(n)}.`); };
 $('#trEmpty').onclick = emptyTrash; $('#btnTrash').onclick = () => { closeDash(); enterTrash(); };
 $('#ltRestore').onclick = async () => { const it = S.items[S.cur]; if (!it) return; const i = S.cur; if (await trashRestore([it.id]) && S.view === 'trash' && !S.items.includes(it)) { if (S.items.length) openTrashLb(Math.min(i, S.items.length - 1)); else closeLb(); } };
 $('#ltPurge').onclick = async () => { const it = S.items[S.cur]; if (!it) return; const i = S.cur; if (await trashPurge([it.id], `Ștergi DEFINITIV „${it.name}”?`) && !S.items.includes(it)) { if (S.items.length) openTrashLb(Math.min(i, S.items.length - 1)); else closeLb(); } };
@@ -79,7 +79,7 @@ $('#ltPurge').onclick = async () => { const it = S.items[S.cur]; if (!it) return
 // ---------- setări (indexare și automatizare) ----------
 function renderSettings(st) {
   if (!st) return;
-  const tr = S.st && S.st.trash; if (tr) $('#trashInfo').textContent = tr.count ? `Coș: ${tr.count.toLocaleString(LOCALE)} fișiere · ${fmtSize(tr.bytes)}` : 'Coșul e gol.';
+  const tr = S.st && S.st.trash; if (tr) $('#trashInfo').textContent = tr.count ? `Coș: ${fisiere(tr.count)} · ${fmtSize(tr.bytes)}` : 'Coșul e gol.';
   $('#setPlug').checked = st.plugged_only; $('#setPlugInfo').textContent = st.battery ? `(acum: ${st.battery.plugged ? 'la priză' : 'pe baterie'}, ${st.battery.percent}%)` : '(nu am detectat baterie)';
   $('#setLow').checked = st.low_priority; $('#setYield').checked = st.yield_to_user; $('#setWatch').checked = st.watch; $('#setWatch').disabled = !st.watch_available;
   if (document.activeElement !== $('#setSched')) $('#setSched').value = st.schedule || '';
@@ -174,7 +174,7 @@ async function refreshStatus() {
   updateVideoUI(s); liveGallery(s); renderSettings(s.settings); updateTrashLabels();
   const emb = sc.phase === 'indexing', fc = sc.phase === 'faces', tot = fc ? sc.faces_total : emb ? sc.embed_total : sc.total, dn = fc ? sc.faces_done : emb ? sc.embed_done : sc.done;   // două faze: adăugare în bibliotecă, apoi analiză
   const pct = tot ? Math.round(100 * dn / tot) :(sc.phase === 'done' ? 100 : 0);
-  $('#scanBar').style.width = pct + '%'; $('#btnStop').hidden = !sc.running; $('#btnScan').disabled = sc.running;
+  setBar($('#scanBar'), pct); $('#btnStop').hidden = !sc.running; $('#btnScan').disabled = sc.running;
   // etape separate: fețele (dacă sunt activate) și vectorii pentru căutare; câte poze nu sunt încă căutabile
   const set = s.settings || {}, back = s.pending_embed || 0;
   $('#btnFaces').hidden = !(set.faces && set.faces_models); $('#btnFaces').disabled = sc.running;
@@ -207,7 +207,7 @@ function impClose() { $('#imp').classList.remove('open'); }
 $('#btnImport').onclick = impOpen; $('#impClose').onclick = impClose;
 $('#imp').addEventListener('click', e => { if (e.target.id === 'imp') impClose(); });
 $('#impPick').onclick = () => $('#file').click();
-$('#file').onchange = e => { IMP.files = [...e.target.files]; e.target.value = ''; $('#impPickInfo').textContent = IMP.files.length ? `${IMP.files.length} fișiere alese` : ''; };
+$('#file').onchange = e => { IMP.files = [...e.target.files]; e.target.value = ''; $('#impPickInfo').textContent = IMP.files.length ? `Alese: ${fisiere(IMP.files.length)}` : ''; };
 
 async function uploadStaging(files) {
   const batch = [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2, '0')).join('');
@@ -253,7 +253,7 @@ function renderImport(st) {
   show('#impSetup', ph === 'idle' || ph === 'error'); show('#impProg', IMP.active); show('#impPrev', ph === 'ready'); show('#impDone', ph === 'done' || ph === 'cancelled');
   const msg = $('#impMsg'); msg.hidden = !(ph === 'error' && st.error); msg.textContent = st.error || '';
   if (IMP.active) {
-    const pct = st.total ? Math.round(100 * st.done / st.total) : 0; $('#impBar').style.width = pct + '%';
+    const pct = st.total ? Math.round(100 * st.done / st.total) : 0; setBar($('#impBar'), pct);
     $('#impProgTitle').textContent = ph === 'listing' ? 'Caut fișiere…' : ph === 'analyzing' ? 'Analizez fișierele (hash, dată EXIF)…' : (st.mode === 'move' ? 'Mut fișierele…' : 'Copiez fișierele…');
     $('#impProgDetail').textContent = `${st.done.toLocaleString(LOCALE)}/${st.total.toLocaleString(LOCALE)}` + (ph === 'copying' ? ` · ${fmtSize(st.bytes_done)} / ${fmtSize(st.bytes_total)}` : '');
   }
@@ -266,7 +266,7 @@ function renderImport(st) {
     if (s.n_folders > s.folders.length) fl.appendChild(el('div', '', `…și încă ${s.n_folders - s.folders.length} foldere`));
     if (s.folders.length) { box.append(el('div', 'sub', 'Foldere destinație (în Importate):')); box.append(fl); }
     const run = $('#impRun'); run.disabled = !s.to_import;
-    run.textContent = s.to_import ? `${st.mode === 'move' ? 'Mută' : 'Importă'} ${s.to_import.toLocaleString(LOCALE)} poze` : 'Nimic de importat';
+    run.textContent = s.to_import ? `${st.mode === 'move' ? 'Mută' : 'Importă'} ${poze(s.to_import)}` : 'Nimic de importat';
     if (st.mode === 'move' && !st.staging) box.append(el('div', 'sub', 'Mod „Mută”: originalele se șterg după verificarea copiei.'));
   }
   if (ph === 'done' || ph === 'cancelled') {
@@ -304,7 +304,7 @@ async function loadUsers() {
     r.roles.forEach(ro => { const o = el('option', '', ROLE_RO[ro] || ro); o.value = ro; sel.append(o); });
     sel.value = u.role;
     sel.onchange = async () => { try { await api(`/api/users/${u.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ role: sel.value }) }); toast('Rol actualizat', 2000); } catch (e) { toast(e.message); } loadUsers(); };
-    const last = el('span', 'sub', u.last_login ? 'ultima: ' + new Date(u.last_login * 1000).toLocaleString() : 'niciodată');
+    const last = el('span', 'sub', u.last_login ? 'ultima: ' + new Date(u.last_login * 1000).toLocaleString(LOCALE) : 'niciodată');
     const act = (label, fn) => { const b = el('button', 'btn sm', label); b.type = 'button'; b.onclick = fn; return b; };
     const patch = async body => { let ok = true; try { await api(`/api/users/${u.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); } catch (e) { ok = false; toast(e.message); } loadUsers(); return ok; };
     const ses = live.find(s => s.uid === u.id);

@@ -118,7 +118,7 @@ function renderProfile() {
   const p = FAM.by.get(FAM.id), body = $('#pprofBody'); if (!p) { closeProfile(); return; }
   $('#pprofTitle').textContent = personName(p);
   const ro = isViewer(), head = el('div', 'row pp-head'), who = el('div', 'pp-who'), acts = el('div', 'row pp-acts');   // vizitatorul: fișa doar de citire
-  who.append(el('b', '', personName(p)), el('div', 'sub', [famYears(p), p.photos ? `${p.photos.toLocaleString(LOCALE)} poze` : 'fără poze'].filter(Boolean).join(' · ')), acts);
+  who.append(el('b', '', personName(p)), el('div', 'sub', [famYears(p), p.photos ? poze(p.photos) : 'fără poze'].filter(Boolean).join(' · ')), acts);
   const av = avatar(p, 'pbig'); FAM.avatarEl = av; head.append(av, who);
   const tree = el('button', 'btn sm', 'Arbore'); tree.type = 'button'; tree.onclick = async () => { if (!await famLeave()) return; closeProfile(); openTree(p.id); }; acts.append(tree);
   if (p.photos) { const ph = el('button', 'btn sm', 'Arată pozele'); ph.type = 'button'; ph.onclick = async () => { if (await famLeave()) showPerson(p); }; acts.append(ph); }
@@ -233,15 +233,15 @@ async function famPlaces(p, box) {
   const span = (a, b) => !a ? '' : (!b || a.slice(0, 4) === b.slice(0, 4) ? (a === b ? fmtYm(a) : a.slice(0, 4)) : a.slice(0, 4) + '–' + b.slice(0, 4));
   const nCity = r.countries.reduce((s, c) => s + c.cities.length, 0);
   if (!r.countries.length) { box.replaceChildren(el('span', 'sub', 'Nicio locație cunoscută (pozele nu au GPS).')); return; }
-  const sum = el('div', 'sub loc-sum', [tr(`${nf(r.countries.length)} țări · ${nf(nCity)} localități`), tr(`${nf(r.total - r.no_place)} poze`)].join(' · '));
+  const sum = el('div', 'sub loc-sum', [tr(`${nf(r.countries.length)} țări · ${nf(nCity)} localități`), tr(poze(r.total - r.no_place))].join(' · '));
   const list = el('div', 'loc-list'); list.setAttribute('role', 'list'); list.setAttribute('aria-label', 'Locații vizitate');
   const rows = r.countries.map((c, i) => {
     const det = el('details', 'loc-c'), sm = el('summary'), cb = el('button', 'chip', c.country); det.setAttribute('role', 'listitem');
     det.open = i === 0 || nCity <= 12; det.dataset.open = det.open ? '1' : '';
     cb.type = 'button'; cb.title = 'Arată pozele din această țară'; cb.onclick = e => { e.preventDefault(); showPerson(p, { type: 'country', key: c.cc, label: c.country }); };
-    sm.append(cb, el('span', 'sub', [tr(`${nf(c.n)} poze`), span(c.first, c.last)].filter(Boolean).join(' · ')));
+    sm.append(cb, el('span', 'sub', [tr(poze(c.n)), span(c.first, c.last)].filter(Boolean).join(' · ')));
     const chips = el('div', 'loc-chips'), items = c.cities.map((t, j) => {
-      const b = el('button', 'chip loc-city', t.city); b.type = 'button'; b.title = [tr(`${nf(t.n)} poze`), span(t.first, t.last)].filter(Boolean).join(' · ');
+      const b = el('button', 'chip loc-city', t.city); b.type = 'button'; b.title = [tr(poze(t.n)), span(t.first, t.last)].filter(Boolean).join(' · ');
       b.append(el('span', 'loc-n', nf(t.n))); b.onclick = () => showPerson(p, { type: 'city', key: t.key, label: `${t.city}, ${c.country}` }); return { b, name: plain(t.city), j };
     });
     chips.append(...items.map(x => x.b));
@@ -261,7 +261,7 @@ async function famPlaces(p, box) {
     parts.push(q);
   }
   parts.push(list);
-  if (r.no_place) parts.push(el('span', 'sub', tr(`+ ${nf(r.no_place)} poze fără locație`)));
+  if (r.no_place) parts.push(el('span', 'sub', tr(`+ ${poze(r.no_place)} fără locație`)));
   box.replaceChildren(...parts);
 }
 const fmtYm = ym => new Date(+ym.slice(0, 4), +ym.slice(5, 7) - 1, 1).toLocaleDateString(LOCALE, { month: 'short', year: 'numeric' });

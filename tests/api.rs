@@ -19,7 +19,8 @@ async fn ui_status_and_defaults() {
     assert_eq!(r.headers["cache-control"], "no-cache");
     assert!(r.headers["content-security-policy"].to_str().unwrap().contains("frame-ancestors 'none'"));
     assert_eq!(r.headers["x-frame-options"], "DENY");
-    assert_eq!(get(&e, "/static/logo.png").await.status, 200);
+    let logo = get(&e, "/static/logo.png").await;
+    assert_eq!((logo.status, logo.headers["cache-control"].to_str().unwrap()), (200, "max-age=86400"));
     assert_eq!(get(&e, "/manifest.webmanifest").await.headers["content-type"], "application/manifest+json");
     assert_eq!(get(&e, "/favicon.ico").await.status, 200);
     assert_eq!(get(&e, "/nu-exista").await.status, 404);
@@ -523,15 +524,27 @@ async fn every_static_asset_referenced_by_the_ui_is_served() {
         let r = get(&e, part).await;
         assert_eq!(r.status, 200, "{part}");
         let ct = r.headers["content-type"].to_str().unwrap().to_string();
-        if part.ends_with(".js") {
-            assert!(ct.contains("javascript"), "{part}: {ct}");
-            assert_eq!(r.headers["cache-control"], "no-cache", "{part}");
+        let (file, query) = part.split_once('?').unwrap_or((part, ""));
+        if file.ends_with(".js") || file.ends_with(".css") {
+            // index.html pune `?v=<build>` pe fiecare css/js: cu `v` se ține un an, fără `v` se revalidează
+            assert!(query.starts_with("v="), "{part}: fără ?v=");
+            assert_eq!(r.headers["cache-control"], "public, max-age=31536000, immutable", "{part}");
+            assert_eq!(get(&e, file).await.headers["cache-control"], "no-cache", "{file}");
         }
-        if part.ends_with(".css") {
+        if file.ends_with(".js") {
+            assert!(ct.contains("javascript"), "{part}: {ct}");
+        }
+        if file.ends_with(".css") {
             assert!(ct.contains("text/css"), "{part}: {ct}");
         }
         n += 1;
     }
+    let id = html.split("?v=").nth(1).unwrap().split('"').next().unwrap();
+    assert!(html.split("?v=").skip(1).all(|p| p.starts_with(id)), "toate URL-urile au același ?v");
+    // dicționarul en nu e în lista de scripturi statice (se încarcă doar pentru engleză, din scriptul din <head>)
+    assert_eq!(html.matches("i18n-en.js").count(), 1, "i18n-en.js apare o singură dată, în scriptul din <head> (nu ca <script defer> fix)");
+    assert!(html.contains("<\\/script>"), "încărcarea condiționată trebuie să scape </script> în șirul JS");
+    assert_eq!(get(&e, &format!("/static/js/i18n-en.js?v={id}")).await.status, 200);
     assert!(n >= 10, "doar {n} resurse statice găsite"); // css + 7 scripturi + iconițe + logo
 }
 
@@ -542,7 +555,15 @@ async fn service_worker_and_maskable_icons_are_served() {
     assert_eq!(sw.status, 200);
     assert!(sw.headers["content-type"].to_str().unwrap().contains("javascript"));
     assert_eq!(sw.headers["cache-control"], "no-cache");
+    // pagina arătată când serverul e oprit: precache-uită de sw.js, servită și ea de server
+    let sw_src = String::from_utf8_lossy(&sw.body).into_owned();
+    assert!(sw_src.contains("/static/offline.html") && sw_src.contains("'skip'") && !sw_src.contains("skipWaiting())"), "sw.js: offline + actualizare cu acord");
+    let off = get(&e, "/static/offline.html").await;
+    assert_eq!(off.status, 200);
+    assert!(off.headers["content-type"].to_str().unwrap().starts_with("text/html"));
     let m = get(&e, "/manifest.webmanifest").await.json();
+    assert_eq!(m["id"], "/");
+    assert!(m["categories"].is_array() && m["orientation"] == "any");
     let maskable: Vec<&str> = m["icons"].as_array().unwrap().iter().filter(|i| i["purpose"] == "maskable").map(|i| i["src"].as_str().unwrap()).collect();
     assert_eq!(maskable.len(), 2);
     for src in maskable {

@@ -169,6 +169,28 @@ pub fn static_response(path: &str, cache: Option<&'static str>) -> Option<Respon
     static_response_for(&axum::http::HeaderMap::new(), path, cache)
 }
 
+/// Identificator al build-ului: hash peste toate fișierele din `web/`. Intră în `?v=` din URL-urile css/js ale lui index.html
+/// și în ETag-ul lui, deci orice schimbare de fișier schimbă URL-urile și pagina nu rămâne cu cod vechi din cache.
+fn build_id() -> String {
+    use sha2::{Digest, Sha256};
+    let mut names: Vec<_> = Assets::iter().collect();
+    names.sort();
+    let mut h = Sha256::new();
+    for n in names {
+        if let Some(f) = Assets::get(&n) {
+            h.update(n.as_bytes());
+            h.update(f.metadata.sha256_hash());
+        }
+    }
+    h.finalize().iter().take(6).map(|b| format!("{b:02x}")).collect()
+}
+
+/// `/static/…js|css"` → `/static/…js|css?v=<id>"`.
+fn version_urls(html: &str, id: &str) -> String {
+    static RE: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| regex::Regex::new(r#"(/static/[^"?]+\.(?:js|css))""#).unwrap());
+    RE.replace_all(html, format!("${{1}}?v={id}\"")).into_owned()
+}
+
 /// Ca `static_response`, plus `ETag` (hash-ul din `rust-embed`: se schimbă doar la un build nou), 304 la `If-None-Match`
 /// și gzip pentru text când clientul îl acceptă (pe LAN/VPN, 400 KB de JS/CSS devin ~100 KB).
 pub fn static_response_for(req: &axum::http::HeaderMap, path: &str, cache: Option<&'static str>) -> Option<Response> {
@@ -177,19 +199,25 @@ pub fn static_response_for(req: &axum::http::HeaderMap, path: &str, cache: Optio
     let mime = if path.ends_with(".webmanifest") { "application/manifest+json".to_string() } else { mime_guess::from_path(path).first_or_octet_stream().to_string() };
     let text = mime.starts_with("text/") || mime.contains("json") || mime.contains("javascript") || mime.contains("svg");
     let gzip = text && req.get(header::ACCEPT_ENCODING).and_then(|v| v.to_str().ok()).is_some_and(|v| v.contains("gzip"));
-    let hash: String = f.metadata.sha256_hash().iter().take(12).map(|b| format!("{b:02x}")).collect();
+    let versioned = path == "index.html"; // singura pagină care referă css/js; link-urile ei primesc `?v=`
+    let build = versioned.then(build_id);
+    let hash: String = build.clone().unwrap_or_else(|| f.metadata.sha256_hash().iter().take(12).map(|b| format!("{b:02x}")).collect());
     let etag = format!("\"{hash}{}\"", if gzip { "-gz" } else { "" });
     let mut r = if req.get(header::IF_NONE_MATCH).and_then(|v| v.to_str().ok()).is_some_and(|v| v.contains(&etag)) {
         let mut r = Response::new(axum::body::Body::empty());
         *r.status_mut() = StatusCode::NOT_MODIFIED;
         r
     } else {
+        let raw = match &build {
+            Some(id) => version_urls(&String::from_utf8_lossy(&f.data), id).into_bytes(),
+            None => f.data.into_owned(),
+        };
         let body = if gzip {
             let mut enc = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::new(6));
-            enc.write_all(&f.data).ok()?;
+            enc.write_all(&raw).ok()?;
             enc.finish().ok()?
         } else {
-            f.data.into_owned()
+            raw
         };
         let mut r = Response::new(axum::body::Body::from(body));
         r.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_str(&mime).ok()?);

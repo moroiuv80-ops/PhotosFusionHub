@@ -2,16 +2,17 @@
 // Româna e textul-sursă din HTML și JS. Pentru „en”, un observator înlocuiește textele (noduri de text și atribute title / placeholder /
 // aria-label / alt) după dicționarul din i18n-en.js, inclusiv pentru conținutul creat mai târziu de scripturi. Pentru „ro” nu face nimic.
 // shortcut: un text fără intrare în dicționar rămâne în română; de completat în i18n-en.js când apare unul nou.
-const LANG = (() => {
-  try { const s = localStorage.getItem('lang'); if (s === 'ro' || s === 'en') return s; } catch (e) {}
-  return (navigator.language || 'ro').toLowerCase().startsWith('ro') ? 'ro' : 'en';
-})();
+const LANG = document.documentElement.lang === 'en' ? 'en' : 'ro';   // decis de scriptul din <head> din index.html (care încarcă și i18n-en.js)
 const LOCALE = LANG === 'ro' ? 'ro-RO' : 'en-GB';
 document.documentElement.lang = LANG;
 
 const tr = (() => {
   if (LANG === 'ro') return s => s;
   const norm = s => s.replace(/[”"]/g, '"');
+  // formele românești de plural („20 de poze”, „1 poză”) se aduc la forma din dicționar („20 poze”); la ieșire „1 photos” devine „1 photo”
+  const SING = { poză: 'poze', fișier: 'fișiere', eveniment: 'evenimente' };
+  const plural = s => s.replace(/(\d) de (?=\p{L})/gu, '$1 ').replace(/(^|[^\d.,])1 (poză|fișier|eveniment)(?!\p{L})/gu, (_, a, w) => a + '1 ' + SING[w]);
+  const one = s => s.replace(/(^|[^\d.,])1 (photos|files|events)\b/g, (_, a, w) => a + '1 ' + w.slice(0, -1));
   const exact = new Map(), pats = [];
   for (const [k, v] of Object.entries(I18N_EN)) {
     if (!k.includes('{}')) { exact.set(norm(k), v); continue; }
@@ -27,13 +28,14 @@ const tr = (() => {
     const lead = s.match(/^\s*/)[0], tail = s.match(/\s*$/)[0], core = s.trim();
     let r = cache.get(core);
     if (r === undefined) {
-      const k = norm(core);
+      const k = plural(norm(core));
       r = exact.get(k) ?? null;
       if (r === null) for (const p of pats) {
         if (!k.includes(p.lit)) continue;
         const m = p.re.exec(k);
         if (m) { r = p.out.replace(/\{(\d)\}/g, (_, i) => m[+i] ?? ''); break; }
       }
+      if (r !== null) r = one(r);
       if (cache.size > 5000) cache.clear();
       cache.set(core, r);
     }

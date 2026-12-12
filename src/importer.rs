@@ -226,7 +226,7 @@ impl ImportJob {
         }
         let first = self.cfg.get_folders().into_iter().next().unwrap_or_default();
         if !Path::new(&first).is_dir() {
-            return Err(verr(format!("Primul folder scanat nu există ({first}). Adaugă un folder valid în Panou Local AI.")));
+            return Err(verr(format!("Primul folder scanat nu există ({first}). Adaugă un folder valid în Panou.")));
         }
         let root = self.cfg.import_root();
         if inside(Path::new(&source), &root) {

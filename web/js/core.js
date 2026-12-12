@@ -53,7 +53,18 @@ function toast(msg, ms = 3500) {
 function toastRelease() { toastHold = false; const n = toastQ.shift(); if (n) toast(n[0], n[1]); }
 // eroare neprinsă dintr-un buton (fetch fără try/catch): apare ca mesaj, nu rămâne tăcută în consolă
 window.addEventListener("unhandledrejection", e => { const m = e.reason && e.reason.message; if (m) { e.preventDefault(); toast(m, 5000); } });
-const fmtSize = b => b > 1073741824 ? (b / 1073741824).toFixed(2) + ' GB' : b > 1048576 ? (b / 1048576).toFixed(2) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
+const fmtSize = b => {
+  const f = (x, u) => x.toLocaleString(LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ' + u;   // „1,50 GB” în română, „1.50 GB” în engleză
+  return b > 1073741824 ? f(b / 1073741824, 'GB') : b > 1048576 ? f(b / 1048576, 'MB') : Math.max(1, Math.round(b / 1024)) + ' KB';
+};
+// Plural românesc (româna e textul-sursă; i18n.js îl normalizează pentru engleză): 1 poză · 0 și 2–19 poze · de la 20 „de poze”
+// bară de progres: lățimea + valoarea pentru cititoarele de ecran (părintele .prog are role=progressbar)
+const setBar = (i, pct) => { i.style.width = pct + '%'; i.parentNode.setAttribute('aria-valuenow', Math.round(pct)); };
+// scurtături cu o singură tastă (WCAG 2.1.4): se pot dezactiva din fereastra „Scurtături de tastatură”
+const keysOn = () => { try { return localStorage.getItem('pfh_keys') !== 'off'; } catch (e) { return true; } };
+const PLR = new Intl.PluralRules('ro');
+const nr = (n, one, many) => { const c = PLR.select(n); return Number(n).toLocaleString(LOCALE) + ' ' + (c === 'one' ? one : c === 'few' ? many : 'de ' + many); };
+const poze = n => nr(n, 'poză', 'poze'), fisiere = n => nr(n, 'fișier', 'fișiere');
 const fmtEta = s => s == null ? '—' : s >= 3600 ? `${Math.floor(s / 3600)}h ${Math.floor(s % 3600 / 60)}m` : s >= 60 ? `${Math.floor(s / 60)}m ${s % 60}s` : s + 's';
 
 // ---------- temă ----------

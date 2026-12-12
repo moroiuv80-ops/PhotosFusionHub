@@ -17,11 +17,14 @@ try {
     for ($i = 0; $i -lt 40; $i++) { try { Invoke-WebRequest "http://127.0.0.1:$Port/api/status" -UseBasicParsing | Out-Null; break } catch { Start-Sleep -Milliseconds 500 } }
     $log = Join-Path $tmp "chrome.log"
     foreach ($lang in "ro", "en") {
-        & $browser --headless=new --disable-gpu --user-data-dir="$tmp\profile-$lang" --lang=$lang --enable-logging=stderr --v=0 --virtual-time-budget=8000 --dump-dom "http://127.0.0.1:$Port/" 2> $log | Out-Null
+        $dom = & $browser --headless=new --disable-gpu --user-data-dir="$tmp\profile-$lang" --lang=$lang --enable-logging=stderr --v=0 --virtual-time-budget=8000 --dump-dom "http://127.0.0.1:$Port/" 2> $log | Out-String
         $errs = Select-String -Path $log -Pattern "CONSOLE" | Where-Object { $_.Line -notmatch "autocomplete" }
         Write-Host "== $lang : $(@($errs).Count) erori în consolă"
         $errs | ForEach-Object { Write-Host $_.Line }
         if ($errs) { $script:bad = $true }
+        # dicționarul en se încarcă doar în engleză: textul trebuie tradus (en) / rămas în română (ro)
+        $want = if ($lang -eq "en") { "Skip to content" } else { "Sari la con" }
+        if ($dom -notmatch [regex]::Escape($want) -or $dom -notmatch "<html lang=.$lang.") { Write-Host "== $lang : lipsește `"$want`" sau lang=$lang"; $script:bad = $true }
     }
 } finally {
     Stop-Process -Id $srv.Id -Force

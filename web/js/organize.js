@@ -18,7 +18,7 @@ async function dupTab(tab) {
 async function refreshDup() {
   let s; try { s = await api('/api/duplicates/status'); } catch (e) { return null; }
   if (DUP.tab !== 'near') return s;
-  $('#dupBar').style.width = (s.total ? Math.round(100 * s.done / s.total) : (s.finished ? 100 : 0)) + '%';
+  setBar($('#dupBar'), s.total ? Math.round(100 * s.done / s.total) : (s.finished ? 100 : 0));
   $('#dupScan').disabled = s.running; $('#dupCancel').hidden = !s.running;
   $('#dupStat').textContent = s.running ? `Compar ${s.done.toLocaleString(LOCALE)}/${s.total.toLocaleString(LOCALE)} poze (prag ${s.threshold})…`
     : s.error ? s.error : s.finished ? `${s.n_groups} grupuri la prag ${s.threshold} · ${s.seconds}s (rezultatele rămân până la o nouă căutare)` : 'Apasă „Caută”.';
@@ -37,7 +37,7 @@ async function dupLoad(reset) {
 }
 function dupGroup(g) {
   const box = el('div', 'dgrp'), head = el('div', 'row'), mem = el('div', 'dmembers'); let keep = g.keep;
-  head.append(el('b', '', `${g.kind === 'exact' ? 'Identice' : 'Asemănătoare'} · ${g.members.length} poze`), el('span', 'sub', g.kind === 'near' ? `similaritate minimă ${(g.score * 100).toFixed(1)}%` : 'același conținut'));
+  head.append(el('b', '', `${g.kind === 'exact' ? 'Identice' : 'Asemănătoare'} · ${poze(g.members.length)}`), el('span', 'sub', g.kind === 'near' ? `similaritate minimă ${(g.score * 100).toFixed(1)}%` : 'același conținut'));
   const paint = () => mem.querySelectorAll('.dmem').forEach(m => { m.classList.toggle('keep', +m.dataset.id === keep); m.querySelector('.rk span').textContent = +m.dataset.id === keep ? 'Se păstrează' : 'Se exclude'; });
   g.members.forEach(m => {
     const c = el('div', 'dmem'); c.dataset.id = m.id; const img = el('img'); img.loading = 'lazy'; img.src = '/api/thumb/' + m.id; img.title = 'Deschide imaginea întreagă'; img.onclick = e => { e.stopPropagation(); window.open('/api/image/' + m.id, '_blank', 'noopener'); };
@@ -76,22 +76,22 @@ async function eventsLoad(reset) {
   try {
     const r = await api(`/api/events?gap=${$('#evGap').value}&min=${$('#evMin').value}&km=${$('#evKm').value}&trip=${$('#evTrip').value}&video=${$('#evVid').checked ? 1 : 0}&offset=${EV.offset}&limit=40`); if (S.view !== 'events') return;
     EV.total = r.total; EV.offset += 40; const frag = document.createDocumentFragment(); r.items.forEach(e => frag.appendChild(makeEventCard(e))); grid.appendChild(frag);
-    $('#evGeoNote').textContent = r.gps_pending ? `Se citește locația pentru ${r.gps_pending.toLocaleString(LOCALE)} poze; reîncarcă în câteva secunde.`
+    $('#evGeoNote').textContent = r.gps_pending ? `Se citește locația pentru ${poze(r.gps_pending)}; reîncarcă în câteva secunde.`
       : (!r.geo ? 'Numele orașelor lipsesc: rulează „python download_geonames.py” o dată (cu internet).' : '');
     EV.hidden = r.hidden; evInfo();
     showEmpty(r.total ? '' : 'Niciun eveniment', 'Încearcă o pauză mai lungă sau un minim mai mic de poze.');
   } catch (e) { toast(e.message, 5000); } finally { EV.loading = false; }
 }
 function evInfo() {
-  $('#evInfo').textContent = EV.total ? tr(`${EV.total.toLocaleString(LOCALE)} evenimente`) + (EV.hidden ? ' · ' + tr(`${EV.hidden.toLocaleString(LOCALE)} ascunse: au deja album`) : '') : tr('niciun eveniment la aceste setări');
+  $('#evInfo').textContent = EV.total ? tr(nr(EV.total, 'eveniment', 'evenimente')) + (EV.hidden ? ' · ' + tr(`${EV.hidden.toLocaleString(LOCALE)} ascunse: au deja album`) : '') : tr('niciun eveniment la aceste setări');
 }
 function makeEventCard(e) {
   const c = el('div', 'card ev'), th = el('div', 'thumb'), img = el('img'), title = fmtRange(e);
-  img.loading = 'lazy'; img.alt = title; img.src = '/api/thumb/' + e.cover; fadeIn(img); th.appendChild(img); th.appendChild(el('div', 'score', `${e.n} poze`));
+  img.loading = 'lazy'; img.alt = title; img.src = '/api/thumb/' + e.cover; fadeIn(img); th.appendChild(img); th.appendChild(el('div', 'score', poze(e.n)));
   const m = el('div', 'meta'), act = el('div', 'row'), mk = el('button', 'btn sm', 'Creează album');
   const where = e.place ? (e.place.name || `${e.place.lat.toFixed(3)}, ${e.place.lon.toFixed(3)}`) : '';
   mk.onclick = async ev => { ev.stopPropagation(); const n = await askText('Numele albumului:', { value: [where, title, e.hint].filter(Boolean).join(' · '), ok: 'Creează' }); if (!n) return;
-    try { const r = await impPost('/api/events/album', { name: n.trim(), t0: e.t0, t1: e.t1, video: $('#evVid').checked }); toast(`Album creat cu ${r.added} poze.`); loadColl();
+    try { const r = await impPost('/api/events/album', { name: n.trim(), t0: e.t0, t1: e.t1, video: $('#evVid').checked }); toast(`Album creat cu ${poze(r.added)}.`); loadColl();
       c.remove(); EV.total--; EV.offset--; EV.hidden++; evInfo(); if (!grid.children.length) eventsLoad(true);   // sugestia cu album iese din listă (offset-ul scade ca pagina următoare să nu sară un eveniment)
     } catch (err) { toast(err.message, 5000); } };
   act.appendChild(mk); m.append(el('h4', '', title), el('div', 'date', [e.place ? '📍 ' + where : '', e.hint ? '#' + e.hint : ''].filter(Boolean).join('  ') || ' '), act); c.append(th, m);
@@ -125,7 +125,7 @@ function renderSpace(rep) {
   const dup = rep.duplicates, rrow = (txt, label, fn) => { const r = el('div', 'rrow'), b = el('button', 'btn sm', label); b.onclick = fn; r.append(el('span', '', txt), b); return r; };
   const rec = sec('Spațiu recuperabil',
     rrow(dup.groups ? `${dup.extra_files.toLocaleString(LOCALE)} copii identice în ${dup.groups.toLocaleString(LOCALE)} grupuri: ${fmtSize(dup.extra_bytes)}` : 'Nu există duplicate identice.', 'Revizuiește duplicatele', dupOpen),
-    rrow(rep.trash.count ? `Coș: ${rep.trash.count.toLocaleString(LOCALE)} fișiere, ${fmtSize(rep.trash.bytes)}` : 'Coșul e gol.', 'Deschide coșul', enterTrash));
+    rrow(rep.trash.count ? `Coș: ${fisiere(rep.trash.count)}, ${fmtSize(rep.trash.bytes)}` : 'Coșul e gol.', 'Deschide coșul', enterTrash));
   const maxOf = rows => Math.max(...rows.map(r => r.bytes), 1), grid2 = el('div', 'cards4'); grid2.style.gridTemplateColumns = 'repeat(auto-fit,minmax(320px,1fr))';
   grid2.append(sec('Pe ani', barList(rep.years, 'year', maxOf(rep.years))), sec('Pe formate', barList(rep.formats, 'format', maxOf(rep.formats))),
     sec('Pe foldere (primul nivel)', barList(rep.folders, 'folder', maxOf(rep.folders))), sec('Subfoldere cele mai mari', barList(rep.subfolders, 'folder', maxOf(rep.subfolders))));
@@ -229,10 +229,11 @@ function initShell() {
 // ajutor + scurtături globale
 const helpToggle = v => $('#help').classList.toggle('open', v);
 $('#btnHelp').onclick = () => helpToggle(true); $('#helpClose').onclick = () => helpToggle(false); $('#help').addEventListener('click', e => { if (e.target.id === 'help') helpToggle(false); });
+{ const k = $('#keysOn'); k.checked = keysOn(); k.onchange = () => { try { localStorage.setItem('pfh_keys', k.checked ? 'on' : 'off'); } catch (e) {} }; }
 document.addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) { if (e.key === 'Escape') { hideSugg(); document.activeElement.blur(); } return; }
-  if (document.querySelector('.overlay.open')) return;
+  if (document.querySelector('.overlay.open') || !keysOn()) return;
   if (e.key === '/') { e.preventDefault(); $('#q').focus(); } else if (e.key === 'b' || e.key === 'B') navToggle(); else if (e.key === '?') helpToggle(true);
 });
 

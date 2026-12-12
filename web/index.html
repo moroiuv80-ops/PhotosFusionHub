@@ -9,7 +9,10 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#0f172a">
 <meta name="color-scheme" content="dark light">
-<script>try { var t = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'); document.documentElement.dataset.theme = t; } catch (e) {}</script>
+<script>try { var t = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'); document.documentElement.dataset.theme = t; document.querySelector('meta[name=theme-color]').content = t === 'dark' ? '#0f172a' : '#f1f5f9'; } catch (e) {}</script>
+<script>/* limba se decide aici, o singură dată; dicționarul en se încarcă doar pentru engleză (i18n.js citește html[lang]) */
+try { var l; try { l = localStorage.getItem('lang'); } catch (e) {} if (l !== 'ro' && l !== 'en') l = (navigator.language || 'ro').toLowerCase().indexOf('ro') === 0 ? 'ro' : 'en';
+  document.documentElement.lang = l; if (l === 'en') document.write('<script defer src="/static/js/i18n-en.js"><\/script>'); } catch (e) {}</script>
 <link rel="stylesheet" href="/static/css/app.css">
 </head>
 <body>
@@ -23,7 +26,7 @@
     <input id="q" type="text" autocomplete="off" placeholder="Caută: „câine pe plajă”, „vara 2023 munte”…   ( / )" enterkeyhint="search" spellcheck="false">
     <div class="tail"><button class="clr" id="btnClr" hidden><span id="icClr" style="display:flex"></span></button>
       <button class="btn pri sm" id="btnSearch"><span id="icSearch" style="display:flex"></span>Caută</button></div>
-    <div id="sugg"></div>
+    <div id="sugg" role="group" aria-label="Sugestii de căutare"></div>
   </div>
   <div class="hactions">
     <span class="dot" id="mDot" role="img" aria-label="Model: se încarcă…" title="Model: se încarcă…" style="flex:none"></span>
@@ -153,7 +156,7 @@
 <!-- Panou Local AI -->
 <div class="overlay" id="dash"><div class="modal">
   <div class="mh"><div class="row" style="gap:10px"><span class="ic-purple" style="display:flex" id="icCpu2"></span>
-    <div><b>Panou control Local AI</b><div class="sub">EmbeddingGemma 2 multimodal · căutare vectorială exactă (rulează pe calculatorul tău)</div></div></div>
+    <div><b>Panou</b><div class="sub">EmbeddingGemma 2 multimodal · căutare vectorială exactă (rulează pe calculatorul tău)</div></div></div>
     <button class="iconbtn" id="dashClose" aria-label="Închide"><span id="icX1" style="display:flex"></span></button></div>
   <div class="tabs" id="dashTabs" role="tablist" aria-label="Secțiunile panoului">
     <button class="tab" role="tab" id="dtStare" data-k="Stare" aria-controls="dpStare" aria-selected="true" type="button">Stare</button>
@@ -172,7 +175,7 @@
     <div class="box">
       <div class="row" style="justify-content:space-between"><b style="display:flex;gap:6px;align-items:center"><span id="icFolderS" style="color:var(--acc2);display:flex"></span>Scanare și indexare</b>
         <span class="mono sub" id="scanStatus">Inactiv</span></div>
-      <div class="prog"><i id="scanBar"></i></div>
+      <div class="prog" role="progressbar" aria-label="Progres scanare" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="scanBar"></i></div>
       <div class="row" style="justify-content:space-between"><span class="sub mono" id="scanDetail">—</span>
         <span class="row" style="gap:8px"><button class="btn sm bad" id="btnStop" hidden><span id="icStop" style="display:flex"></span>Oprește</button>
         <button class="btn sm" id="btnFaces" hidden title="Analizează doar fețele (persoanele), fără să calculeze vectorii pentru căutare">Analizează fețele</button>
@@ -278,7 +281,7 @@
       <div><button class="btn pri" id="impAnalyze">Analizează</button> <span class="sub">Nimic nu se scrie până nu confirmi previzualizarea.</span></div>
     </div>
     <div id="impProg" class="col" hidden>
-      <b id="impProgTitle"></b><div class="prog"><i id="impBar"></i></div><div class="sub mono" id="impProgDetail"></div>
+      <b id="impProgTitle"></b><div class="prog" role="progressbar" aria-label="Progres import" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="impBar"></i></div><div class="sub mono" id="impProgDetail"></div>
       <div><button class="btn sm bad" id="impStop">Anulează</button></div>
     </div>
     <div id="impPrev" class="col" hidden>
@@ -305,9 +308,9 @@
       <span id="rotIndicator" class="mono" hidden>0°</span>
       <button class="iconbtn" id="zOut" title="Micșorează ( − )" aria-label="Micșorează ( − )"><span id="icZm" style="display:flex"></span></button><span id="zPct" class="mono">100%</span>
       <button class="iconbtn" id="zIn" title="Mărește ( + )" aria-label="Mărește ( + )"><span id="icZp" style="display:flex"></span></button>
-      <button class="btn sm" id="zFit" title="Potrivește în fereastră ( 0 )">Fit</button><button class="btn sm" id="z11" title="Mărime reală, 100% ( 1 )">1:1</button>
-      <button class="iconbtn" id="ssPlay" title="Pornește slideshow (Spațiu)" aria-label="Pornește slideshow (Spațiu)">▶</button>
-      <button class="iconbtn" id="ssSettings" title="Setări slideshow" aria-label="Setări slideshow">⚙</button>
+      <button class="btn sm" id="zFit" title="Potrivește în fereastră ( 0 )">Potrivește</button><button class="btn sm" id="z11" title="Mărime reală, 100% ( 1 )">1:1</button>
+      <button class="iconbtn" id="ssPlay" title="Pornește prezentarea (Spațiu)" aria-label="Pornește prezentarea (Spațiu)">▶</button>
+      <button class="iconbtn" id="ssSettings" title="Setări prezentare" aria-label="Setări prezentare">⚙</button>
       <button class="iconbtn" id="zFull" title="Ecran complet ( F )" aria-label="Ecran complet ( F )"><span id="icFs" style="display:flex"></span></button>
       <button class="iconbtn on" id="zInfo" title="Arată / ascunde detaliile ( I )" aria-label="Arată / ascunde detaliile ( I )"><span id="icIn" style="display:flex"></span></button></div>
     <div id="ssOverlay" class="lbctl">
@@ -326,7 +329,7 @@
   </div>
   <div class="side" id="lbSide">
     <div><div class="row" style="justify-content:space-between"><span class="row" style="gap:6px"><button class="iconbtn heartbtn" id="lbFav" title="Favorită" aria-label="Favorită"></button><button class="iconbtn" id="lbArchive" title="Arhivează" aria-label="Arhivează"></button><span class="mono" id="lbId" style="color:var(--acc2);font-size:12px"></span></span><span class="sub" id="lbDate"></span></div>
-      <h3 id="lbTitle" style="margin:4px 0 0;word-break:break-word"></h3></div>
+      <h3 id="lbTitle" translate="no" style="margin:4px 0 0;word-break:break-word"></h3></div>
     <div class="simbox" id="lbSim"><span style="display:flex;gap:6px;align-items:center"><span id="icSp2" style="display:flex"></span>Potrivire semantică</span><b class="mono" id="lbSimV"></b></div>
     <div><label>Locație</label><div class="loc" id="lbLoc"></div><button class="btn sm" id="btnMeta" style="margin-top:6px" title="Scrie data și locația în fișier (EXIF)">Setează data/locația…</button></div>
     <div><label>Etichete</label><div id="lbTags"></div>
@@ -399,7 +402,7 @@
     <div id="dupNearCtl" class="box" hidden>
       <div class="row" style="gap:10px"><label class="sub" for="dupThr">Prag de similaritate</label><input type="range" id="dupThr" min="0.70" max="0.99" step="0.01" value="0.95"><b class="mono" id="dupThrV">0.95</b>
         <button class="btn pri sm" id="dupScan">Caută</button><button class="btn sm bad" id="dupCancel" hidden>Anulează</button><button class="btn sm" id="dupCalBtn" title="Vezi ce înseamnă fiecare scor pe pozele tale">Calibrează pragul</button></div>
-      <div class="prog"><i id="dupBar"></i></div><div class="sub mono" id="dupStat">—</div>
+      <div class="prog" role="progressbar" aria-label="Progres comparare" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="dupBar"></i></div><div class="sub mono" id="dupStat">—</div>
       <div id="dupCal" class="col" hidden></div>
       <div class="sub">Prag mare = doar poze foarte apropiate (rafale, versiuni redimensionate). Prag mic = mai multe grupuri, inclusiv scene asemănătoare. Pragul bun depinde de colecția ta: începe de la 0.95 și coboară treptat.</div>
     </div>
@@ -413,8 +416,8 @@
     <div style="display:flex;align-items:center;gap:12px">
       <b>Comparare</b>
       <button class="btn sm" id="cmpSwap">↔ Inversează</button>
-      <button class="chip" id="cmpSync">Zoom sincronizat</button>
-      <button class="chip on" id="cmpInfo">Info</button>
+      <button class="chip" id="cmpSync">Mărire sincronizată</button>
+      <button class="chip on" id="cmpInfo">Detalii</button>
       <span id="cmpZoom" class="mono" style="font-size:12px;color:var(--dim)">100%</span>
     </div>
     <button class="iconbtn" id="cmpClose" aria-label="Închide"><span id="icX6" style="display:flex"></span></button>
@@ -450,15 +453,15 @@
 <div class="overlay" id="help"><div class="modal" style="max-width:640px">
   <div class="mh"><b>Scurtături de tastatură</b><button class="iconbtn" id="helpClose" aria-label="Închide"><span id="icX8" style="display:flex"></span></button></div>
   <div class="mb">
+    <label class="box" style="display:flex;gap:10px;align-items:flex-start;cursor:pointer"><input type="checkbox" id="keysOn" checked style="margin-top:3px"><span><b>Scurtături cu o singură tastă</b><br><span class="sub">Debifează dacă tastezi cu comenzi vocale sau apeși taste din greșeală. Săgețile, Esc și Spațiu rămân active în vizualizare.</span></span></label>
     <div class="box"><b>General</b><div class="det" style="grid-template-columns:70px 1fr;font-size:12px"><b>/</b><span>caută (mută cursorul în bara de căutare)</span><b>B</b><span>arată / ascunde bara de navigare</span><b>?</b><span>această fereastră</span><b>Ctrl / Shift + click</b><span>selectează poze (Shift = interval)</span></div></div>
-    <div class="box"><b>Vizualizare imagine</b><div class="det" style="grid-template-columns:70px 1fr;font-size:12px"><b>← →</b><span>poza precedentă / următoare (oprește slideshow)</span><b>+ −</b><span>mărește / micșorează (și roata mouse-ului)</span><b>0 / 1</b><span>potrivit în fereastră / mărime reală (100%)</span><b>Spațiu</b><span>pornește / oprește slideshow</span><b>R</b><span>rotește dreapta (90°)</span><b>Shift+R</b><span>rotește stânga (90°)</span><b>C</b><span>compară cu poza următoare</span><b>F</b><span>full view / ecran complet</span><b>I</b><span>arată / ascunde detaliile</span><b>Dublu-click</b><span>zoom rapid; trage pentru a muta imaginea</span><b>Esc</b><span>ieși din full view / închide</span></div></div>
-    <div class="box"><b>Comparare</b><div class="det" style="grid-template-columns:70px 1fr;font-size:12px"><b>Q / E</b><span>navigare imagine stânga (←/→)</span><b>A / D</b><span>navigare imagine dreapta (←/→)</span><b>S</b><span>zoom sincronizat on/off</span><b>X</b><span>inversează stânga ↔ dreapta</span><b>I</b><span>arată / ascunde informații fișier</span><b>Roată</b><span>zoom independent pe fiecare parte</span><b>Trage</b><span>panoramare independentă</span><b>Esc</b><span>închide compararea</span></div></div>
+    <div class="box"><b>Vizualizare imagine</b><div class="det" style="grid-template-columns:70px 1fr;font-size:12px"><b>← →</b><span>poza precedentă / următoare (oprește prezentarea)</span><b>+ −</b><span>mărește / micșorează (și roata mouse-ului)</span><b>0 / 1</b><span>potrivit în fereastră / mărime reală (100%)</span><b>Spațiu</b><span>pornește / oprește prezentarea</span><b>R</b><span>rotește dreapta (90°)</span><b>Shift+R</b><span>rotește stânga (90°)</span><b>C</b><span>compară cu poza următoare</span><b>F</b><span>full view / ecran complet</span><b>I</b><span>arată / ascunde detaliile</span><b>Dublu-click</b><span>zoom rapid; trage pentru a muta imaginea</span><b>Esc</b><span>ieși din full view / închide</span></div></div>
+    <div class="box"><b>Comparare</b><div class="det" style="grid-template-columns:70px 1fr;font-size:12px"><b>Q / E</b><span>navigare imagine stânga (←/→)</span><b>A / D</b><span>navigare imagine dreapta (←/→)</span><b>S</b><span>mărire sincronizată pornit/oprit</span><b>X</b><span>inversează stânga ↔ dreapta</span><b>I</b><span>arată / ascunde informații fișier</span><b>Roată</b><span>zoom independent pe fiecare parte</span><b>Trage</b><span>panoramare independentă</span><b>Esc</b><span>închide compararea</span></div></div>
   </div></div></div>
 
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="live" class="sr" role="status" aria-live="polite"></div>
 
-<script defer src="/static/js/i18n-en.js"></script>
 <script defer src="/static/js/i18n.js"></script>
 <script defer src="/static/js/core.js"></script>
 <script defer src="/static/js/dialog.js"></script>

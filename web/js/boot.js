@@ -76,5 +76,15 @@ if (matchMedia('(pointer:fine)').matches) $('#q').focus();   // pe telefon nu: a
 $('#sort').value = 'similarity'; initShell(); loadColl(); loadSaved(); loadGallery(true); refreshStatus(); refreshImport(); loadPeople(); BOOTED = true;
 
 // ---------- service worker (doar pe localhost / HTTPS; în rest browserul îl refuză și aplicația merge normal) ----------
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+if ('serviceWorker' in navigator) {
+  // o versiune nouă a service worker-ului așteaptă acceptul tău (sw.js nu mai face skipWaiting singur): toast cu „Reîncarcă”
+  const had = !!navigator.serviceWorker.controller;
+  const offer = w => toastAction('Versiune nouă disponibilă', 'Reîncarcă', () => w.postMessage('skip'), 60000);
+  navigator.serviceWorker.register('/sw.js').then(reg => {
+    if (reg.waiting && had) offer(reg.waiting);
+    reg.addEventListener('updatefound', () => { const w = reg.installing; w && w.addEventListener('statechange', () => { if (w.state === 'installed' && had) offer(w); }); });
+  }).catch(() => {});
+  let reloading = false;   // prima instalare (clients.claim) nu reîncarcă pagina
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !reloading) { reloading = true; location.reload(); } });
+}
 

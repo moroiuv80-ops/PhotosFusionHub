@@ -146,6 +146,13 @@ function mapDraw() {
 }
 const mapLater = () => { if (!MAP.raf) MAP.raf = requestAnimationFrame(mapDraw); };
 function mapBind(cv) {
+  cv.tabIndex = 0; cv.setAttribute('role', 'application'); cv.setAttribute('aria-label', 'Hartă: săgeți pentru deplasare, + și − pentru mărire');
+  cv.addEventListener('keydown', e => {   // tastatura: deplasare cu săgeți (80 px), mărire cu + / −
+    const st = 80 / mapScale();
+    if (e.key === 'ArrowLeft') MAP.cx -= st; else if (e.key === 'ArrowRight') MAP.cx += st; else if (e.key === 'ArrowUp') MAP.cy -= st; else if (e.key === 'ArrowDown') MAP.cy += st;
+    else if (e.key === '+' || e.key === '=') MAP.z = Math.min(14, MAP.z + .5); else if (e.key === '-' || e.key === '_') MAP.z = Math.max(0, MAP.z - .5); else return;
+    e.preventDefault(); mapLater();
+  });
   cv.addEventListener('wheel', e => {
     e.preventDefault(); const r = cv.getBoundingClientRect(), sc = mapScale(), mx = (e.clientX - r.left - r.width / 2) / sc + MAP.cx, my = (e.clientY - r.top - r.height / 2) / sc + MAP.cy;
     MAP.z = Math.max(0, Math.min(14, MAP.z - e.deltaY * 0.0015)); const s2 = mapScale();

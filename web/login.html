@@ -53,6 +53,17 @@
   <div id="err" role="alert"></div>
 </form>
 <script>
+// limba: aceeași alegere ca în aplicație (localStorage 'lang'; implicit după limba browserului). Mesajele venite de la server rămân în română.
+const EN = {
+  'PhotoFusionHub — autentificare': 'PhotoFusionHub — sign in',
+  'Acces din rețea. Introdu utilizatorul și parola primite de la administrator.': 'Network access. Enter the username and password you got from the administrator.',
+  'Utilizator': 'Username', 'Lasă gol dacă folosești parola comună.': 'Leave empty if you use the shared password.',
+  'Parolă': 'Password', 'Intră': 'Sign in', 'Autentificarea a eșuat.': 'Sign-in failed.', 'Nu mă pot conecta la server.': 'Cannot reach the server.' };
+let L; try { L = localStorage.getItem('lang'); } catch (_) {}
+if (L !== 'ro' && L !== 'en') L = (navigator.language || 'ro').toLowerCase().startsWith('ro') ? 'ro' : 'en';
+document.documentElement.lang = L;
+const t = s => (L === 'en' && EN[s]) || s;
+if (L === 'en') { document.title = t(document.title); document.querySelectorAll('p, label, .hint, button').forEach(e => { e.textContent = t(e.textContent.trim()); }); }
 const f = document.getElementById('f'), err = document.getElementById('err'), go = document.getElementById('go'), pw = document.getElementById('pw');
 f.addEventListener('submit', async e => {
   e.preventDefault(); err.textContent = ''; pw.removeAttribute('aria-invalid'); go.disabled = true;
@@ -61,8 +72,8 @@ f.addEventListener('submit', async e => {
                                           body: JSON.stringify({ username: document.getElementById('un').value, password: document.getElementById('pw').value }) });
     let d = null; try { d = await r.json(); } catch (_) {}
     if (r.ok) { location.replace('/'); return; }
-    err.textContent = (d && d.detail) || 'Autentificarea a eșuat.'; pw.setAttribute('aria-invalid', 'true'); pw.focus();
-  } catch (_) { err.textContent = 'Nu mă pot conecta la server.'; }
+    err.textContent = (d && d.detail) || t('Autentificarea a eșuat.'); pw.setAttribute('aria-invalid', 'true'); pw.focus();
+  } catch (_) { err.textContent = t('Nu mă pot conecta la server.'); }
   go.disabled = false;
 });
 </script>

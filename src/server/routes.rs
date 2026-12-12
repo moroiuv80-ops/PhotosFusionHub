@@ -108,9 +108,14 @@ pub async fn index_page(headers: axum::http::HeaderMap) -> Response {
     static_response_for(&headers, "index.html", Some("no-cache")).unwrap_or_else(|| ApiError::not_found("index.html lipsește").into_response())
 }
 
-pub async fn static_file(headers: axum::http::HeaderMap, Path(path): Path<String>) -> Response {
-    // css/js: revalidare la fiecare încărcare (după o actualizare nu rămâne cod vechi în cache)
-    let cache = (path.ends_with(".js") || path.ends_with(".css")).then_some("no-cache");
+pub async fn static_file(headers: axum::http::HeaderMap, Path(path): Path<String>, axum::extract::RawQuery(query): axum::extract::RawQuery) -> Response {
+    // css/js cu `?v=<build>` (îl pune index.html): URL-ul se schimbă la fiecare build, deci se ține un an; fără `v`, revalidare la fiecare încărcare
+    let versioned = query.is_some_and(|q| q.split('&').any(|p| p.starts_with("v=")));
+    let cache = if path.ends_with(".js") || path.ends_with(".css") {
+        Some(if versioned { "public, max-age=31536000, immutable" } else { "no-cache" })
+    } else {
+        path.ends_with(".png").then_some("max-age=86400") // sigle și iconițe
+    };
     static_response_for(&headers, &path, cache).unwrap_or_else(|| ApiError::not_found("Not Found").into_response())
 }
 
