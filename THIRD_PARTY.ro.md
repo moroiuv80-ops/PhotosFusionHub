@@ -17,7 +17,7 @@
   aplicația e de uz familial; dacă o oferi altora (inclusiv prin rețea), le datorezi sursa completă sub aceeași licență.
 * **Brevete:** HEVC/H.265 (HEIC/HEIF) și H.264 pot fi acoperite de brevete terțe. Decodorul HEIC (`heic`) acordă doar
   drepturi de autor, nu licențe de brevet. Folosește aceste formate conform legislației și licențelor din jurisdicția ta.
-* **Biblioteci Rust** (axum, tokio, rusqlite/SQLite, image, tokenizers, ort, notify, zip, scrypt, rayon, chrono etc.) —
+* **Biblioteci Rust** (axum, tokio, rusqlite/SQLite, image, tokenizers, ort, notify, zip, scrypt, rayon, chrono, rustls, rcgen etc.) —
   licențe permisive (MIT / Apache-2.0 / BSD); lista completă: `cargo tree`.
 * **Interfața web** (`web/`) provine din aplicația Python PhotoFusionHub și nu are dependențe externe (fără CDN).
 

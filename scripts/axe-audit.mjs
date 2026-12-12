@@ -62,7 +62,7 @@ async function startServer(port, extraEnv = {}, photos = true) {
   if (!existsSync(bin)) throw new Error(`nu găsesc ${bin}: rulează cargo build`);
   const dir = join(tmp, 'srv' + port); mkdirSync(join(dir, 'data'), { recursive: true }); mkdirSync(join(dir, 'photos'), { recursive: true });
   if (photos) for (let i = 0; i < 3; i++) writeFileSync(join(dir, 'photos', `poza${i + 1}.png`), png(96, 64, i));
-  const p = spawn(bin, [], { env: { ...process.env, DATA_DIR: join(dir, 'data'), PHOTOS_DIR: join(dir, 'photos'), PORT: String(port), ...extraEnv }, stdio: 'ignore' });
+  const p = spawn(bin, [], { env: { ...process.env, DATA_DIR: join(dir, 'data'), PHOTOS_DIR: join(dir, 'photos'), PORT: String(port), LAN_ACCESS: '0', TLS_AUTO: '0', ...extraEnv }, stdio: 'ignore' });
   procs.push(p);
   for (let i = 0; i < 60; i++) { try { await fetch(`http://127.0.0.1:${port}/manifest.webmanifest`); return; } catch { await sleep(500); } }
   throw new Error('serverul de test nu a pornit');

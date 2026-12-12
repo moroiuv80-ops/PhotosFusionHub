@@ -24,6 +24,9 @@ if errorlevel 1 (
 )
 
 rem deschide browserul după ce serverul a apucat să pornească
-start "" cmd /c "timeout /t 3 >nul & start http://127.0.0.1:8000"
+rem adresa reală (http sau https, portul din PORT/.env)
+set "PFHURL=http://127.0.0.1:8000"
+for /f "delims=" %%u in ('"%PFH%" url 2^>nul') do set "PFHURL=%%u"
+start "" cmd /c "timeout /t 3 >nul & start %PFHURL%"
 "%PFH%" serve
 pause

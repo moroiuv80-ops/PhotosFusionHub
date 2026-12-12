@@ -114,7 +114,7 @@ Off by default: this is biometric and personal data. Administrators and editors 
 * **Roles:** administrator (everything), editor (organises, cannot delete photos) and viewer (read only).
 * **Network access** (off by default): a shared password or accounts; sessions, lock-out after 5 failed attempts; an account has a single active session, closed after inactivity; the administrator sees and can revoke them. Logins are recorded in `data\access.log`.
 * **Profile:** name, password change, language (Romanian/English) and theme, saved per account.
-* **HTTPS** optional (`TLS_CERT`, `TLS_KEY`). The last active administrator cannot be deleted or disabled.
+* **HTTPS** automatic with network access: a self-signed certificate is generated in `data\tls` (or use your own with `TLS_CERT`, `TLS_KEY`). The last active administrator cannot be deleted or disabled.
 
 ## Data safety
 

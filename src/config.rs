@@ -100,6 +100,8 @@ pub struct Config {
     /// HTTPS opțional: certificat + cheie privată în format PEM (`TLS_CERT` / `TLS_KEY`); ambele sau niciuna
     pub tls_cert: Option<PathBuf>,
     pub tls_key: Option<PathBuf>,
+    /// Certificatul e auto-semnat și îl generează aplicația (`data/tls/`): `LAN_ACCESS=1` fără `TLS_CERT`/`TLS_KEY`; `TLS_AUTO=0` îl oprește.
+    pub tls_auto: bool,
     pub access_password: String,
     pub lan_readonly: bool,
     pub lan_session_hours: f64,
@@ -146,7 +148,7 @@ impl Config {
         }
     }
 
-    /// Serverul rulează pe HTTPS (certificat și cheie setate).
+    /// Serverul rulează pe HTTPS (certificat și cheie setate, ale utilizatorului sau generate automat).
     pub fn tls(&self) -> bool {
         self.tls_cert.is_some() && self.tls_key.is_some()
     }
@@ -154,6 +156,12 @@ impl Config {
     /// Schema URL a aplicației: determină verificarea `Origin` și atributul `Secure` al cookie-ului de sesiune.
     pub fn scheme(&self) -> &'static str {
         if self.tls() { "https" } else { "http" }
+    }
+
+    /// Adresa la care se deschide aplicația din browser (0.0.0.0 devine 127.0.0.1).
+    pub fn public_url(&self) -> String {
+        let host = if self.host == "0.0.0.0" { "127.0.0.1" } else { &self.host };
+        format!("{}://{}:{}", self.scheme(), host, self.port)
     }
 
     /// Cale relativă: se caută întâi în folderul curent, apoi lângă executabil (ca instalarea portabilă să meargă din orice folder).
@@ -172,6 +180,10 @@ impl Config {
         let model_dir = Self::near_exe(env_str("MODEL_DIR").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("models").join("embeddinggemma-2")));
         let onnx_dir = Self::near_exe(env_str("ONNX_DIR").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("models").join("onnx")));
         let lan_access = env_flag("LAN_ACCESS", false);
+        let (tls_cert, tls_key) = (env_str("TLS_CERT"), env_str("TLS_KEY"));
+        let tls_auto = lan_access && tls_cert.is_none() && tls_key.is_none() && env_flag("TLS_AUTO", true);
+        let auto = |f: &str| tls_auto.then(|| data_dir.join("tls").join(f));
+        let (auto_cert, auto_key) = (auto("cert.pem"), auto("key.pem"));
         let default_host = if lan_access { "0.0.0.0" } else { "127.0.0.1" };
         let cpus = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(2);
         Self {
@@ -190,8 +202,9 @@ impl Config {
                 .unwrap_or_default(),
             lan_access,
             local_auto_admin: env_str("LOCAL_AUTO_ADMIN").as_deref() != Some("0"),
-            tls_cert: env_str("TLS_CERT").map(|p| Self::near_exe(PathBuf::from(p))),
-            tls_key: env_str("TLS_KEY").map(|p| Self::near_exe(PathBuf::from(p))),
+            tls_cert: tls_cert.map(|p| Self::near_exe(PathBuf::from(p))).or(auto_cert),
+            tls_key: tls_key.map(|p| Self::near_exe(PathBuf::from(p))).or(auto_key),
+            tls_auto,
             access_password: env_str("ACCESS_PASSWORD").unwrap_or_default(),
             lan_readonly: env_str("LAN_READONLY").as_deref() != Some("0"),
             lan_session_hours: env_parse("LAN_SESSION_HOURS", 12.0),

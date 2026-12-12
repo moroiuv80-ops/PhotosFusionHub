@@ -114,7 +114,7 @@ Oprite implicit: sunt date biometrice și personale. Administratorul și editoru
 * **Roluri:** administrator (tot), editor (organizează, nu șterge poze) și vizitator (doar citește).
 * **Acces din rețea** (oprit implicit): parolă comună sau conturi; sesiuni, blocare după 5 încercări greșite; un cont are o singură sesiune activă, închisă după inactivitate; administratorul le vede și le poate revoca. Loginurile se înregistrează în `data\access.log`.
 * **Profil:** nume, schimbarea parolei, limba (română/engleză) și tema, salvate pe cont.
-* **HTTPS** opțional (`TLS_CERT`, `TLS_KEY`). Ultimul administrator activ nu poate fi șters sau dezactivat.
+* **HTTPS** automat la accesul din rețea: se generează un certificat auto-semnat în `data\tls` (sau folosești al tău cu `TLS_CERT`, `TLS_KEY`). Ultimul administrator activ nu poate fi șters sau dezactivat.
 
 ## Siguranța datelor
 

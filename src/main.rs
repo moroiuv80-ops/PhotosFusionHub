@@ -28,6 +28,8 @@ enum Cmd {
         #[arg(long, value_name = "FIȘIER")]
         save_vectors: Option<std::path::PathBuf>,
     },
+    /// Afișează adresa la care pornește aplicația (http sau https, după configurare); o folosesc run.bat și run-portable.bat
+    Url,
     /// Operații cu modelul ONNX
     Model {
         #[command(subcommand)]
@@ -64,6 +66,10 @@ fn main() -> Result<()> {
             std::process::exit(code);
         }
         Cmd::Model { cmd: ModelCmd::Verify } => std::process::exit(pfh::model_verify::run(&cfg)?),
+        Cmd::Url => {
+            println!("{}", cfg.public_url());
+            Ok(())
+        }
         Cmd::Scan => scan(cfg),
         Cmd::Search { query, k, sort, no_nl } => search_cmd(cfg, &query.join(" "), k, &sort, !no_nl),
         Cmd::Serve => {

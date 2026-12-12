@@ -11,7 +11,7 @@ $browser = @("$env:ProgramFiles\Google\Chrome\Application\chrome.exe", "${env:Pr
 if (-not $browser) { throw "nu găsesc Chrome sau Edge" }
 $tmp = Join-Path ([IO.Path]::GetTempPath()) ("pfh-smoke-" + [guid]::NewGuid().ToString("N"))
 New-Item -ItemType Directory "$tmp\data", "$tmp\photos", "$tmp\profile" | Out-Null
-$env:DATA_DIR = "$tmp\data"; $env:PHOTOS_DIR = "$tmp\photos"; $env:PORT = $Port
+$env:DATA_DIR = "$tmp\data"; $env:PHOTOS_DIR = "$tmp\photos"; $env:PORT = $Port; $env:LAN_ACCESS = "0"; $env:TLS_AUTO = "0"   # independent de .env-ul local (altfel LAN_ACCESS=1 ar porni HTTPS)
 $srv = Start-Process target\debug\pfh.exe -PassThru -WindowStyle Hidden
 try {
     for ($i = 0; $i -lt 40; $i++) { try { Invoke-WebRequest "http://127.0.0.1:$Port/api/status" -UseBasicParsing | Out-Null; break } catch { Start-Sleep -Milliseconds 500 } }

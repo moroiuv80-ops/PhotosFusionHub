@@ -30,3 +30,4 @@ pub mod search;
 pub mod stacks;
 pub mod op_error;
 pub mod store;
+pub mod tls;

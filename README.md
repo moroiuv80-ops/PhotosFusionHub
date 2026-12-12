@@ -101,7 +101,8 @@ Set variables in `.env` (copy `.env.example`) or in the environment. Precedence:
 | `ACCESS_PASSWORD`, `LAN_READONLY`, `LAN_SESSION_HOURS` | — / `1` / `12` | network access |
 | `LOCAL_AUTO_ADMIN` | `1` | `0` = connections from this machine also need to log in (**required behind a reverse proxy on the same machine**) |
 | `SESSION_IDLE_MINUTES` | `30` | network sessions close after this much inactivity (`0` = off) |
-| `TLS_CERT`, `TLS_KEY` | — | HTTPS: PEM certificate and private key (both or neither) |
+| `TLS_CERT`, `TLS_KEY` | — | your own HTTPS certificate: PEM certificate and private key (both or neither) |
+| `TLS_AUTO` | `1` | with `LAN_ACCESS=1` and no `TLS_CERT`/`TLS_KEY`, the app generates its own self-signed certificate (`0` = plain HTTP) |
 | `EMBED_DIM`, `IMAGE_SOFT_TOKENS` | `768`, `140` | **do not change** once you have an index: old vectors become incomparable |
 | `BATCH_SIZE`, `PREP_WORKERS`, `ORT_THREADS` | `8`, min(4, CPU), `0` (all) | indexing speed and CPU load |
 | `VIDEO`, `FFMPEG_PATH`, `FFPROBE_PATH` | `1`, from `PATH` | video support |
@@ -125,7 +126,7 @@ pfh model verify                # verify the model files' hashes
 
 * Listens on `127.0.0.1` only by default. `Host` (DNS rebinding), `Origin`, `Sec-Fetch-Site` and an `X-PFH` header (CSRF) are checked, plus CSP and anti-clickjacking headers.
 * Network access (`LAN_ACCESS=1`) requires a password or accounts, uses `HttpOnly`/`SameSite=Strict` sessions, locks out after 5 failed attempts and is read-only by default. Each account has at most one active session; logins are logged to `data/access.log`.
-* HTTPS is optional (`TLS_CERT`/`TLS_KEY`). Without it, in network mode the password travels unencrypted: for access beyond your local network use HTTPS, a VPN or an HTTPS proxy.
+* **HTTPS:** with `LAN_ACCESS=1` the app serves HTTPS by itself. On first start it generates a self-signed certificate in `data/tls/` (valid for `localhost`, this computer's name and network address, and `ALLOWED_HOSTS`); the browser asks for an exception once. It is renewed 30 days before expiring, and regenerated when those names change. Use `TLS_CERT`/`TLS_KEY` for your own certificate, or `TLS_AUTO=0` for plain HTTP (only behind a VPN or an HTTPS proxy). With HTTPS on, plain `http://` requests to the same port are not answered: open the `https://` address (`pfh url` prints it; `run.bat` uses it). HSTS is deliberately not sent, because with a self-signed certificate it would make the browser exception impossible.
 * **Reverse proxy on the same machine** (nginx, Caddy...): set `LOCAL_AUTO_ADMIN=0`. Connections from this machine are administrator without logging in, and a local proxy's clients all arrive from `127.0.0.1` (nginx's default config adds no `X-Forwarded-*` headers), so without it everyone behind the proxy would be an administrator. Also list the public name in `ALLOWED_HOSTS`.
 * Passwords are stored with scrypt. Local paths are hidden from users without administrator rights.
 * Deletions in the UI move the file into a trash inside the scanned folder (30 days by default). In "library" mode the file is not touched; it just leaves the library.

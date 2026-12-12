@@ -17,7 +17,7 @@
   if you offer the application to others (including over a network), you owe them the complete source under the same licence.
 * **Patents:** HEVC/H.265 (HEIC/HEIF) and H.264 may be covered by third-party patents. The HEIC decoder (`heic`) grants copyright
   rights only, not patent licences. Use these formats in accordance with the law and licences of your jurisdiction.
-* **Rust libraries** (axum, tokio, rusqlite/SQLite, image, tokenizers, ort, notify, zip, scrypt, rayon, chrono, etc.):
+* **Rust libraries** (axum, tokio, rusqlite/SQLite, image, tokenizers, ort, notify, zip, scrypt, rayon, chrono, rustls, rcgen, etc.):
   permissive licences (MIT / Apache-2.0 / BSD); the full list: `cargo tree`.
 * **Web interface** (`web/`): it comes from the Python PhotoFusionHub application and has no external dependencies (no CDN).
 

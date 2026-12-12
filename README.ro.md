@@ -100,7 +100,8 @@ Variabilele se pun în `.env` (copiază `.env.example`) sau în mediu. Preceden�
 | `ACCESS_PASSWORD`, `LAN_READONLY`, `LAN_SESSION_HOURS` | — / `1` / `12` | acces din rețea |
 | `LOCAL_AUTO_ADMIN` | `1` | `0` = și conexiunile de pe această mașină trebuie să se autentifice (**obligatoriu în spatele unui proxy invers de pe aceeași mașină**) |
 | `SESSION_IDLE_MINUTES` | `30` | sesiunea din rețea se închide după inactivitate (`0` = oprit) |
-| `TLS_CERT`, `TLS_KEY` | — | HTTPS: certificat și cheie privată PEM (ambele sau niciuna) |
+| `TLS_CERT`, `TLS_KEY` | — | certificatul tău HTTPS: certificat și cheie privată PEM (ambele sau niciuna) |
+| `TLS_AUTO` | `1` | cu `LAN_ACCESS=1` și fără `TLS_CERT`/`TLS_KEY`, aplicația își generează un certificat auto-semnat (`0` = HTTP simplu) |
 | `EMBED_DIM`, `IMAGE_SOFT_TOKENS` | `768`, `140` | **nu le schimba** după ce ai un index: vectorii vechi devin incomparabili |
 | `BATCH_SIZE`, `PREP_WORKERS`, `ORT_THREADS` | `8`, min(4, CPU), `0` (toate) | viteza de indexare și încărcarea procesorului |
 | `VIDEO`, `FFMPEG_PATH`, `FFPROBE_PATH` | `1`, din `PATH` | videoclipuri |
@@ -124,7 +125,7 @@ pfh model verify                # verifică hash-urile fișierelor modelului
 
 * Implicit ascultă doar pe `127.0.0.1`. Sunt verificate `Host` (DNS rebinding), `Origin`, `Sec-Fetch-Site` și antetul `X-PFH` (CSRF), plus CSP și antete anti-clickjacking.
 * Accesul din rețea (`LAN_ACCESS=1`) cere parolă sau conturi, are sesiuni `HttpOnly`/`SameSite=Strict`, blocare după 5 încercări greșite și, implicit, doar citire. Fiecare cont are cel mult o sesiune activă; loginurile se scriu în `data/access.log`.
-* HTTPS e opțional (`TLS_CERT`/`TLS_KEY`). Fără el, în modul rețea parola circulă necriptat: pentru acces din afara rețelei locale folosește HTTPS, un VPN sau un proxy HTTPS.
+* **HTTPS:** cu `LAN_ACCESS=1` aplicația servește singură HTTPS. La prima pornire generează un certificat auto-semnat în `data/tls/` (valabil pentru `localhost`, numele și adresa din rețea ale calculatorului și `ALLOWED_HOSTS`); browserul cere o singură dată o excepție. Se reînnoiește cu 30 de zile înainte să expire și se regenerează când se schimbă aceste nume. Pentru un certificat propriu folosește `TLS_CERT`/`TLS_KEY`; `TLS_AUTO=0` dă HTTP simplu (doar în spatele unui VPN sau al unui proxy HTTPS). Cu HTTPS pornit, cererile `http://` simple pe același port nu primesc răspuns: deschide adresa `https://` (o afișează `pfh url`, o folosește `run.bat`). HSTS nu se trimite intenționat, fiindcă la un certificat auto-semnat ar face imposibilă excepția din browser.
 * **Proxy invers pe aceeași mașină** (nginx, Caddy...): setează `LOCAL_AUTO_ADMIN=0`. Conexiunile de pe această mașină sunt administrator fără login, iar clienții unui proxy local vin toți de la `127.0.0.1` (configurația implicită nginx nu adaugă antete `X-Forwarded-*`), deci fără setare oricine din spatele proxy-ului ar fi administrator. Trece numele public și în `ALLOWED_HOSTS`.
 * Parolele sunt păstrate cu scrypt. Căile locale sunt ascunse utilizatorilor fără drepturi de administrator.
 * Ștergerile din interfață mută fișierul într-un coș din folderul scanat (implicit 30 de zile). În modul „library” fișierul nu se atinge, doar iese din bibliotecă.

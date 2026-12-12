@@ -357,8 +357,14 @@ pub async fn run(cfg: Arc<Config>) -> Result<()> {
     if cfg.tls_cert.is_some() != cfg.tls_key.is_some() {
         anyhow::bail!("HTTPS: setează ȘI TLS_CERT, ȘI TLS_KEY (certificat și cheie privată PEM), sau niciuna.");
     }
+    if cfg.tls_auto {
+        match crate::tls::ensure_self_signed(&cfg) {
+            Ok(true) => log("HTTPS: am generat un certificat auto-semnat în data/tls/. La prima deschidere browserul cere o excepție (e normal pentru un certificat propriu)."),
+            Ok(false) => log("HTTPS: certificat auto-semnat din data/tls/."),
+            Err(e) => anyhow::bail!("HTTPS: nu pot genera certificatul auto-semnat ({e:#}). Pune TLS_CERT și TLS_KEY sau TLS_AUTO=0."),
+        }
+    }
     let addr = format!("{}:{}", cfg.host, cfg.port);
-    let shown_host = if cfg.host == "0.0.0.0" { "127.0.0.1" } else { &cfg.host };
     // înainte de a porni watcher-ul: o eroare de configurare (port ocupat, certificat greșit) nu lasă thread-uri în fundal
     enum Listener {
         Plain(tokio::net::TcpListener),
@@ -379,11 +385,11 @@ pub async fn run(cfg: Arc<Config>) -> Result<()> {
     } else {
         Listener::Plain(tokio::net::TcpListener::bind(&addr).await.map_err(|e| anyhow::anyhow!("nu pot asculta pe {addr}: {e}"))?)
     };
-    log(format!("Server pornit: {}://{}:{}", cfg.scheme(), shown_host, cfg.port));
+    log(format!("Server pornit: {}", cfg.public_url()));
     if cfg.lan_access {
         log("Acces din rețea PORNIT (vezi ACCESS_PASSWORD / conturi).");
         if !cfg.tls() {
-            log("Atenție: fără HTTPS parola circulă necriptat în rețea. Setează TLS_CERT și TLS_KEY sau folosește un VPN.");
+            log("Atenție: TLS_AUTO=0 și fără TLS_CERT/TLS_KEY: parola circulă necriptat în rețea. Folosește HTTPS, un VPN sau un proxy HTTPS.");
         }
     }
     if !cfg.local_auto_admin {
