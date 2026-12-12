@@ -133,7 +133,7 @@ try {
   await connect(); await send('Page.enable'); await send('Runtime.enable');
   if (argUrl) { await appStates(argUrl); } else {
     await startServer(8201); await appStates('http://127.0.0.1:8201/');
-    await startServer(8202, { LOCAL_AUTO_ADMIN: '0', ACCESS_PASSWORD: 'parola-de-test-1234' });   // fără admin local: „/” servește pagina de login
+    await startServer(8202, { LAN_ACCESS: '1', LOCAL_AUTO_ADMIN: '0', ACCESS_PASSWORD: 'parola-de-test-1234' });   // fără admin local: „/” servește pagina de login; LAN_ACCESS explicit, altfel pe un mediu fără .env răspunde cu JSON de refuz
     await startServer(8203, {}, false);   // bibliotecă goală: ghidul de prima rulare
     for (const tema of ['dark', 'light']) { await goto('http://127.0.0.1:8203/'); await ev(`setTheme('${tema}', false); 0`); await sleep(1500); await audit('prima rulare', tema); }
     for (const tema of ['dark', 'light']) { await goto('http://127.0.0.1:8202/'); await ev(`document.documentElement.dataset.theme = '${tema}'; 0`); await sleep(300); await audit('login', tema); }
