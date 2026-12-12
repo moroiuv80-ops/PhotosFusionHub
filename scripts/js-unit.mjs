@@ -150,14 +150,15 @@ const keySrc = js('viewer.js');
 const kStart = keySrc.indexOf("document.addEventListener('keydown', e => {");
 assert.ok(kStart >= 0, 'handlerul de taste nu mai e unde era');
 const keyCode = keySrc.slice(kStart, keySrc.indexOf('\n});', kStart) + 4);
-function makeKeys({ open = true, kind = 'image', keys = true } = {}) {
+function makeKeys({ open = true, kind = 'image', keys = true, zoomed = false } = {}) {
   const calls = [], handlers = [];
   const spy = name => (...a) => calls.push([name, ...a]);
   const ctx = {
     document: { addEventListener: (t, f) => t === 'keydown' && handlers.push(f), activeElement: { tagName: 'BODY' }, querySelectorAll: () => [] },
     $: () => ({ classList: { contains: () => open } }),
     keysOn: () => keys, S: { items: [{ kind }], cur: 0 }, Z: { full: false, slideshow: { active: false } }, CMP: { active: false },
-    ...Object.fromEntries(['rotRotate', 'openLb', 'ssStop', 'lbToggleFull', 'lbToggleInfo', 'lbZoomBy', 'lbFit', 'lbZoomTo', 'ssToggle', 'cmpOpen', 'lbWake'].map(k => [k, spy(k)])),
+    PAN_KEYS: { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }, lbZoomed: () => zoomed,
+    ...Object.fromEntries(['rotRotate', 'openLb', 'ssStop', 'lbToggleFull', 'lbToggleInfo', 'lbZoomBy', 'lbFit', 'lbZoomTo', 'ssToggle', 'cmpOpen', 'lbWake', 'lbPanBy'].map(k => [k, spy(k)])),
   };
   run(keyCode, ctx);
   assert.equal(handlers.length, 1);
@@ -187,6 +188,13 @@ await test('taste (C21): cu scurtăturile cu o tastă dezactivate, literele/cifr
   for (const key of ['f', 'i', 'r', 'c', '+', '-', '0', '1']) k.press(key);
   assert.deepEqual(k.calls, [], 'nicio literă/cifră');
   k.press('ArrowRight'); assert.deepEqual(did(k, 'openLb').map(c => c[1]), [1]);
+});
+await test('taste (C19, 2.5.7): cu poza mărită săgețile mută imaginea (nu schimbă poza); la fit navighează; la video nu mută', () => {
+  const z = makeKeys({ zoomed: true });
+  z.press('ArrowRight'); z.press('ArrowUp');
+  assert.deepEqual(did(z, 'lbPanBy'), [['lbPanBy', 1, 0], ['lbPanBy', 0, -1]]); assert.equal(did(z, 'openLb').length, 0);
+  const f = makeKeys(); f.press('ArrowDown'); assert.equal(did(f, 'lbPanBy').length, 0);
+  const v = makeKeys({ zoomed: true, kind: 'video' }); v.press('ArrowRight'); assert.equal(did(v, 'lbPanBy').length, 0); assert.equal(did(v, 'openLb').length, 1);
 });
 await test('taste: cu lightbox-ul închis tastele nu fac nimic', () => { const k = makeKeys({ open: false }); k.press('r'); k.press('ArrowRight'); assert.deepEqual(k.calls, []); });
 

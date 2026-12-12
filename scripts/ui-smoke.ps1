@@ -31,5 +31,8 @@ try {
     Start-Sleep -Milliseconds 500
     Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
 }
-if ($script:bad) { throw "UI smoke: erori în consolă" }
+# accesibilitate: axe-core (WCAG 2.x A/AA) pe stările principale, ambele teme; pornește singur serverele de test (vezi scripts/axe-audit.mjs)
+node scripts\axe-audit.mjs
+if ($LASTEXITCODE -ne 0) { Write-Host "== axe: încălcări de accesibilitate"; $script:bad = $true }
+if ($script:bad) { throw "UI smoke: erori în consolă sau încălcări axe" }
 Write-Host "== UI smoke OK"

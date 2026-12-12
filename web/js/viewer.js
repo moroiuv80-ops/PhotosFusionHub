@@ -134,7 +134,8 @@ document.addEventListener('keydown', e => {
   if (isVid && ((e.key === ' ' && !onBtn) || e.key === 'k' || e.key === 'K')) { e.preventDefault(); lbVideoToggle(); return; }       // Spațiu = play/pauză la clipuri
   if (isVid && (e.key === 'f' || e.key === 'F')) { const v = $('#lbVideo'); if (v.requestFullscreen) v.requestFullscreen().catch(() => {}); return; }
   if (isVid && !['ArrowLeft', 'ArrowRight', 'i', 'I'].includes(e.key)) return;                                         // zoom / rotire / comparare nu se aplică la video
-  if (e.key === 'ArrowLeft') { ssStop(true); openLb(S.cur - 1); }
+  if (PAN_KEYS[e.key] && !isVid && lbZoomed()) { e.preventDefault(); lbPanBy(...PAN_KEYS[e.key]); }   // mărită: săgețile mută imaginea; poza următoare = butoanele sau 0
+  else if (e.key === 'ArrowLeft') { ssStop(true); openLb(S.cur - 1); }
   else if (e.key === 'ArrowRight') { ssStop(true); openLb(S.cur + 1); }
   else if (e.key === '+' || e.key === '=') { ssStop(true); lbZoomBy(1.25); }
   else if (e.key === '-' || e.key === '_') { ssStop(true); lbZoomBy(1 / 1.25); }
@@ -318,6 +319,9 @@ function lbZoomAt(cx, cy, s) {
 }
 const lbZoomBy = f => lbZoomAt(Z.bw / 2, Z.bh / 2, Z.s * f);
 const lbZoomTo = s => lbZoomAt(Z.bw / 2, Z.bh / 2, s);
+const lbZoomed = () => Z.s > Z.fit * 1.02;
+const PAN_KEYS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+function lbPanBy(dx, dy) { if (!Z.ready) return; ssStop(true); Z.x -= dx * Z.bw * 0.2; Z.y -= dy * Z.bh * 0.2; lbClampPan(); lbApply(); lbWake(); }   // 2.5.7: alternativă la tragere
 function lbWake() { const lb = $('#lb'); lb.classList.add('awake'); clearTimeout(Z.hideT); Z.hideT = setTimeout(() => lb.classList.remove('awake'), 2600); }
 function lbSyncInfo() { $('#lb').classList.toggle('hasinfo', Z.info); $('#zInfo').classList.toggle('on', Z.info); setTimeout(lbRefit, 40); }
 function lbToggleInfo() { Z.info = !Z.info; lbSyncInfo(); }
@@ -357,7 +361,7 @@ window.addEventListener('resize', () => { if ($('#lb').classList.contains('open'
   box.addEventListener('pointerup', up); box.addEventListener('pointercancel', up);
   box.addEventListener('wheel', e => { ssStop(true); }, { passive: true });
   $('#zIn').onclick = () => lbZoomBy(1.25); $('#zOut').onclick = () => lbZoomBy(1 / 1.25); $('#zFit').onclick = lbFit; $('#z11').onclick = () => lbZoomTo(1);
-  $('#zFull').onclick = () => lbToggleFull(); $('#zInfo').onclick = lbToggleInfo; $('#lb').addEventListener('pointermove', lbWake);
+  document.querySelectorAll('#zPan button').forEach(b => b.onclick = () => lbPanBy(...b.dataset.pan.split(',').map(Number))); $('#zFull').onclick = () => lbToggleFull(); $('#zInfo').onclick = lbToggleInfo; $('#lb').addEventListener('pointermove', lbWake);
   $('#rotCCW').onclick = () => rotRotate(false); $('#rotCW').onclick = () => rotRotate(true); $('#rotReset').onclick = rotReset;
   $('#ssPlay').onclick = ssToggle;
   $('#ssSettings').onclick = () => { const o = $('#ssOverlay'); o.classList.toggle('show'); lbWake(); };

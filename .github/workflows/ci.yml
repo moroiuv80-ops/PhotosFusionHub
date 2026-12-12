@@ -1,4 +1,4 @@
-# Oglindește scripts/ci.ps1 (fără testele pe modelul real și fără ui-smoke: cer modele/Chrome).
+# Oglindește scripts/ci.ps1 (fără testele pe modelul real și fără ui-smoke; axe-audit rulează separat, cere doar Chrome).
 # Linux amânat (Pista B): ubuntu se readaugă în matrice când se face B1 (model de căi portabil).
 name: ci
 
@@ -26,6 +26,11 @@ jobs:
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test --lib --test api --test api_library --test api_media --test api_ops --test index_e2e --test jobs --test places --test cli
       - run: node scripts/js-unit.mjs
+      # accesibilitate: axe-core pe stările principale (Chrome din runner; serverul de test pornește singur, fără modele)
+      - run: cargo build
+      - run: node scripts/axe-audit.mjs
+        env:
+          AXE_REQUIRED: "1"
 
   deny:
     runs-on: ubuntu-latest
