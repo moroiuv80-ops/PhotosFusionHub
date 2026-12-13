@@ -97,7 +97,7 @@ pub fn export(g: &Graph) -> String {
     }
     // un copil cu doi părinți parteneri intră în familia partenerilor (aceeași cheie, cu `adoptive == false`)
     let (mut out, ix): (String, HashMap<&(Vec<i64>, bool), usize>) = (String::new(), fams.keys().enumerate().map(|(i, k)| (k, i + 1)).collect());
-    out.push_str("0 HEAD\n1 SOUR PhotoFusionHub\n1 GEDC\n2 VERS 5.5.1\n2 FORM LINEAGE-LINKED\n1 CHAR UTF-8\n");
+    out.push_str("0 HEAD\n1 SOUR PhotosFusionHub\n1 GEDC\n2 VERS 5.5.1\n2 FORM LINEAGE-LINKED\n1 CHAR UTF-8\n");
     let mut ids: Vec<&&Person> = named.values().collect();
     ids.sort_by_key(|p| p.id);
     for p in ids {

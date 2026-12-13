@@ -7,7 +7,7 @@ use pfh::{config, search};
 use std::sync::Arc;
 
 #[derive(Parser)]
-#[command(name = "pfh", version, about = "PhotoFusionHub — galerie foto cu căutare semantică offline")]
+#[command(name = "pfh", version, about = "PhotosFusionHub — galerie foto cu căutare semantică offline")]
 struct Cli {
     #[command(subcommand)]
     cmd: Option<Cmd>,

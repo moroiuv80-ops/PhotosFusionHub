@@ -1,8 +1,8 @@
-# PhotoFusionHub features
+# PhotosFusionHub features
 
 **English** · **[Română](FEATURES.ro.md)**
 
-PhotoFusionHub is a **local** photo and video gallery: it reads your photo folders, makes them searchable by meaning, and shows them in a web interface you open in your browser. Nothing leaves your computer.
+PhotosFusionHub is a **local** photo and video gallery: it reads your photo folders, makes them searchable by meaning, and shows them in a web interface you open in your browser. Nothing leaves your computer.
 
 This document describes what the app can do, in the order you would use it. For installation and configuration see [`README.md`](../README.md); for the model, [`MODEL.md`](../MODEL.md).
 
@@ -10,13 +10,13 @@ This document describes what the app can do, in the order you would use it. For 
 
 The idea the app starts from: **your memories live on a medium you control** (an external drive, a USB stick, a NAS) and come with the tools to browse and present them. No cloud, no account, no installation.
 
-**What it looks like.** A single folder, `PhotoFusionHub`, with the application (`pfh.exe` and ONNX Runtime), its data (`data\`: index, albums, tags, thumbnails, settings) and, by default, the photos (`photos\`). You copy it to a drive or stick, open it on any Windows computer, run `run.bat`, and the gallery opens in the browser. `run.bat` first checks the installation (`pfh check`) and tells you what is missing.
+**What it looks like.** A single folder, `PhotosFusionHub`, with the application (`pfh.exe` and ONNX Runtime), its data (`data\`: index, albums, tags, thumbnails, settings) and, by default, the photos (`photos\`). You copy it to a drive or stick, open it on any Windows computer, run `run.bat`, and the gallery opens in the browser. `run.bat` first checks the installation (`pfh check`) and tells you what is missing.
 
 **How to create it.**
 ```
 powershell -ExecutionPolicy Bypass -File scripts\package.ps1 -IncludeModels -Zip
 ```
-The result is in `dist\PhotoFusionHub\` (and a `.zip`), with `SHA256SUMS.txt` for verifying after copying. Without `-IncludeModels` the package is small and you place the model (~2.4 GB) separately in `models\onnx\` (see [`MODEL.md`](../MODEL.md)); without the model, semantic search does not work.
+The result is in `dist\PhotosFusionHub\` (and a `.zip`), with `SHA256SUMS.txt` for verifying after copying. Without `-IncludeModels` the package is small and you place the model (~2.4 GB) separately in `models\onnx\` (see [`MODEL.md`](../MODEL.md)); without the model, semantic search does not work.
 
 **What happens when you move the folder.** Photos are recognised by **content**, not by path. At the first scan after the move the app finds them at the new location and keeps the search vectors, thumbnails, tags, albums and favourites. The cost: it reads each file once, which takes a while on a slow external drive. The behaviour is covered by an automated test (`library_survives_relocation_to_a_new_root`).
 

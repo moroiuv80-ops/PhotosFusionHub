@@ -151,7 +151,7 @@ async fn library_export_import_via_multipart() {
     assert_eq!(post(&e, "/api/stacks", Some(json!({"ids": [red, green]}))).await.status, 200);
     let r = get(&e, "/api/library/export").await;
     assert_eq!(r.status, 200);
-    assert!(r.headers["content-disposition"].to_str().unwrap().contains("photofusionhub-biblioteca.json"));
+    assert!(r.headers["content-disposition"].to_str().unwrap().contains("photosfusionhub-biblioteca.json"));
     let exported = r.json();
     assert_eq!(exported["format"], "photofusionhub-library");
     assert_eq!(exported["user_tags"].as_array().unwrap().len(), 1);

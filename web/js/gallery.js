@@ -185,7 +185,7 @@ async function loadGallery(reset = false) {
     if (startIdx === 0) { tlSync(); memSync(); }
 
     const filtered = S.tag || S.person || S.coll || S.folder || S.df || S.dt || S.geo || S.place;
-    if (r.total === 0 && !filtered && !S.kind && !(S.st && S.st.indexed > 0)) { showEmpty('Bine ai venit în PhotoFusionHub', 'Trei pași și pozele tale apar aici. Totul rămâne pe acest calculator.'); $('#firstRun').hidden = false; frRender(); }
+    if (r.total === 0 && !filtered && !S.kind && !(S.st && S.st.indexed > 0)) { showEmpty('Bine ai venit în PhotosFusionHub', 'Trei pași și pozele tale apar aici. Totul rămâne pe acest calculator.'); $('#firstRun').hidden = false; frRender(); }
     else if (r.total === 0) showEmpty(filtered ? 'Nicio poză pentru filtrul ales' : 'Nicio fotografie indexată încă',
       filtered ? 'Schimbă eticheta, colecția, perioada sau locația.' : 'Adaugă folderul cu poze și pornește scanarea din Panou.', filtered ? null : 'Deschide Panou', openDash);
     else showEmpty('');

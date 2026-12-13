@@ -1,4 +1,4 @@
-# PhotoFusionHub
+# PhotosFusionHub
 
 **[English](README.md)** · Română
 
@@ -28,7 +28,7 @@ flowchart LR
 
 Aplicația a fost gândită pornind de la o idee simplă: **amintirile tale stau pe un mediu pe care îl controlezi**, iar uneltele de a le răsfoi și prezenta vin împreună cu ele. Fără cloud, fără cont, fără instalare.
 
-1. **Construiești pachetul:** `powershell -ExecutionPolicy Bypass -File scripts\package.ps1 -IncludeModels -Zip` creează `dist\PhotoFusionHub\` (și `.zip`), cu `pfh.exe`, ONNX Runtime, `run.bat`, documentația, `SHA256SUMS.txt` și, cu `-IncludeModels`, modelul (~2,4 GB).
+1. **Construiești pachetul:** `powershell -ExecutionPolicy Bypass -File scripts\package.ps1 -IncludeModels -Zip` creează `dist\PhotosFusionHub\` (și `.zip`), cu `pfh.exe`, ONNX Runtime, `run.bat`, documentația, `SHA256SUMS.txt` și, cu `-IncludeModels`, modelul (~2,4 GB).
 2. **Îl copiezi** pe discul extern, stick sau NAS unde îți ții pozele (de preferat cu pozele în `photos\` sau în alt folder pe același mediu).
 3. **Rulezi `run.bat`** pe orice calculator Windows: verifică instalarea, pornește serverul și deschide galeria în browser.
 4. **Răsfoiești și prezinți:** căutare după sens, cronologie, hartă offline, „În această zi”, albume exportabile, slideshow.

@@ -1,5 +1,5 @@
 @echo off
-rem PhotoFusionHub (Rust) - pornește serverul și deschide browserul.
+rem PhotosFusionHub (Rust) - pornește serverul și deschide browserul.
 rem Setările se pot schimba din .env (vezi .env.example) sau din variabilele de mai jos.
 cd /d "%~dp0"
 

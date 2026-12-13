@@ -63,7 +63,7 @@ function announce(msg) {
   announceT = setTimeout(() => { const l = document.getElementById('live'); if (l) l.textContent = msg; }, 400);
 }
 // titlul filei urmează vizualizarea curentă
-function pageTitle(name) { document.title = name ? name + ' · PhotoFusionHub' : 'PhotoFusionHub'; }
+function pageTitle(name) { document.title = name ? name + ' · PhotosFusionHub' : 'PhotosFusionHub'; }
 // fieldError(input, mesaj): eroare lângă câmp, legată cu aria-describedby (role=alert, aria-invalid, focus pe câmp); dispare la următoarea tastare.
 // fieldError(input) fără mesaj = curăță. Pentru ce nu e despre un câmp anume rămâne toast-ul.
 function fieldError(inp, msg) {

@@ -186,7 +186,7 @@ const I18N_EN = {
   'Panou': 'Dashboard',
 
   'Pauză maximă între poze': 'Maximum gap between photos',
-  'PhotoFusionHub — galerie foto cu căutare semantică (local)': 'PhotoFusionHub — photo gallery with semantic search (local)',
+  'PhotosFusionHub — galerie foto cu căutare semantică (local)': 'PhotosFusionHub — photo gallery with semantic search (local)',
   'Pornește prezentarea (Spațiu)': 'Start slideshow (Space)',
   'Potrivește în fereastră ( 0 )': 'Fit to window ( 0 )',
   'Potrivire semantică': 'Semantic match',
@@ -936,7 +936,7 @@ const I18N_EN = {
   'Biblioteca': 'Library',
   'Utilizatori': 'Users',
   'Avansat': 'Advanced',
-  'Bine ai venit în PhotoFusionHub': 'Welcome to PhotoFusionHub',
+  'Bine ai venit în PhotosFusionHub': 'Welcome to PhotosFusionHub',
   'Trei pași și pozele tale apar aici. Totul rămâne pe acest calculator.': 'Three steps and your photos show up here. Everything stays on this computer.',
   'Alege folderul cu poze': 'Choose the photo folder',
   'Calea completă a folderului cu poze': 'Full path of the photo folder',

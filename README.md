@@ -1,4 +1,4 @@
-# PhotoFusionHub
+# PhotosFusionHub
 
 **English** · **[Română](README.ro.md)**
 
@@ -30,7 +30,7 @@ flowchart LR
 
 The app is built around a simple idea: **your memories live on a medium you control**, and the tools to browse and present them travel with them. No cloud, no account, no installation.
 
-1. **Build the package:** `powershell -ExecutionPolicy Bypass -File scripts\package.ps1 -IncludeModels -Zip` creates `dist\PhotoFusionHub\` (and a `.zip`) containing `pfh.exe`, ONNX Runtime, `run.bat`, the documentation, `SHA256SUMS.txt` and, with `-IncludeModels`, the model (~2.4 GB).
+1. **Build the package:** `powershell -ExecutionPolicy Bypass -File scripts\package.ps1 -IncludeModels -Zip` creates `dist\PhotosFusionHub\` (and a `.zip`) containing `pfh.exe`, ONNX Runtime, `run.bat`, the documentation, `SHA256SUMS.txt` and, with `-IncludeModels`, the model (~2.4 GB).
 2. **Copy it** to the external drive, USB stick or NAS where you keep your photos (ideally with the photos in `photos\` or in another folder on the same medium).
 3. **Run `run.bat`** on any Windows computer: it checks the installation, starts the server and opens the gallery in your browser.
 4. **Browse and present:** semantic search, timeline, offline map, "On this day", exportable albums, slideshow.

@@ -63,7 +63,7 @@ fn generate_if_needed(cert: &Path, key: &Path, names: &[String], now: chrono::Da
     }
     let mut params = CertificateParams::new(names.to_vec()).context("nume invalid pentru certificat")?;
     let mut dn = DistinguishedName::new();
-    dn.push(DnType::CommonName, "PhotoFusionHub");
+    dn.push(DnType::CommonName, "PhotosFusionHub");
     params.distinguished_name = dn;
     let ymd = |d: chrono::DateTime<chrono::Utc>| {
         use chrono::Datelike;

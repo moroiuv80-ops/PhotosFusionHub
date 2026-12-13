@@ -58,7 +58,7 @@ fn tool_version(exe: &Path) -> String {
 /// `reference` / `save`: vezi `bench::run_with` (comparare „fără pierderi” a vectorilor între configurații).
 pub fn run(cfg: &Arc<Config>, full: bool, reference: Option<&Path>, save: Option<&Path>) -> Result<i32> {
     let mut r = Report::default();
-    println!("Verificare instalare — PhotoFusionHub (Rust) {}", env!("CARGO_PKG_VERSION"));
+    println!("Verificare instalare — PhotosFusionHub (Rust) {}", env!("CARGO_PKG_VERSION"));
 
     section("Sistem");
     let cpus = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1);

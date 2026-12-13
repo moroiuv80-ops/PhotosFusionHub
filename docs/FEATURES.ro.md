@@ -1,8 +1,8 @@
-# Funcționalități PhotoFusionHub
+# Funcționalități PhotosFusionHub
 
 **[English](FEATURES.md)** · Română
 
-PhotoFusionHub este o galerie foto și video **locală**: își citește folderele cu poze, le face căutabile după sens și le arată într-o interfață web pe care o deschizi în browser. Nimic nu pleacă de pe calculatorul tău.
+PhotosFusionHub este o galerie foto și video **locală**: își citește folderele cu poze, le face căutabile după sens și le arată într-o interfață web pe care o deschizi în browser. Nimic nu pleacă de pe calculatorul tău.
 
 Documentul descrie ce poate aplicația, în ordinea în care o folosești. Pentru instalare și configurare vezi [`README.md`](../README.ro.md); pentru model, [`MODEL.ro.md`](../MODEL.ro.md).
 
@@ -10,13 +10,13 @@ Documentul descrie ce poate aplicația, în ordinea în care o folosești. Pentr
 
 Ideea de la care pornește aplicația: **amintirile tale stau pe un mediu pe care îl controlezi** (un disc extern, un stick, un NAS) și vin împreună cu uneltele de a le răsfoi și prezenta. Fără cloud, fără cont, fără instalare.
 
-**Cum arată.** Un singur folder, `PhotoFusionHub`, cu aplicația (`pfh.exe` și ONNX Runtime), datele ei (`data\`: index, albume, etichete, miniaturi, setări) și, implicit, pozele (`photos\`). Îl copiezi pe disc sau pe stick, îl deschizi pe orice calculator Windows, rulezi `run.bat` și se deschide galeria în browser. `run.bat` verifică întâi instalarea (`pfh check`) și te anunță ce lipsește.
+**Cum arată.** Un singur folder, `PhotosFusionHub`, cu aplicația (`pfh.exe` și ONNX Runtime), datele ei (`data\`: index, albume, etichete, miniaturi, setări) și, implicit, pozele (`photos\`). Îl copiezi pe disc sau pe stick, îl deschizi pe orice calculator Windows, rulezi `run.bat` și se deschide galeria în browser. `run.bat` verifică întâi instalarea (`pfh check`) și te anunță ce lipsește.
 
 **Cum îl creezi.**
 ```
 powershell -ExecutionPolicy Bypass -File scripts\package.ps1 -IncludeModels -Zip
 ```
-Rezultatul e în `dist\PhotoFusionHub\` (și `.zip`), cu `SHA256SUMS.txt` pentru verificarea după copiere. Fără `-IncludeModels` pachetul e mic, iar modelul (~2,4 GB) îl pui separat în `models\onnx\` (vezi [`MODEL.ro.md`](../MODEL.ro.md)); fără model nu merge căutarea după sens.
+Rezultatul e în `dist\PhotosFusionHub\` (și `.zip`), cu `SHA256SUMS.txt` pentru verificarea după copiere. Fără `-IncludeModels` pachetul e mic, iar modelul (~2,4 GB) îl pui separat în `models\onnx\` (vezi [`MODEL.ro.md`](../MODEL.ro.md)); fără model nu merge căutarea după sens.
 
 **Ce se întâmplă când muți folderul.** Pozele se recunosc după **conținut**, nu după cale. La prima scanare după mutare aplicația le găsește la noua locație și păstrează vectorii de căutare, miniaturile, etichetele, albumele și favoritele. Costul: citește o dată fiecare fișier, ceea ce pe un disc extern lent durează. Comportamentul e acoperit de un test automat (`library_survives_relocation_to_a_new_root`).
 

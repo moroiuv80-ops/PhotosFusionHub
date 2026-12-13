@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#0f172a">
-<title>PhotoFusionHub — autentificare</title>
+<title>PhotosFusionHub — autentificare</title>
 <script>try { var th = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'); document.documentElement.dataset.theme = th; } catch (e) { document.documentElement.dataset.theme = 'dark'; }</script>
 <style>
   /* aceeași paletă ca aplicația (app.css nu se încarcă aici: pagina trebuie să fie independentă) */
@@ -44,7 +44,7 @@
 <body>
 <main>
 <form id="f" autocomplete="on">
-  <div class="brand"><img class="logo-d" src="/static/logo-dark.png" alt=""><img class="logo-l" src="/static/logo.png" alt=""><h1>PhotoFusionHub</h1></div>
+  <div class="brand"><img class="logo-d" src="/static/logo-dark.png" alt=""><img class="logo-l" src="/static/logo.png" alt=""><h1>PhotosFusionHub</h1></div>
   <p>Acces din rețea. Introdu utilizatorul și parola primite de la administrator.</p>
   <label for="un" class="fl">Utilizator</label>
   <input id="un" name="username" aria-describedby="unHint" autocomplete="username" autocapitalize="none" spellcheck="false" autofocus>
@@ -58,7 +58,7 @@
 <script>
 // limba: aceeași alegere ca în aplicație (localStorage 'lang'; implicit după limba browserului). Mesajele venite de la server rămân în română.
 const EN = {
-  'PhotoFusionHub — autentificare': 'PhotoFusionHub — sign in',
+  'PhotosFusionHub — autentificare': 'PhotosFusionHub — sign in',
   'Acces din rețea. Introdu utilizatorul și parola primite de la administrator.': 'Network access. Enter the username and password you got from the administrator.',
   'Utilizator': 'Username', 'Lasă gol dacă folosești parola comună.': 'Leave empty if you use the shared password.',
   'Parolă': 'Password', 'Intră': 'Sign in', 'Autentificarea a eșuat.': 'Sign-in failed.', 'Nu mă pot conecta la server.': 'Cannot reach the server.' };

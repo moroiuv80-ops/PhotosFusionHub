@@ -2,7 +2,7 @@
 name = "pfh"
 version = "0.1.0"
 edition = "2021"
-description = "PhotoFusionHub - galerie foto cu căutare semantică offline (rescriere în Rust)"
+description = "PhotosFusionHub - galerie foto cu căutare semantică offline (rescriere în Rust)"
 license = "AGPL-3.0-only"   # `heic` e AGPL (sau licență comercială Imazen); aplicația rămâne de uz familial, iar dacă o dai altora sursa trebuie publicată sub AGPL
 
 [dependencies]

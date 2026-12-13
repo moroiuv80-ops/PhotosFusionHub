@@ -1,5 +1,5 @@
 @echo off
-rem PhotoFusionHub - instalare portabilă: pornește serverul și deschide browserul.
+rem PhotosFusionHub - instalare portabilă: pornește serverul și deschide browserul.
 rem Setările se pun în .env (copiază .env.example) sau în variabile de mediu.
 cd /d "%~dp0"
 

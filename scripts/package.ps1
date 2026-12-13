@@ -1,7 +1,7 @@
-# Creează o distribuție portabilă în dist\PhotoFusionHub\
+# Creează o distribuție portabilă în dist\PhotosFusionHub\
 #   powershell -ExecutionPolicy Bypass -File scripts\package.ps1 [-IncludeModels] [-Zip] [-Out dist]
 # -IncludeModels : copiază și models\onnx (~2,4 GB) în pachet
-# -Zip           : creează și dist\PhotoFusionHub.zip
+# -Zip           : creează și dist\PhotosFusionHub.zip
 param(
     [switch]$IncludeModels,
     [switch]$Zip,
@@ -16,7 +16,7 @@ Write-Host "== Compilez (release)…"
 cargo build --release
 if ($LASTEXITCODE -ne 0) { throw "compilarea a eșuat" }
 
-$dest = Join-Path $Out "PhotoFusionHub"
+$dest = Join-Path $Out "PhotosFusionHub"
 if (Test-Path $dest) { Remove-Item $dest -Recurse -Force }
 New-Item -ItemType Directory -Force $dest | Out-Null
 
@@ -56,7 +56,7 @@ $sums = Get-ChildItem $dest -Recurse -File | Where-Object { $_.Name -ne "SHA256S
 $mb = [math]::Round((Get-ChildItem $dest -Recurse -File | Measure-Object Length -Sum).Sum / 1MB)
 Write-Host "== Gata: $dest ($mb MB)"
 if ($Zip) {
-    $zipPath = Join-Path $Out "PhotoFusionHub.zip"
+    $zipPath = Join-Path $Out "PhotosFusionHub.zip"
     if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
     tar -a -c -f $zipPath -C (Split-Path (Resolve-Path $dest)) (Split-Path $dest -Leaf) # Compress-Archive nu poate scrie arhive > 2 GB (modelele)
     if ($LASTEXITCODE -ne 0) { throw "tar a eșuat" }

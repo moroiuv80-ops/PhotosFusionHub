@@ -446,7 +446,7 @@ pub async fn library_export(State(st): State<AppState>) -> ApiResult<Response> {
     r.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
     r.headers_mut().insert(
         header::CONTENT_DISPOSITION,
-        HeaderValue::from_static("attachment; filename=\"photofusionhub-biblioteca.json\""),
+        HeaderValue::from_static("attachment; filename=\"photosfusionhub-biblioteca.json\""),
     );
     Ok(r)
 }
