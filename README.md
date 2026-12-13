@@ -2,6 +2,10 @@
 
 **English** · **[Română](README.ro.md)**
 
+**Live demo: [photosfusionhub.com](https://photosfusionhub.com)** (runs in your browser on simulated data, nothing to install)
+
+[![PhotosFusionHub live demo](https://photosfusionhub.com/preview.png)](https://photosfusionhub.com)
+
 **A local photo and video gallery with semantic search, 100% offline.** Type "dog on the beach", "summer 2023 mountains" or "winter 2021" and find the matching photos and videos: no cloud, no account, and no file ever leaves your computer.
 
 It is a single Rust executable with the web interface embedded, two SQLite files for data, and an on-device AI model (EmbeddingGemma, via ONNX Runtime) that runs on the CPU. No Python, no external services.

@@ -2,6 +2,10 @@
 
 **[English](README.md)** · Română
 
+**Demo live: [photosfusionhub.com](https://photosfusionhub.com)** (rulează în browser, pe date simulate, fără instalare)
+
+[![Demo live PhotosFusionHub](https://photosfusionhub.com/preview.png)](https://photosfusionhub.com)
+
 **Galerie foto locală cu căutare semantică, 100% offline.** Scrii „câine pe plajă”, „vara 2023 munte” sau „iarna 2021” și găsești pozele și videoclipurile potrivite, fără cloud, fără cont și fără ca vreun fișier să iasă din calculatorul tău.
 
 
