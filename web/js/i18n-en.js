@@ -966,4 +966,25 @@ const I18N_EN = {
   'Deplasează în jos ( ↓ )': 'Move down ( ↓ )',
   'Deplasează la dreapta ( → )': 'Move right ( → )',
   'când poza e mărită: mută imaginea': 'when zoomed in: move the image',
+  // meniul de navigare, panoul de spațiu, vizualizarea arborelui, stare model
+  'Poze': 'Photos', 'Videoclipuri': 'Videos', 'Favorite': 'Favorites', 'Duplicate': 'Duplicates',
+  'Recuperabil': 'Recoverable', 'Coșul e gol.': 'The trash is empty.', 'gol': 'empty', '(direct în folderul rădăcină)': '(directly in the root folder)',
+  'index {} · date tale {}': 'index {1} · your data {2}',
+  'Vedere': 'View', 'Clepsidră': 'Hourglass', 'Extins (toate rudele)': 'Extended (all relatives)',
+  '24 ore': '24 hours',   // „24 de ore” ajunge aici după plural(), care scoate „de”
+  '{} selectate': '{1} selected',
+  '{} dim.': '{1} dims',
+  '{}: gata (local)': '{1}: ready (local)', '{}: gata (local, offline)': '{1}: ready (local, offline)',
+  'Se procesează doar pozele noi sau modificate. Poți opri oricând: progresul se salvează și scanarea continuă de unde a rămas. Fețele și vectorii pentru căutare sunt etape separate: poți porni oricare singură.':
+    'Only new or modified photos are processed. You can stop at any time: progress is saved and scanning resumes where it left off. Faces and search vectors are separate stages: you can start either one on its own.',
+  // „Cameră și setări” din vizualizator (rândurile vin din server: src/exif_info.rs)
+  'Data și ora:': 'Date and time:', 'Dispozitiv': 'Device', 'Obiectiv': 'Lens', 'Expunere': 'Exposure', 'Distanță focală': 'Focal length',
+  'Corecție expunere': 'Exposure compensation', 'Mod expunere': 'Exposure mode', 'Bliț': 'Flash', 'Declanșat': 'Fired', 'Nedeclanșat': 'Did not fire',
+  'Balans alb': 'White balance', 'Autor': 'Author', 'Drepturi': 'Copyright', 'Descriere': 'Description',
+  'Program normal': 'Normal program', 'Prioritate diafragmă': 'Aperture priority', 'Prioritate obturator': 'Shutter priority',
+  'Durată': 'Duration', 'Rezoluție video': 'Video resolution', 'Nu pot citi metadatele videoclipului': 'Cannot read the video metadata',
+  '{} · din EXIF': '{1} · from EXIF', '{} · din EXIF (data modificării)': '{1} · from EXIF (modification date)',
+  '{} · din metadate': '{1} · from metadata', '{} · data fișierului': '{1} · file date',
+  '{} mm (≈ {} mm echiv. 35 mm)': '{1} mm (≈ {2} mm 35 mm equiv.)',
+  'Video {} · audio {}': 'Video {1} · audio {2}', 'Video {} · fără sunet': 'Video {1} · no sound',
 };
