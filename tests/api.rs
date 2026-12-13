@@ -260,6 +260,22 @@ async fn scan_via_api_and_reset() {
 }
 
 #[tokio::test]
+async fn http2_authority_is_used_when_host_header_is_missing() {
+    // HTTP/2: fără antet Host, gazda vine din :authority (URI absolut); aceeași verificare ca la HTTP/1
+    let e = env();
+    let status = |uri: &'static str| {
+        let app = e.app.clone();
+        async move {
+            let mut req = Request::builder().uri(uri).body(Body::empty()).unwrap();
+            req.extensions_mut().insert(ConnectInfo::<SocketAddr>(LOCAL.parse().unwrap()));
+            app.oneshot(req).await.unwrap().status().as_u16()
+        }
+    };
+    assert_eq!(status("https://127.0.0.1:8000/api/status").await, 200);
+    assert_eq!(status("https://evil.example.com/api/status").await, 403);
+}
+
+#[tokio::test]
 async fn lan_disabled_refuses_remote_clients() {
     let e = env(); // LAN_ACCESS=0
     // chiar și cu Host acceptat, un peer non-local e refuzat

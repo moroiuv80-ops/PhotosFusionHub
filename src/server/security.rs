@@ -587,6 +587,12 @@ async fn login(st: &AppState, ip: &str, secure: bool, body: Option<Value>) -> Re
 pub async fn guard(State(st): State<AppState>, ConnectInfo(peer): ConnectInfo<SocketAddr>, mut req: Request, next: Next) -> Response {
     let path = req.uri().path().to_string();
     let method = req.method().clone();
+    // HTTP/2 (HTTPS din browser) nu trimite `Host`, ci pseudo-antetul :authority, pe care hyper îl pune în URI: fără el, orice cerere ar fi „Host nepermis”
+    if !req.headers().contains_key(header::HOST) {
+        if let Some(a) = req.uri().authority().and_then(|a| HeaderValue::from_str(a.as_str()).ok()) {
+            req.headers_mut().insert(header::HOST, a);
+        }
+    }
     // URI-ul unei cereri primite e în formă de origine (fără schemă), deci schema reală vine din configurație:
     // altfel pe HTTPS orice POST ar fi respins ca „Origine nepermisă”, iar cookie-ul de sesiune n-ar primi `Secure`
     let scheme = st.cfg.scheme().to_string();
