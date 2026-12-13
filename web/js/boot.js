@@ -72,7 +72,6 @@ labelControls();
 })();
 
 // ---------- pornire ----------
-if (matchMedia('(pointer:fine)').matches) $('#q').focus();   // pe telefon nu: ar deschide tastatura și sugestiile la fiecare încărcare
 $('#sort').value = 'similarity'; initShell(); loadColl(); loadSaved(); loadGallery(true); refreshStatus(); refreshImport(); loadPeople(); BOOTED = true;
 
 // ---------- service worker (doar pe localhost / HTTPS; în rest browserul îl refuză și aplicația merge normal) ----------
