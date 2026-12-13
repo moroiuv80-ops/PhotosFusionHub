@@ -511,8 +511,9 @@ pub async fn import_run(State(st): State<AppState>, body: axum::body::Bytes) -> 
 }
 
 pub async fn import_cancel(State(st): State<AppState>) -> Json<Value> {
-    st.importer.cancel();
-    log("Import: anulare cerută.");
+    if st.importer.cancel() {
+        log("Import: anulare cerută.");
+    }
     Json(st.importer.snapshot())
 }
 

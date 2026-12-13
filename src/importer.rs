@@ -621,15 +621,18 @@ impl ImportJob {
     }
 
     // ------------------------------------------------------------------ anulare / resetare
-    pub fn cancel(&self) {
+    /// `true` dacă importul rula și s-a cerut oprirea; `false` dacă doar a resetat starea.
+    pub fn cancel(&self) -> bool {
         if self.busy() {
             self.cancel.store(true, Ordering::SeqCst);
+            true
         } else {
             self.cleanup_staging();
             self.with(|i| {
                 i.plan.clear();
                 i.state = ImportState::idle();
             });
+            false
         }
     }
 }
