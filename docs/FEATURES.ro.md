@@ -106,8 +106,11 @@ Oprite implicit: sunt date biometrice și personale. Administratorul și editoru
 * **Joburi separate:** scanare, fețe și vectori pornesc independent din Panou.
 * **Fereastra de noapte:** vectorii se pot calcula doar între orele alese (de ex. 01:00–07:00) și se opresc singuri la sfârșit.
 * **Incremental și reluabil:** o scanare nouă procesează doar ce s-a schimbat; după o oprire se continuă de unde a rămas. Pozele mutate sau redenumite se recunosc după conținut. Un folder indisponibil (disc scos) nu șterge pozele lui din index.
+* **Fișiere care nu s-au putut indexa:** un fișier ilizibil sau corupt apare în Panou cu motivul, iar **Reîncearcă** îl încearcă din nou la scanarea următoare.
+* **Copie a indexului:** după ce se termină un job de vectori (și înainte de „Resetează indexul”) se păstrează o copie a `index.db` în `data\backups\` (ultimele două; nu se face dacă discul are prea puțin loc). O restaurezi închizând aplicația și copiind-o peste `data\index.db`; miniaturile se regenerează la cerere.
 * **Scanare programată** la o oră aleasă.
-* **Test de viteză** pe calculatorul tău (Panou, sau `pfh check --full`).
+* **Fișier de jurnal:** jurnalul de activitate se scrie și în `data\pfh.log` (plus `pfh.log.1`, câte 5 MB), deci rămâne după repornire, iar rulările de noapte se pot citi dimineața.
+* **Memorie:** cât doar răsfoiești și cauți, aplicația ține în RAM cam 0,7 GB. Modelul de imagini (încă ~1,1 GB) se încarcă când o scanare are poze de analizat și se eliberează după 5 minute de repaus.
 
 ## Utilizatori și acces
 

@@ -286,11 +286,40 @@ pub async fn scan_stop(State(st): State<AppState>) -> Json<Value> {
     Json(json!({"ok": true}))
 }
 
+/// Fișierele pe care indexarea nu le-a putut citi (cale + motiv), cel mult 200. Ruta nu e în `RO_GET_PREFIXES`: o vede doar administratorul.
+pub async fn skipped(State(st): State<AppState>) -> ApiResult<Json<Value>> {
+    blocking(move || {
+        let all = st.store.skipped_files()?;
+        let items: Vec<Value> = all.iter().take(200).map(|(path, reason)| json!({"path": path, "reason": reason})).collect();
+        Ok(Json(json!({"total": all.len(), "items": items})))
+    })
+    .await
+}
+
+/// Pornește o scanare care încearcă din nou fișierele sărite (rămân în listă până reușesc). Refuzată cât rulează deja una, ca să nu pară reluate fără să fie.
+pub async fn skipped_retry(State(st): State<AppState>) -> ApiResult<Json<Value>> {
+    if st.indexer.snapshot().running {
+        return Err(ApiError(StatusCode::CONFLICT, "O scanare rulează acum; reîncearcă după ce se termină.".into()));
+    }
+    blocking(move || {
+        let retrying = st.store.retry_skipped()?;
+        logbus::log(format!("Reîncerc {retrying} fișiere sărite la indexare."));
+        Ok(Json(json!({"retrying": retrying, "started": st.indexer.start_job(Job::Scan)})))
+    })
+    .await
+}
+
 pub async fn reset(State(st): State<AppState>) -> ApiResult<Json<Value>> {
     if st.indexer.snapshot().running {
         return Err(ApiError(StatusCode::CONFLICT, "Oprește scanarea înainte de resetare.".into()));
     }
     blocking(move || {
+        // vectorii pot însemna zile de calcul: înainte de ștergere se păstrează o copie în data/backups, ca o resetare greșită să se poată anula
+        match st.store.backup_index(true) {
+            Ok(Some(p)) => logbus::log(format!("Copie index înainte de resetare: {}", p.display())),
+            Err(e) => logbus::log(format!("Copie index înainte de resetare: EROARE: {e}")),
+            Ok(None) => {}
+        }
         st.store.reset()?;
         logbus::log("Index resetat. Etichetele tale și excluderile (library.db) au rămas; pozele de pe disc nu au fost modificate.");
         Ok(Json(json!({"ok": true})))

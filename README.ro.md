@@ -26,7 +26,7 @@ flowchart LR
 * **Privat.** Nimic nu se trimite în afara calculatorului: modelul rulează local, harta și numele de orașe sunt încorporate în aplicație.
 * **Se găsește ce cauți.** Căutare după sens (text → poze/video), „poze similare”, perioade în limbaj natural și etichete manuale.
 * **Portabilă.** Un singur folder (aplicația, datele și, dacă vrei, pozele) pe care îl copiezi pe un disc extern, un stick sau un NAS: vezi [Varianta portabilă](#varianta-portabilă). Interfața web e în `pfh.exe`, iar datele sunt două fișiere SQLite pe care le poți copia sau salva oricând.
-* **Siguranța pozelor tale.** Ștergerile trec printr-un coș cu golire programată, iar pozele originale nu se modifică (rotirile sunt non-destructive).
+* **Siguranța pozelor tale.** Ștergerile trec printr-un coș cu golire programată, iar pozele originale se modifică doar când ceri tu explicit scrierea datei sau a locației în fișiere (rotirile sunt non-destructive).
 
 ## Varianta portabilă
 
@@ -127,7 +127,7 @@ pfh model verify                # verifică hash-urile fișierelor modelului
 
 ## Securitate
 
-* Implicit ascultă doar pe `127.0.0.1`. Sunt verificate `Host` (DNS rebinding), `Origin`, `Sec-Fetch-Site` și antetul `X-PFH` (CSRF), plus CSP și antete anti-clickjacking.
+* Implicit ascultă doar pe `127.0.0.1`. Sunt verificate `Host` (DNS rebinding), `Origin`, `Sec-Fetch-Site` și antetul `X-PFH` (CSRF), plus un CSP (scripturile rulează doar dacă vin dintr-un fișier servit de aplicație sau au un hash cunoscut: fără `unsafe-inline`) și antete anti-clickjacking.
 * Accesul din rețea (`LAN_ACCESS=1`) cere parolă sau conturi, are sesiuni `HttpOnly`/`SameSite=Strict`, blocare după 5 încercări greșite și, implicit, doar citire. Fiecare cont are cel mult o sesiune activă; loginurile se scriu în `data/access.log`.
 * **HTTPS:** cu `LAN_ACCESS=1` aplicația servește singură HTTPS. La prima pornire generează un certificat auto-semnat în `data/tls/` (valabil pentru `localhost`, numele și adresa din rețea ale calculatorului și `ALLOWED_HOSTS`); browserul cere o singură dată o excepție. Se reînnoiește cu 30 de zile înainte să expire și se regenerează când se schimbă aceste nume. Pentru un certificat propriu folosește `TLS_CERT`/`TLS_KEY`; `TLS_AUTO=0` dă HTTP simplu (doar în spatele unui VPN sau al unui proxy HTTPS). Cu HTTPS pornit, cererile `http://` simple pe același port nu primesc răspuns: deschide adresa `https://` (o afișează `pfh url`, o folosește `run.bat`). HSTS nu se trimite intenționat, fiindcă la un certificat auto-semnat ar face imposibilă excepția din browser.
 * **Proxy invers pe aceeași mașină** (nginx, Caddy...): setează `LOCAL_AUTO_ADMIN=0`. Conexiunile de pe această mașină sunt administrator fără login, iar clienții unui proxy local vin toți de la `127.0.0.1` (configurația implicită nginx nu adaugă antete `X-Forwarded-*`), deci fără setare oricine din spatele proxy-ului ar fi administrator. Trece numele public și în `ALLOWED_HOSTS`.

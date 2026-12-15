@@ -345,13 +345,27 @@ impl Store {
         Ok((rows.iter().map(|r| r.0.clone()).collect(), rows.iter().filter_map(|r| r.1.clone()).collect()))
     }
 
-    pub fn mark_skipped(&self, records: &[(String, f64, i64)]) -> Result<()> {
+    pub fn mark_skipped(&self, records: &[(String, f64, i64)], reason: &str) -> Result<()> {
         let mut con = self.con()?;
         let tx = con.transaction()?;
         for (p, m, s) in records {
-            tx.execute("INSERT OR REPLACE INTO skipped(path,mtime,size) VALUES(?1,?2,?3)", rusqlite::params![p, m, s])?;
+            tx.execute("INSERT OR REPLACE INTO skipped(path,mtime,size,reason) VALUES(?1,?2,?3,?4)", rusqlite::params![p, m, s, reason])?;
         }
         Ok(tx.commit()?)
+    }
+
+    /// Fișierele sărite (cale, motiv) care încă există pe disc, în ordinea căii; cele șterse între timp nu mai interesează.
+    pub fn skipped_files(&self) -> Result<Vec<(String, String)>> {
+        let con = self.con()?;
+        let mut st = con.prepare("SELECT path, COALESCE(reason,'') FROM skipped ORDER BY path")?;
+        let rows: Vec<(String, String)> = st.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<std::result::Result<_, _>>()?;
+        Ok(rows.into_iter().filter(|(p, _)| Path::new(p).exists()).collect())
+    }
+
+    /// Fișierele sărite se încearcă din nou la următoarea scanare: semnătura salvată (mărimea = -1) nu se mai potrivește cu niciun fișier,
+    /// iar rândurile rămân în listă până reușește indexarea (`insert_photo` le șterge) sau eșuează din nou (`mark_skipped` le rescrie). Întoarce câte sunt.
+    pub fn retry_skipped(&self) -> Result<usize> {
+        Ok(self.con()?.execute("UPDATE skipped SET size = -1", [])?)
     }
 
     pub fn add_excluded(&self, path: &str, chash: Option<&str>) -> Result<()> {

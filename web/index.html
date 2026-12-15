@@ -182,6 +182,8 @@ try { var l; try { l = localStorage.getItem('lang'); } catch (e) {} if (l !== 'r
         <button class="btn sm" id="btnEmbed" title="Calculează doar vectorii pentru căutarea semantică, fără fețe">Indexează pentru căutare</button>
         <button class="btn pri sm" id="btnScan"><span id="icRef" style="display:flex"></span><span id="btnScanTxt">Scanează poze noi</span></button></span></div>
       <div class="sub" id="scanBacklog" hidden></div>
+      <div class="sub row" id="scanSkipped" hidden><span id="scanSkippedTxt"></span><button class="btn sm" id="btnSkipRetry" title="Pornește o scanare care încearcă din nou aceste fișiere">Reîncearcă</button></div>
+      <div class="flist" id="skippedList" hidden></div>
       <div class="sub">Se procesează doar pozele noi sau modificate. Poți opri oricând: progresul se salvează și scanarea continuă de unde a rămas. Fețele și vectorii pentru căutare sunt etape separate: poți porni oricare singură.</div>
     </div>
     <div><div class="row" style="justify-content:space-between;margin-bottom:6px"><label class="sub" style="font-weight:600;text-transform:uppercase;letter-spacing:.06em">Jurnal procesare</label>
@@ -247,7 +249,7 @@ try { var l; try { l = localStorage.getItem('lang'); } catch (e) {} if (l !== 'r
       <div class="sub mono" id="benchOut"></div>
     </div>
     <div class="row" style="justify-content:space-between;border-top:1px solid var(--line);padding-top:14px;font-size:12px">
-      <span class="sub row" style="gap:8px"><span id="icHdd" style="display:flex"></span>Indexul (vectori, miniaturi) e în <span class="mono">data/</span> și se poate reface oricând. Pozele tale nu sunt modificate niciodată.</span>
+      <span class="sub row" style="gap:8px"><span id="icHdd" style="display:flex"></span>Indexul (vectori, miniaturi) e în <span class="mono">data/</span> și se poate reface oricând. Pozele tale se modifică doar când scrii tu data sau locația în fișiere.</span>
       <button class="btn bad sm" id="btnReset">Resetează indexul</button></div>
     </div>
   </div>

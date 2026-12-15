@@ -48,3 +48,24 @@ fn image_vectors_are_unit_norm_and_distinguish_images() {
     assert!(cos(&v[0], &emb.embed_images(&[red]).unwrap()[0]) > 0.999);
 }
 
+
+#[test]
+fn vision_graphs_load_on_demand_are_released_when_idle_and_come_back() {
+    let Some(emb) = setup() else { return };
+    assert_eq!(emb.vision_loaded(), 0, "după încărcare e în memorie doar LM");
+    emb.embed_text("pisică pe canapea").unwrap();
+    assert_eq!(emb.vision_loaded(), 0, "căutarea nu are nevoie de grafurile vision");
+    let red = RgbImage::from_fn(224, 224, |_, _| Rgb([220, 20, 20]));
+    let before = emb.embed_images(std::slice::from_ref(&red)).unwrap().remove(0);
+    assert_eq!(emb.vision_loaded(), 1, "prima imagine încarcă graful de imagini");
+    assert_eq!(emb.release_idle_vision(std::time::Duration::from_secs(3600)), 0, "încă nu a stat destul în repaus");
+    assert_eq!(emb.release_idle_vision(std::time::Duration::ZERO), 1);
+    assert_eq!(emb.vision_loaded(), 0);
+    let after = emb.embed_images(&[red]).unwrap().remove(0);
+    assert!(cos(&before, &after) > 0.9999, "după eliberare graful se reîncarcă singur, cu același rezultat");
+    emb.release_idle_vision(std::time::Duration::ZERO);
+    emb.warm_up(false).unwrap();
+    assert_eq!(emb.vision_loaded(), 1, "fără video se încarcă doar graful de imagini");
+    emb.warm_up(true).unwrap();
+    assert!(emb.vision_loaded() >= 1, "cu video se încarcă și al doilea graf, dacă există");
+}

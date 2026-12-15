@@ -129,14 +129,16 @@ pub fn run(cfg: &Arc<Config>, full: bool, reference: Option<&Path>, save: Option
     }
 
     section("Bibliotecă și index");
+    let mut active_accounts = 0;
     match Db::init(&cfg.data_dir).and_then(|db| {
         let con = db.open()?;
         let n = |sql: &str| -> i64 { con.query_row(sql, [], |r| r.get(0)).unwrap_or(-1) };
         let (photos, videos) = (n("SELECT COUNT(*) FROM photos WHERE COALESCE(kind,'image')='image'"), n("SELECT COUNT(*) FROM photos WHERE kind='video'"));
         let sig = db.signature_ok(&cfg.index_signature())?;
-        Ok((photos, videos, n("SELECT COUNT(*) FROM lib.favorites"), n("SELECT COUNT(*) FROM lib.albums"), n("SELECT COUNT(*) FROM lib.users"), n("SELECT COUNT(*) FROM lib.trash"), sig))
+        Ok((photos, videos, n("SELECT COUNT(*) FROM lib.favorites"), n("SELECT COUNT(*) FROM lib.albums"), n("SELECT COUNT(*) FROM lib.users"), n("SELECT COUNT(*) FROM lib.trash"), sig, n("SELECT COUNT(*) FROM lib.users WHERE disabled=0")))
     }) {
-        Ok((p, v, f, a, u, t, sig)) => {
+        Ok((p, v, f, a, u, t, sig, active)) => {
+            active_accounts = active;
             r.ok(format!("{p} poze, {v} videoclipuri indexate · {f} favorite · {a} albume · {u} utilizatori · {t} în coș"));
             if sig {
                 r.ok(format!("semnătura indexului se potrivește ({})", cfg.index_signature()));
@@ -153,8 +155,8 @@ pub fn run(cfg: &Arc<Config>, full: bool, reference: Option<&Path>, save: Option
         r.warn("STRICT_LOCAL=0 slăbește protecția împotriva CSRF; folosește-l doar pentru scripturi proprii");
     }
     if cfg.lan_access {
-        if cfg.access_password.is_empty() {
-            r.warn("LAN_ACCESS=1 fără ACCESS_PASSWORD: clienții din rețea sunt refuzați până creezi un cont sau setezi parola");
+        if cfg.access_password.is_empty() && active_accounts <= 0 {
+            r.warn("LAN_ACCESS=1 fără ACCESS_PASSWORD și fără conturi active: clienții din rețea sunt refuzați până creezi un cont sau setezi parola");
         } else {
             r.ok(format!("acces din rețea PORNIT ({})", if cfg.lan_readonly { "doar citire" } else { "cu modificări" }));
         }
@@ -180,6 +182,11 @@ pub fn run(cfg: &Arc<Config>, full: bool, reference: Option<&Path>, save: Option
             Err(e) => r.bad(format!("modelul nu se încarcă: {e:#}")),
             Ok(emb) => {
                 r.ok(format!("model încărcat în {:.1} s", t0.elapsed().as_secs_f64()));
+                let tv = std::time::Instant::now();
+                match emb.warm_up(true) {
+                    Ok(()) => r.ok(format!("grafurile de imagini se încarcă ({:.1} s)", tv.elapsed().as_secs_f64())),
+                    Err(e) => r.bad(format!("grafurile de imagini nu se încarcă: {e:#}")),
+                }
                 let t = std::time::Instant::now();
                 match emb.embed_text("test de verificare") {
                     Ok(v) => {

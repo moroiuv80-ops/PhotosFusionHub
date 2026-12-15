@@ -307,6 +307,14 @@ fn unreadable_files_are_skipped_once() {
     // a doua rulare nu mai încearcă fișierul stricat (e în lista „skipped”)
     let st = e.idx.run_blocking();
     assert_eq!((st.total, st.failed), (0, 0), "{st:?}");
+    // lista îl arată cu un motiv; „reîncearcă” îl lasă în listă, dar următoarea scanare îl încearcă din nou (și, tot stricat, rămâne)
+    let list = e.store.skipped_files().unwrap();
+    assert!(list.len() == 1 && list[0].0.ends_with("stricat.jpg") && !list[0].1.is_empty(), "{list:?}");
+    assert_eq!(e.store.retry_skipped().unwrap(), 1);
+    assert_eq!(e.store.skipped_files().unwrap().len(), 1, "rămâne în listă până reușește");
+    let st = e.idx.run_blocking();
+    assert_eq!((st.total, st.failed), (1, 1), "{st:?}");
+    assert_eq!(e.store.skipped_files().unwrap().len(), 1);
 }
 
 #[test]

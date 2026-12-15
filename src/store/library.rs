@@ -15,6 +15,8 @@ use crate::store::{clean_tag, fmt_date, Card, Filters, Store};
 use crate::store::view::User;
 
 const BACKUP_KEEP: usize = 7;
+/// Copiile index.db sunt mari (≈250 MB la 65.000 de poze): doar ultimele două.
+const INDEX_BACKUP_KEEP: usize = 2;
 pub const SORTS: [&str; 4] = ["similarity", "date-desc", "date-asc", "title"];
 
 fn verr(msg: &str) -> StoreError {
@@ -766,15 +768,29 @@ impl Store {
 
     /// Copie de siguranță a library.db (VACUUM INTO). Maxim una la 12 ore; păstrează ultimele 7.
     pub fn backup_library(&self, force: bool) -> Result<Option<PathBuf>> {
-        let bdir = self.cfg.data_dir.join("backups");
         if !force && !self.has_library_data()? {
             return Ok(None);
         }
+        self.rotating_backup(&self.db.lib_path, "library-", BACKUP_KEEP, force)
+    }
+
+    /// Copie rulantă a index.db (`backups/index-auto-*.db`): vectorii înseamnă ore sau zile de calcul. Un index fără vectori nu se copiază.
+    pub fn backup_index(&self, force: bool) -> Result<Option<PathBuf>> {
+        if self.ntotal() == 0 {
+            return Ok(None);
+        }
+        self.rotating_backup(&self.db.index_path, "index-auto-", INDEX_BACKUP_KEEP, force)
+    }
+
+    /// `VACUUM INTO backups/<prefix><dată>.db`, păstrând ultimele `keep`; fără `force`, cel mult una la 12 ore. Se scrie întâi în `.part`
+    /// (o copie întreruptă nu ajunge în listă și nu scoate una bună) și doar dacă pe disc e loc de 4× baza.
+    fn rotating_backup(&self, src: &Path, prefix: &str, keep: usize, force: bool) -> Result<Option<PathBuf>> {
+        let bdir = self.cfg.data_dir.join("backups");
         std::fs::create_dir_all(&bdir)?;
         let mut existing: Vec<PathBuf> = std::fs::read_dir(&bdir)?
             .flatten()
             .map(|e| e.path())
-            .filter(|p| p.file_name().is_some_and(|n| n.to_string_lossy().starts_with("library-") && n.to_string_lossy().ends_with(".db")))
+            .filter(|p| p.file_name().is_some_and(|n| n.to_string_lossy().starts_with(prefix) && n.to_string_lossy().ends_with(".db")))
             .collect();
         existing.sort();
         if !force {
@@ -785,17 +801,28 @@ impl Store {
                 }
             }
         }
-        let mut dst = bdir.join(format!("library-{}.db", chrono::Local::now().format("%Y%m%d-%H%M%S")));
+        let size = std::fs::metadata(src).map(|m| m.len()).unwrap_or(0);
+        if fs2::available_space(&bdir).is_ok_and(|free| free < size.saturating_mul(4)) {
+            return Err(verr("prea puțin spațiu liber pentru copia de siguranță"));
+        }
+        // milisecunde în nume: ordinea alfabetică e cronologică (cu sufixul `-N` dintre două copii din aceeași secundă, rotația ar fi scos-o pe cea mai nouă)
+        let stamp = || chrono::Local::now().format("%Y%m%d-%H%M%S%3f");
+        let mut dst = bdir.join(format!("{prefix}{}.db", stamp()));
         let mut i = 1;
         while dst.exists() {
-            dst = bdir.join(format!("library-{}-{i}.db", chrono::Local::now().format("%Y%m%d-%H%M%S")));
+            dst = bdir.join(format!("{prefix}{}-{i}.db", stamp()));
             i += 1;
         }
-        let con = Connection::open(&self.db.lib_path)?;
-        con.execute("VACUUM INTO ?1", [dst.to_string_lossy().as_ref()])?;
+        let part = dst.with_extension("part");
+        let _ = std::fs::remove_file(&part); // rest dintr-o copie întreruptă (VACUUM INTO refuză un fișier existent)
+        if let Err(e) = Connection::open(src).and_then(|con| con.execute("VACUUM INTO ?1", [part.to_string_lossy().as_ref()])) {
+            let _ = std::fs::remove_file(&part);
+            return Err(e.into());
+        }
+        std::fs::rename(&part, &dst)?;
         existing.push(dst.clone());
         existing.sort();
-        let excess = existing.len().saturating_sub(BACKUP_KEEP);
+        let excess = existing.len().saturating_sub(keep);
         for old in existing.into_iter().take(excess) {
             let _ = std::fs::remove_file(old);
         }
@@ -1133,6 +1160,30 @@ mod tests {
             s.backup_library(true).unwrap();
         }
         assert_eq!(s.library_stats().unwrap()["backups"], BACKUP_KEEP as i64);
+    }
+
+    #[test]
+    fn index_snapshots_rotate_skip_an_empty_index_and_stay_separate_from_library_backups() {
+        let (_t, s, _) = setup();
+        let snaps = |s: &Store| std::fs::read_dir(s.cfg.data_dir.join("backups")).map(|d| d.flatten().filter(|e| e.file_name().to_string_lossy().starts_with("index-auto-")).count()).unwrap_or(0);
+        let first = s.backup_index(false).unwrap().expect("index cu vectori: se copiază");
+        {
+            // conexiunea se închide aici: pe Windows rotația nu poate șterge un fișier SQLite deschis
+            let copy = Connection::open(&first).unwrap();
+            assert_eq!(copy.query_row("SELECT COUNT(*) FROM embeddings", [], |r| r.get::<_, i64>(0)).unwrap(), 3, "copia conține vectorii");
+        }
+        assert!(s.backup_index(false).unwrap().is_none(), "o dată la 12 ore");
+        let mut last = first;
+        for _ in 0..5 {
+            last = s.backup_index(true).unwrap().unwrap();
+        }
+        assert_eq!(snaps(&s), INDEX_BACKUP_KEEP);
+        assert!(last.is_file(), "rotația păstrează cea mai nouă copie, nu o șterge");
+        assert_eq!(s.library_stats().unwrap()["backups"], 0, "copiile de index nu se numără ca backup-uri ale bibliotecii");
+        assert!(std::fs::read_dir(s.cfg.data_dir.join("backups")).unwrap().flatten().all(|e| e.path().extension().is_some_and(|x| x == "db")), "fără resturi .part");
+        s.reset().unwrap();
+        let before = snaps(&s);
+        assert!(s.backup_index(true).unwrap().is_none() && snaps(&s) == before, "index gol: nu scoate copiile bune");
     }
 
     #[test]

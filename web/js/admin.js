@@ -182,7 +182,7 @@ async function refreshStatus() {
   $('#scanDetail').textContent = sc.error ? sc.error : tot ? `${dn.toLocaleString(LOCALE)}/${tot.toLocaleString(LOCALE)} · ${sc.speed} poze/s${sc.running && sc.eta != null ? ' · rămas ~' + fmtEta(sc.eta) : ''} · eșuate: ${sc.failed}` : (sc.phase === 'done' ? `Nimic nou de indexat · scoase din index: ${sc.removed}` : '—');
   if (!sc.error && (sc.moved || sc.dups || sc.excluded)) $('#scanDetail').textContent += ` · mutate/redenumite: ${sc.moved} · duplicate exacte: ${sc.dups} · excluse: ${sc.excluded}`;
   if (sc.running && !S.wasRunning) toast('Scanare pornită — poți folosi galeria în timp ce rulează.');
-  if (S.wasRunning && !sc.running) { navReload(); loadPeople(); if (S.mode === 'gallery') softReload(); if (sc.error) toast(sc.error, 8000); else toast(sc.phase === 'stopped' ? 'Scanare oprită.' : 'Scanare terminată.'); }
+  if (S.wasRunning && !sc.running) { navReload(); loadPeople(); loadSkipped(); if (S.mode === 'gallery') softReload(); if (sc.error) toast(sc.error, 8000); else toast(sc.phase === 'stopped' ? 'Scanare oprită.' : 'Scanare terminată.'); }
   S.wasRunning = sc.running; frRender();
   if ($('#dash').classList.contains('open')) refreshLogs();
 }

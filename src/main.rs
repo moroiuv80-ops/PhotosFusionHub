@@ -73,6 +73,7 @@ fn main() -> Result<()> {
         Cmd::Scan => scan(cfg),
         Cmd::Search { query, k, sort, no_nl } => search_cmd(cfg, &query.join(" "), k, &sort, !no_nl),
         Cmd::Serve => {
+            pfh::logbus::persist_to(cfg.data_dir.join("pfh.log"));
             let rt = tokio::runtime::Builder::new_multi_thread().enable_all().build()?;
             rt.block_on(pfh::server::run(cfg))
         }
@@ -80,6 +81,7 @@ fn main() -> Result<()> {
 }
 
 fn scan(cfg: Arc<config::Config>) -> Result<()> {
+    pfh::logbus::persist_to(cfg.data_dir.join("pfh.log"));
     let store = Arc::new(Store::open(cfg.clone())?);
     let embedder: Arc<dyn Embed> = Arc::new(Embedder::load(&cfg)?);
     let st = Indexer::new(store.clone(), cfg, embedder).run_blocking();

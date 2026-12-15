@@ -5,8 +5,9 @@ pub mod preprocess;
 
 use image::RgbImage;
 use ort::{environment::Environment, session::Session, value::Tensor};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock};
+use std::time::{Duration, Instant};
 use tokenizers::Tokenizer;
 
 /// Caută `onnxruntime.dll`: ORT_DYLIB_PATH, lângă executabil, în folderul curent, apoi în `runtime/` din proiect.
@@ -56,10 +57,29 @@ const FEAT_DIM: usize = 512;
 /// Prompt-ul de interogare din `config_sentence_transformers.json` (`SearchQuery`).
 const QUERY_PROMPT: &str = "task: search result | query: ";
 
+/// Un graf de imagini (buget de soft tokens). Sesiunea lui (~670 MB) se creează la prima folosire și se eliberează după un repaus:
+/// căutarea are nevoie doar de LM, iar graful pentru video e folosit doar de videoclipuri.
+struct Vision {
+    tokens: usize,
+    path: PathBuf,
+    slot: Mutex<Slot>,
+}
+
+struct Slot {
+    session: Option<Session>,
+    last_used: Instant,
+}
+
+/// După cât timp fără folosire se eliberează grafurile vision, și cât de des se verifică. shortcut: valori fixe; de făcut configurabile dacă cineva le cere.
+const VISION_IDLE: Duration = Duration::from_secs(300);
+const VISION_IDLE_CHECK: Duration = Duration::from_secs(60);
+
 pub struct Embedder {
     lm: Mutex<Session>,
-    /// (buget de soft tokens, sesiune): imagini (ex. 140) și, dacă există graful, cadre de video (ex. 70)
-    vision: Vec<(usize, Mutex<Session>)>,
+    /// graful pentru imagini (primul, ex. 140 de tokens) și, dacă există fișierul, cel pentru cadre de video (ex. 70)
+    vision: Vec<Vision>,
+    env: Environment,
+    threads: usize,
     tok: Tokenizer,
     pub embed_dim: usize,
     pub soft_tokens: usize,
@@ -98,6 +118,11 @@ pub trait Embed: Send + Sync {
     }
     /// Blochează până când modelul e încărcat (Err dacă încărcarea a eșuat).
     fn wait_ready(&self) -> Result<()> {
+        Ok(())
+    }
+    /// Încarcă acum grafurile de imagini (și pe cel de video dacă `video`); altfel se încarcă la prima folosire. Indexerul îl cheamă înaintea primei poze:
+    /// o încărcare eșuată oprește rularea, în loc să facă fiecare poză „ilizibilă”.
+    fn warm_up(&self, _video: bool) -> Result<()> {
         Ok(())
     }
 }
@@ -152,6 +177,14 @@ impl LazyEmbedder {
             }
             st.0 = true;
             m.cv.notify_all();
+            drop(st);
+            // grafurile vision (~670 MB fiecare) se eliberează după un repaus; LM rămâne, ca să nu aștepte nicio căutare
+            if let Some(model) = m.model.get() {
+                loop {
+                    std::thread::sleep(VISION_IDLE_CHECK);
+                    model.release_idle_vision(VISION_IDLE);
+                }
+            }
         });
         me
     }
@@ -198,6 +231,12 @@ impl Embed for LazyEmbedder {
             None => Err(self.not_ready()),
         }
     }
+    fn warm_up(&self, video: bool) -> Result<()> {
+        match self.model.get() {
+            Some(m) => m.warm_up(video),
+            None => Err(self.not_ready()),
+        }
+    }
     fn ready(&self) -> bool {
         self.model.get().is_some()
     }
@@ -235,6 +274,9 @@ impl Embed for Embedder {
     fn embed_prepared(&self, inputs: &[ImageInput]) -> Result<Vec<Vec<f32>>> {
         self.embed_inputs(inputs)
     }
+    fn warm_up(&self, video: bool) -> Result<()> {
+        Embedder::warm_up(self, video)
+    }
 }
 
 /// `tokenizer.json`: lângă grafurile ONNX (instalare portabilă), altfel în folderul modelului original.
@@ -267,6 +309,13 @@ pub fn fit(mut v: Vec<f32>, dim: usize) -> Vec<f32> {
     v
 }
 
+/// Sesiune ONNX dintr-un fișier. Erorile `Error<SessionBuilder>` nu sunt Send/Sync: le convertim în text.
+fn open_session(env: &Environment, threads: usize, p: &Path) -> Result<Session> {
+    let mut b = Session::builder(env).map_err(|e| EmbedError::Load(e.to_string()))?;
+    b = b.with_intra_threads(threads).map_err(|e| EmbedError::Load(e.to_string()))?;
+    b.commit_from_file(p).map_err(|e| EmbedError::Load(e.to_string()))
+}
+
 impl Embedder {
     pub fn load(cfg: &Config) -> Result<Self> {
         let lm_path = cfg.onnx_dir.join("lm.onnx");
@@ -282,27 +331,70 @@ impl Embedder {
             n => n,
         };
         let env = environment()?;
-        // erorile `Error<SessionBuilder>` nu sunt Send/Sync: le convertim în text
-        let open = |p: &Path| -> Result<Session> {
-            let mut b = Session::builder(&env).map_err(|e| EmbedError::Load(e.to_string()))?;
-            b = b.with_intra_threads(threads).map_err(|e| EmbedError::Load(e.to_string()))?;
-            b.commit_from_file(p).map_err(|e| EmbedError::Load(e.to_string()))
-        };
-        let mut vision = vec![(cfg.image_soft_tokens as usize, Mutex::new(open(&vis_path).map_err(|e| EmbedError::Load(format!("încărcare vision.onnx: {e}")))?))];
+        let new_vision = |tokens: usize, path: PathBuf| Vision { tokens, path, slot: Mutex::new(Slot { session: None, last_used: Instant::now() }) };
+        let mut vision = vec![new_vision(cfg.image_soft_tokens as usize, vis_path)];
         // graful pentru cadrele de video e opțional: fără el, videoclipurile nu se pot indexa (imaginile merg normal)
         let vid_path = cfg.onnx_dir.join(format!("vision_{}.onnx", cfg.video_soft_tokens));
         if cfg.video_soft_tokens != cfg.image_soft_tokens && vid_path.is_file() {
-            vision.push((cfg.video_soft_tokens as usize, Mutex::new(open(&vid_path).map_err(|e| EmbedError::Load(format!("încărcare vision (video): {e}")))?)));
+            vision.push(new_vision(cfg.video_soft_tokens as usize, vid_path));
         }
         Ok(Self {
-            lm: Mutex::new(open(&lm_path).map_err(|e| EmbedError::Load(format!("încărcare lm.onnx: {e}")))?),
+            lm: Mutex::new(open_session(&env, threads, &lm_path).map_err(|e| EmbedError::Load(format!("încărcare lm.onnx: {e}")))?),
             vision,
+            env,
+            threads,
             tok: Tokenizer::from_file(&tok_path).map_err(|e| EmbedError::Tokenizer(e.to_string()))?,
             embed_dim: cfg.embed_dim,
             soft_tokens: cfg.image_soft_tokens as usize,
             video_soft_tokens: cfg.video_soft_tokens as usize,
             batch_size: cfg.batch_size.max(1),
         })
+    }
+
+    /// Creează sesiunea grafului dacă nu există încă (se cheamă cu lock-ul sloturii luat).
+    fn ensure<'a>(&self, v: &Vision, slot: &'a mut Slot) -> Result<&'a mut Session> {
+        if slot.session.is_none() {
+            let t = Instant::now();
+            let s = open_session(&self.env, self.threads, &v.path).map_err(|e| EmbedError::Load(format!("încărcare {}: {e}", v.path.display())))?;
+            crate::logbus::log(format!("Încărcat {} în {:.1} s", v.path.file_name().map_or_else(|| "graf".into(), |n| n.to_string_lossy()), t.elapsed().as_secs_f64()));
+            slot.session = Some(s);
+        }
+        slot.session.as_mut().ok_or(EmbedError::Poisoned)
+    }
+
+    /// Încarcă acum grafurile de imagini (și pe cel de video dacă `video`), ca o eroare de încărcare să apară înainte de prima poză.
+    pub fn warm_up(&self, video: bool) -> Result<()> {
+        for (i, v) in self.vision.iter().enumerate() {
+            if i == 0 || video {
+                let mut slot = v.slot.lock().map_err(|_| EmbedError::Poisoned)?;
+                self.ensure(v, &mut slot)?;
+                slot.last_used = Instant::now();
+            }
+        }
+        Ok(())
+    }
+
+    /// Eliberează grafurile vision nefolosite de cel puțin `idle`; se recreează singure la nevoie. Cele aflate în lucru (lock ocupat) se sar.
+    /// Întoarce câte s-au eliberat.
+    pub fn release_idle_vision(&self, idle: Duration) -> usize {
+        let mut freed = 0;
+        for v in &self.vision {
+            if let Ok(mut slot) = v.slot.try_lock() {
+                if slot.session.is_some() && slot.last_used.elapsed() >= idle {
+                    slot.session = None;
+                    freed += 1;
+                }
+            }
+        }
+        if freed > 0 {
+            crate::logbus::log(format!("Am eliberat {freed} graf(uri) vision din memorie (repaus); se reîncarcă la nevoie."));
+        }
+        freed
+    }
+
+    /// Câte grafuri vision sunt acum în memorie (teste și diagnostic).
+    pub fn vision_loaded(&self) -> usize {
+        self.vision.iter().filter(|v| v.slot.lock().is_ok_and(|s| s.session.is_some())).count()
     }
 
     /// Rulează LM pe un lot de secvențe (padding la dreapta). `feats[b]` = soft tokens inserate începând de la poziția 2.
@@ -353,26 +445,27 @@ impl Embedder {
             let b = chunk.len();
             let mp = chunk[0].max_patches;
             let budget = mp / (preprocess::POOL * preprocess::POOL) as usize;
-            let session = self
+            let vis = self
                 .vision
                 .iter()
-                .find(|(t, _)| *t == budget)
-                .map(|(_, s)| s)
+                .find(|v| v.tokens == budget)
                 .ok_or_else(|| EmbedError::Load(format!("lipsește graful vision_{budget}.onnx (vezi MODEL.md)")))?;
             let pv: Vec<f32> = chunk.iter().flat_map(|c| c.pixel_values.iter().copied()).collect();
             let pos: Vec<i64> = chunk.iter().flat_map(|c| c.positions.iter().copied()).collect();
-            let soft: Vec<f32>;
-            let t;
-            {
-                let mut v = session.lock().map_err(|_| EmbedError::Poisoned)?;
-                let out = v.run(ort::inputs![
-                    "pixel_values" => Tensor::from_array(([b, mp, preprocess::PATCH_DIM], pv))?,
-                    "position_ids" => Tensor::from_array(([b, mp, 2usize], pos))?,
-                ])?;
-                let (shape, data) = out[0].try_extract_tensor::<f32>()?;
-                t = shape[1] as usize;
-                soft = data.to_vec();
-            }
+            let (t, soft): (usize, Vec<f32>) = {
+                let mut slot = vis.slot.lock().map_err(|_| EmbedError::Poisoned)?;
+                let res = {
+                    let session = self.ensure(vis, &mut slot)?;
+                    let out = session.run(ort::inputs![
+                        "pixel_values" => Tensor::from_array(([b, mp, preprocess::PATCH_DIM], pv))?,
+                        "position_ids" => Tensor::from_array(([b, mp, 2usize], pos))?,
+                    ])?;
+                    let (shape, data) = out[0].try_extract_tensor::<f32>()?;
+                    (shape[1] as usize, data.to_vec())
+                };
+                slot.last_used = Instant::now();
+                res
+            };
             let mut seqs = Vec::with_capacity(b);
             let mut feats = Vec::with_capacity(b);
             for (i, c) in chunk.iter().enumerate() {

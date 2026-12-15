@@ -106,8 +106,12 @@ Off by default: this is biometric and personal data. Administrators and editors 
 * **Separate jobs:** scan, faces and vectors start independently from the Panel.
 * **Night window:** vectors can be computed only between chosen hours (e.g. 01:00–07:00) and stop by themselves at the end.
 * **Incremental and resumable:** a new scan processes only what changed; after a stop it continues where it left off. Moved or renamed photos are recognised by content. An unavailable folder (disconnected drive) does not delete its photos from the index.
+* **Files that could not be indexed:** an unreadable or corrupt file is listed in the Panel with the reason, and **Retry** tries it again on the next scan.
+* **Index snapshot:** after a vectors job finishes (and before "Reset index") a copy of `index.db` is kept in `data\backups\` (the last two; not made when the disk is short on space). To restore one, close the app and copy it over `data\index.db`; thumbnails are regenerated on demand.
 * **Scheduled scan** at a chosen time.
 * **Speed test** on your computer (Panel, or `pfh check --full`).
+* **Log file:** the activity log is also written to `data\pfh.log` (with `pfh.log.1`, 5 MB each), so it survives restarts and night runs can be read the next morning.
+* **Memory:** browsing and searching keeps about 0.7 GB in RAM. The image model (another ~1.1 GB) loads when a scan has photos to analyse and is released after 5 minutes of rest.
 
 ## Users and access
 

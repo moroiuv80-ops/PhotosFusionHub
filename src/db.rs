@@ -154,7 +154,10 @@ CREATE INDEX IF NOT EXISTS ix_photos_key ON photos(key);
 CREATE INDEX IF NOT EXISTS ix_stash_key ON trash_stash(key);
 ";
 
-const INDEX_MIGRATIONS: &[&str] = &[INDEX_V1, INDEX_V2, INDEX_V3, INDEX_V4];
+/// V5: motivul pentru care un fișier a fost sărit la indexare (se arată în Panou); rândurile vechi rămân fără motiv.
+const INDEX_V5: &str = "ALTER TABLE skipped ADD COLUMN reason TEXT;";
+
+const INDEX_MIGRATIONS: &[&str] = &[INDEX_V1, INDEX_V2, INDEX_V3, INDEX_V4, INDEX_V5];
 
 /// Versiunea schemei curente a `index.db` (= numărul de migrări).
 pub const INDEX_SCHEMA_VERSION: i64 = INDEX_MIGRATIONS.len() as i64;

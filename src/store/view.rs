@@ -264,7 +264,8 @@ impl Store {
     pub fn reset(&self) -> Result<()> {
         {
             let con = self.db.open()?;
-            for t in ["photos", "tags", "skipped", "meta", "trash_stash", "faces", "face_scan"] {
+            // `embeddings` primul: rămas, id-urile care reîncep de la 1 ar prelua vectorii vechi; o întrerupere lasă doar poze fără vector (se reanalizează)
+            for t in ["embeddings", "photos", "tags", "skipped", "meta", "trash_stash", "faces", "face_scan"] {
                 con.execute(&format!("DELETE FROM main.{t}"), [])?;
             }
             let _ = con.execute("DELETE FROM sqlite_sequence", []);
@@ -346,5 +347,17 @@ mod tests {
         s.reset().unwrap();
         assert_eq!(s.ntotal(), 0);
         assert_eq!(s.kind_counts().unwrap()["image"], 0);
+    }
+
+    #[test]
+    fn reset_drops_the_vectors_so_a_new_photo_with_a_reused_id_is_analysed() {
+        let (_t, s) = store_with(&["C:\\Poze\\a.jpg", "C:\\Poze\\b.jpg"]);
+        s.reset().unwrap();
+        let vectors: i64 = s.db.open().unwrap().query_row("SELECT COUNT(*) FROM embeddings", [], |r| r.get(0)).unwrap();
+        assert_eq!(vectors, 0);
+        // id-urile reîncep de la 1: poza nouă trebuie să aștepte analiza, nu să preia vectorul unei poze vechi
+        let new = NewPhoto { path: "C:\\Poze\\c.jpg".into(), key: "kc".into(), name: "c".into(), chash: "hc".into(), taken: 1.7e9, kind: "image".into(), ..Default::default() };
+        let ids = s.add_pending(&[new]).unwrap();
+        assert_eq!(s.pending_embeddings().unwrap().iter().map(|p| p.id).collect::<Vec<_>>(), ids);
     }
 }

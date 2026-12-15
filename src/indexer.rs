@@ -662,12 +662,16 @@ impl Indexer {
         if !video::available() {
             pending.retain(|p| p.kind != "video"); // fără ffmpeg clipurile rămân în bibliotecă, dar nu pot fi analizate
         }
+        let embedded = !pending.is_empty();
         if !pending.is_empty() {
             if !self.embedder.ready() {
                 self.set(|s| s.phase = "loading_model".into());
                 log("Se încarcă modelul…");
                 self.embedder.wait_ready()?; // altfel fișierele ar fi marcate greșit ca ilizibile
             }
+            // grafurile vision se încarcă la cerere (căutarea nu le folosește): aici, ca o eroare de încărcare să oprească rularea, nu să marcheze poze ca ilizibile
+            self.set(|s| s.phase = "loading_model".into());
+            self.embedder.warm_up(pending.iter().any(|p| p.kind == "video"))?;
             let n = pending.len();
             self.set(|s| {
                 s.phase = "indexing".into();
@@ -684,6 +688,14 @@ impl Indexer {
         let st = self.snapshot();
         self.set(|s| s.phase = "done".into());
         log(format!("Gata. {} vectori în index · duplicate exacte: {} · excluse: {}", self.store.ntotal(), st.dups, st.excluded));
+        if embedded {
+            // vectorii înseamnă ore sau zile de calcul: după un job terminat se păstrează o copie a indexului (cel mult una la 12 ore, ultimele 2)
+            match self.store.backup_index(false) {
+                Ok(Some(p)) => log(format!("Copie index: {}", p.display())),
+                Err(e) => log(format!("Copie index: EROARE: {e}")),
+                Ok(None) => {}
+            }
+        }
         Ok(())
     }
 
@@ -962,7 +974,7 @@ impl Indexer {
             }
         }
         if !bad.is_empty() {
-            self.store.mark_skipped(&bad)?;
+            self.store.mark_skipped(&bad, "nu s-a putut citi sau decoda")?;
         }
         self.set(|s| {
             s.failed += bad.len() + retry;
@@ -1066,7 +1078,7 @@ impl Indexer {
                             }
                         }
                         self.store.remove(&gone.iter().map(|p| p.id).collect::<Vec<_>>())?;
-                        self.store.mark_skipped(&gone.iter().map(|p| (p.path.clone(), p.mtime, p.size)).collect::<Vec<_>>())?;
+                        self.store.mark_skipped(&gone.iter().map(|p| (p.path.clone(), p.mtime, p.size)).collect::<Vec<_>>(), "nu s-a putut analiza; scoasă din bibliotecă")?;
                         done_here += gone.len();
                         self.set(|s| s.failed += gone.len());
                     }

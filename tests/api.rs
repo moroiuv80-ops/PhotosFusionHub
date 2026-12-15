@@ -255,8 +255,53 @@ async fn scan_via_api_and_reset() {
     let s = get(&e, "/api/status").await.json();
     assert_eq!((s["indexed"].as_i64(), s["scan"]["done"].as_i64(), s["scan"]["phase"].as_str()), (Some(3), Some(3), Some("done")));
     assert!(!get(&e, "/api/logs?after=0").await.json()["items"].as_array().unwrap().is_empty());
+    let snaps = || std::fs::read_dir(e.state.cfg.data_dir.join("backups")).map(|d| d.flatten().filter(|f| f.file_name().to_string_lossy().starts_with("index-auto-")).count()).unwrap_or(0);
+    assert_eq!(snaps(), 1, "scanarea terminată a lăsat o copie a indexului");
     assert_eq!(post(&e, "/api/reset", None).await.status, 200);
+    assert_eq!(snaps(), 2, "resetarea a păstrat încă o copie înainte să șteargă");
     assert_eq!(get(&e, "/api/status").await.json()["indexed"], 0);
+}
+
+#[tokio::test]
+async fn skipped_files_are_listed_and_retried_through_the_api() {
+    let e = env();
+    std::fs::write(e.root.join("stricat.jpg"), b"nu e imagine").unwrap();
+    let st = e.state.indexer.run_blocking();
+    assert_eq!((st.done, st.failed), (4, 1), "{st:?}");
+    let r = get(&e, "/api/skipped").await.json();
+    let (path, why) = (r["items"][0]["path"].as_str().unwrap_or(""), r["items"][0]["reason"].as_str().unwrap_or(""));
+    assert!(r["total"] == 1 && path.ends_with("stricat.jpg") && !why.is_empty(), "{r}");
+    let r = post(&e, "/api/skipped/retry", None).await.json();
+    assert_eq!((r["retrying"].as_i64(), r["started"].as_bool()), (Some(1), Some(true)), "{r}");
+    for _ in 0..100 {
+        if !get(&e, "/api/status").await.json()["scan"]["running"].as_bool().unwrap() {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+    }
+    assert_eq!(get(&e, "/api/skipped").await.json()["total"], 1, "fișierul a fost încercat din nou și a rămas stricat");
+}
+
+#[tokio::test]
+async fn csp_admits_inline_scripts_by_hash_and_not_by_unsafe_inline() {
+    let e = env_with(|c| {
+        c.lan_access = true;
+        c.access_password = "parola-comuna-1".into(); // altfel `/login` nu se servește
+    });
+    let pages = [("/", get(&e, "/").await), ("/login", call(&e.app, "GET", "/login", LAN, &[], None).await), ("/static/offline.html", get(&e, "/static/offline.html").await)];
+    for (name, r) in pages {
+        assert_eq!(r.status, 200, "{name}");
+        let csp = r.headers["content-security-policy"].to_str().unwrap().to_string();
+        let script_src = csp.split("; ").find(|d| d.starts_with("script-src")).unwrap();
+        assert!(!script_src.contains("'unsafe-inline'"), "{name}: {script_src}");
+        assert!(csp.contains("style-src 'self' 'unsafe-inline'"), "stilurile inline rămân permise");
+        // fiecare script inline din textul TRIMIS (index.html trece prin `?v=`) trebuie să fie în antet
+        let hashes = pfh::server::inline_script_hashes(&String::from_utf8_lossy(&r.body));
+        assert!(!hashes.is_empty(), "{name} are scripturi inline");
+        for h in hashes {
+            assert!(script_src.contains(&h), "{name}: {h} lipsește din {script_src}");
+        }
+    }
 }
 
 #[tokio::test]
@@ -654,6 +699,8 @@ async fn profile_name_and_password_for_any_role() {
     assert_eq!(call(&e.app, "GET", "/api/me", LAN, &h(vec![]), None).await.json()["last_name"], "Pop");
     assert_eq!(call(&e.app, "PATCH", "/api/me", LAN, &h(vec![]), Some(json!({"first_name": "x".repeat(41), "last_name": ""}))).await.status, 400);
     assert_eq!(call(&e.app, "POST", "/api/scan", LAN, &h(vec![]), None).await.status, 403);
+    assert_eq!(call(&e.app, "GET", "/api/skipped", LAN, &h(vec![]), None).await.status, 403, "lista fișierelor sărite e doar pentru administrator");
+    assert_eq!(call(&e.app, "POST", "/api/skipped/retry", LAN, &h(vec![]), None).await.status, 403);
     assert_eq!(patch(&e, "/api/me", json!({"first_name": "a", "last_name": "b"})).await.status, 400); // gazda nu are profil
     assert_eq!(get(&e, "/api/users").await.json()["users"][0]["first_name"], "Maria"); // adminul vede numele
 
@@ -882,6 +929,9 @@ async fn scan_runs_the_faces_phase_when_enabled_and_models_exist() {
     let e = env();
     if !pfh::faces::available(&e.state.cfg) {
         return; // modelele de fețe sunt opționale
+    }
+    if pfh::embed::find_ort_dll().is_err() {
+        return; // binarul de test compilat dintr-o altă clonă nu vede runtime/: setează ORT_DYLIB_PATH ca testul să ruleze
     }
     assert_eq!(post(&e, "/api/settings", Some(json!({"faces": true}))).await.status, 200);
     assert_eq!(post(&e, "/api/scan", None).await.json(), json!({"started": true, "job": "scan"}));

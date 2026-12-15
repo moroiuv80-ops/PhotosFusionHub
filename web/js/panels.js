@@ -3,7 +3,7 @@ let logSeq = 0;
 // Panou în taburi (WAI-ARIA tabs: săgeți/Home/End mută focusul și selecția); ultimul tab ales se păstrează între deschideri
 function dashTab(k, focus) { tabMark($('#dashTabs'), k, focus); document.querySelectorAll('#dash .dp').forEach(p => { p.hidden = p.dataset.k !== k; }); }
 tabKeys($('#dashTabs'), dashTab);
-function openDash() { $('#dash').classList.add('open'); watchBench(); refreshStatus(); refreshLogs(); loadFolders(); loadUsers(); }
+function openDash() { $('#dash').classList.add('open'); watchBench(); refreshStatus(); refreshLogs(); loadFolders(); loadUsers(); loadSkipped(); }
 function closeDash() { $('#dash').classList.remove('open'); }
 $('#btnDash').onclick = openDash; $('#dashClose').onclick = closeDash; $('#dash').addEventListener('click', e => { if (e.target.id === 'dash') closeDash(); });
 $('#btnClrLogs').onclick = () => { $('#logs').replaceChildren(); };
@@ -51,8 +51,23 @@ $('#btnScan').onclick = async () => { await api('/api/scan', { method: 'POST' })
 const startJob = async job => { try { const r = await impPost('/api/scan', { job }); if (!r.started) toast('O scanare rulează deja.'); } catch (e) { toast(e.message, 6000); } refreshStatus(); };
 $('#btnFaces').onclick = () => startJob('faces'); $('#btnEmbed').onclick = () => startJob('embed');
 $('#btnStop').onclick = async () => { await api('/api/scan/stop', { method: 'POST' }); refreshStatus(); };
+// fișierele pe care indexarea nu le-a putut citi (doar administratorul): lista se reîncarcă la deschiderea Panoului și după fiecare scanare
+async function loadSkipped() {
+  if (!(ME && ME.role === 'admin')) return;
+  try {
+    const r = await api('/api/skipped');
+    $('#scanSkipped').hidden = $('#skippedList').hidden = !r.total;
+    $('#scanSkippedTxt').textContent = `${fisiere(r.total)} nu s-au putut indexa.`;
+    $('#skippedList').replaceChildren(...r.items.map(i => { const d = el('div'); d.append(el('span', '', i.path), el('span', '', i.reason)); return d; }));
+  } catch (e) {}
+}
+$('#btnSkipRetry').onclick = async () => {
+  try { await api('/api/skipped/retry', { method: 'POST' }); toast('Reîncerc fișierele…'); }
+  catch (e) { toast(e.message, 5000); }
+  loadSkipped(); refreshStatus();
+};
 $('#btnReset').onclick = async () => {
-  if (!await ask({ body: 'Ștergi indexul (vectori și miniaturi)?\nEtichetele tale manuale și excluderile se păstrează. Pozele de pe disc nu se ating, dar re-indexarea poate dura ore.', ok: 'Șterge', danger: true })) return;
+  if (!await ask({ body: 'Ștergi indexul (vectori și miniaturi)?\nEtichetele tale manuale și excluderile se păstrează. Pozele de pe disc nu se ating, dar re-indexarea poate dura ore. O copie a indexului rămâne în data/backups.', ok: 'Șterge', danger: true })) return;
   try { await api('/api/reset', { method: 'POST' }); toast('Index resetat.'); refreshStatus(); loadGallery(true); } catch (e) { toast(e.message, 5000); }
 };
 

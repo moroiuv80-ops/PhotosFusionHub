@@ -191,6 +191,59 @@ fn version_urls(html: &str, id: &str) -> String {
     RE.replace_all(html, format!("${{1}}?v={id}\"")).into_owned()
 }
 
+/// base64 standard (cu `=`) al unui digest: `'sha256-…'` din CSP. shortcut: encoder propriu de ~8 linii în loc de o dependență; pentru 32 de octeți.
+fn b64(b: &[u8]) -> String {
+    const T: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut s = String::new();
+    for c in b.chunks(3) {
+        let n = (c[0] as u32) << 16 | (*c.get(1).unwrap_or(&0) as u32) << 8 | *c.get(2).unwrap_or(&0) as u32;
+        for i in 0..4 {
+            s.push(if i <= c.len() { T[(n >> (18 - 6 * i) & 63) as usize] as char } else { '=' });
+        }
+    }
+    s
+}
+
+/// Sursa CSP `'sha256-…'` a unui script inline. Browserul face hash pe textul elementului după parsarea HTML, care transformă CRLF și CR în LF.
+pub fn script_hash(text: &str) -> String {
+    use sha2::{Digest, Sha256};
+    let text = text.replace("\r\n", "\n").replace('\r', "\n");
+    format!("'sha256-{}'", b64(&Sha256::digest(text.as_bytes())))
+}
+
+/// Hash-urile scripturilor inline (cele fără `src`) dintr-o pagină HTML, în ordinea din pagină.
+pub fn inline_script_hashes(html: &str) -> Vec<String> {
+    static RE: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| regex::Regex::new(r"(?s)<script([^>]*)>(.*?)</script>").unwrap());
+    RE.captures_iter(html).filter(|c| !c[1].contains("src=")).map(|c| script_hash(&c[2])).collect()
+}
+
+/// CSP-ul tuturor răspunsurilor. `script-src` nu are 'unsafe-inline': scripturile inline ale paginilor se admit după hash, calculat o dată, la prima
+/// cerere, pe textul pe care îl trimitem (index.html după `version_urls`: scriptul de limbă conține un URL /static/…js care primește `?v=`).
+/// Editarea unui script îi schimbă hash-ul de la sine; un script injectat nu se potrivește cu niciunul. `style-src` păstrează 'unsafe-inline'
+/// (atribute `style=` în pagină). shortcut: valoarea se calculează o dată pe proces; în debug (web/ citit de pe disc) un script inline editat
+/// e blocat până repornești serverul (cade în siguranță), iar în release fișierele sunt încorporate și nu se schimbă.
+pub fn csp() -> &'static str {
+    static CSP: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    CSP.get_or_init(|| {
+        let mut hashes: Vec<String> = vec![];
+        for page in ["index.html", "login.html", "offline.html"] {
+            let Some(f) = Assets::get(page) else { continue };
+            let html = String::from_utf8_lossy(&f.data).into_owned();
+            let html = if page == "index.html" { version_urls(&html, &build_id()) } else { html };
+            for h in inline_script_hashes(&html) {
+                if !hashes.contains(&h) {
+                    hashes.push(h);
+                }
+            }
+        }
+        format!(
+            "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' {}; \
+connect-src 'self'; font-src 'self'; media-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
+            hashes.join(" ")
+        )
+    })
+}
+
 /// Ca `static_response`, plus `ETag` (hash-ul din `rust-embed`: se schimbă doar la un build nou), 304 la `If-None-Match`
 /// și gzip pentru text când clientul îl acceptă (pe LAN/VPN, 400 KB de JS/CSS devin ~100 KB).
 pub fn static_response_for(req: &axum::http::HeaderMap, path: &str, cache: Option<&'static str>) -> Option<Response> {
@@ -250,6 +303,8 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/settings", get(get_settings).post(set_settings))
         .route("/api/scan", post(scan))
         .route("/api/scan/stop", post(scan_stop))
+        .route("/api/skipped", get(skipped))
+        .route("/api/skipped/retry", post(skipped_retry))
         .route("/api/reset", post(reset))
         .route("/api/folders", get(folders).post(add_folder).delete(remove_folder))
         .route("/api/photos", get(photos))
@@ -425,6 +480,28 @@ pub async fn run(cfg: Arc<Config>) -> Result<()> {
     }
     watcher.stop();
     Ok(())
+}
+
+#[cfg(test)]
+mod csp_tests {
+    use super::*;
+
+    #[test]
+    fn base64_matches_the_rfc4648_vectors_and_a_known_sha256() {
+        for (raw, want) in [("", ""), ("f", "Zg=="), ("fo", "Zm8="), ("foo", "Zm9v"), ("foob", "Zm9vYg=="), ("fooba", "Zm9vYmE="), ("foobar", "Zm9vYmFy")] {
+            assert_eq!(b64(raw.as_bytes()), want);
+        }
+        // sha256("abc") = ba7816bf…15ad (FIPS 180-2) → base64 din exemplele CSP/SRI
+        assert_eq!(script_hash("abc"), "'sha256-ungWv48Bz+pBQUDeXa4iI7ADYaOWF3qctBD/YfIAFa0='");
+    }
+
+    #[test]
+    fn crlf_is_hashed_as_the_browser_sees_it_and_scripts_with_src_are_skipped() {
+        let lf = "<script>\n  a();\n  b();\n</script><script src=\"/x.js\"></script><script defer src=\"/y.js\">ignorat</script>";
+        let crlf = lf.replace('\n', "\r\n");
+        assert_eq!(inline_script_hashes(lf).len(), 1);
+        assert_eq!(inline_script_hashes(lf), inline_script_hashes(&crlf));
+    }
 }
 
 #[cfg(test)]

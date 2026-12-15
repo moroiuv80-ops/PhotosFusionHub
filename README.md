@@ -28,7 +28,7 @@ flowchart LR
 * **Find what you mean.** Search by meaning (text → photos/videos), "similar photos", natural-language periods and manual tags.
 * **Portable.** One folder (the app, its data and, if you like, your photos) that you can copy to an external drive, a USB stick or a NAS: see [Portable edition](#portable-edition). The data is two SQLite files you can copy or back up at any time.
 * **More than a gallery.** A built-in family tree (GEDCOM import/export), suggested events that turn into albums in one click, and bulk editing of date and location written into the file's EXIF, to repair photos whose metadata WhatsApp-style apps stripped. See [`docs/FEATURES.md`](docs/FEATURES.md#what-sets-it-apart).
-* **Your photos stay safe.** Deletions go through a trash with scheduled emptying, and originals are never modified (rotations are non-destructive).
+* **Your photos stay safe.** Deletions go through a trash with scheduled emptying, and originals are only modified when you explicitly write a date or location into the files (rotations are non-destructive).
 
 ## Portable edition
 
@@ -128,7 +128,7 @@ pfh model verify                # verify the model files' hashes
 
 ## Security
 
-* Listens on `127.0.0.1` only by default. `Host` (DNS rebinding), `Origin`, `Sec-Fetch-Site` and an `X-PFH` header (CSRF) are checked, plus CSP and anti-clickjacking headers.
+* Listens on `127.0.0.1` only by default. `Host` (DNS rebinding), `Origin`, `Sec-Fetch-Site` and an `X-PFH` header (CSRF) are checked, plus a CSP (scripts run only if they are in a file served by the app or match a known hash: no `unsafe-inline`) and anti-clickjacking headers.
 * Network access (`LAN_ACCESS=1`) requires a password or accounts, uses `HttpOnly`/`SameSite=Strict` sessions, locks out after 5 failed attempts and is read-only by default. Each account has at most one active session; logins are logged to `data/access.log`.
 * **HTTPS:** with `LAN_ACCESS=1` the app serves HTTPS by itself. On first start it generates a self-signed certificate in `data/tls/` (valid for `localhost`, this computer's name and network address, and `ALLOWED_HOSTS`); the browser asks for an exception once. It is renewed 30 days before expiring, and regenerated when those names change. Use `TLS_CERT`/`TLS_KEY` for your own certificate, or `TLS_AUTO=0` for plain HTTP (only behind a VPN or an HTTPS proxy). With HTTPS on, plain `http://` requests to the same port are not answered: open the `https://` address (`pfh url` prints it; `run.bat` uses it). HSTS is deliberately not sent, because with a self-signed certificate it would make the browser exception impossible.
 * **Reverse proxy on the same machine** (nginx, Caddy...): set `LOCAL_AUTO_ADMIN=0`. Connections from this machine are administrator without logging in, and a local proxy's clients all arrive from `127.0.0.1` (nginx's default config adds no `X-Forwarded-*` headers), so without it everyone behind the proxy would be an administrator. Also list the public name in `ALLOWED_HOSTS`.

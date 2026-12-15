@@ -31,14 +31,11 @@ const LOCK_SECONDS: f64 = 300.0;
 const FAIL_WINDOW: f64 = 900.0;
 /// Verificări scrypt simultane: fiecare ține ~16 MiB și un thread blocant, iar login-ul e deschis oricui de pe LAN.
 static SCRYPT_SLOTS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(4);
-const CSP: &str = "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; \
-connect-src 'self'; font-src 'self'; media-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'";
-const HEADERS: [(&str, &str); 6] = [
+const HEADERS: [(&str, &str); 5] = [
     ("x-content-type-options", "nosniff"),
     ("x-frame-options", "DENY"),
     ("referrer-policy", "no-referrer"),
     ("cross-origin-resource-policy", "same-origin"),
-    ("content-security-policy", CSP),
     ("permissions-policy", "camera=(), microphone=(), geolocation=(), payment=()"),
 ];
 /// Ce poate vedea un client din rețea în modul doar-citire (GET); restul rutelor API sunt blocate.
@@ -75,18 +72,7 @@ const ACCESS_LOG_MAX: u64 = 5 * 1024 * 1024;
 pub fn audit(cfg: &Config, line: &str) {
     log(line.to_string());
     let _ = std::fs::create_dir_all(&cfg.data_dir);
-    write_audit(&cfg.data_dir.join("access.log"), line, ACCESS_LOG_MAX);
-}
-
-fn write_audit(path: &std::path::Path, line: &str, max: u64) {
-    use std::io::Write;
-    if std::fs::metadata(path).is_ok_and(|m| m.len() > max) {
-        let _ = std::fs::rename(path, path.with_extension("log.1")); // înlocuiește generația veche (și pe Windows)
-    }
-    let ts = chrono::Local::now().format("%Y-%m-%d %H:%M:%S");
-    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(path) {
-        let _ = writeln!(f, "{ts} {line}");
-    }
+    crate::logbus::append_rotating(&cfg.data_dir.join("access.log"), line, ACCESS_LOG_MAX);
 }
 
 fn dead(v: &Session, cfg: &Config, t: f64) -> bool {
@@ -305,6 +291,7 @@ fn with_headers(mut r: Response) -> Response {
     for (k, v) in HEADERS {
         r.headers_mut().entry(k).or_insert(HeaderValue::from_static(v));
     }
+    r.headers_mut().entry("content-security-policy").or_insert_with(|| HeaderValue::from_static(super::csp()));
     r
 }
 
@@ -780,22 +767,6 @@ mod session_tests {
         s.record_fail("1.2.3.4");
         assert!(s.locked("1.2.3.4") > 0, "blocat după {MAX_FAILS} eșecuri");
         assert_eq!(s.locked("5.6.7.8"), 0, "alt IP nu e afectat");
-    }
-
-    #[test]
-    fn access_log_rotates_and_keeps_one_old_generation() {
-        let d = tempfile::tempdir().unwrap();
-        let p = d.path().join("access.log");
-        for i in 0..40 {
-            write_audit(&p, &format!("linia {i:03} {}", "x".repeat(40)), 500);
-        }
-        let old = d.path().join("access.log.1");
-        assert!(old.is_file(), "s-a făcut rotația");
-        let size = |f: &std::path::Path| std::fs::metadata(f).unwrap().len();
-        assert!(size(&p) <= 500 + 100 && size(&old) <= 500 + 100, "ambele fișiere rămân mici: {} / {}", size(&p), size(&old));
-        let all = std::fs::read_to_string(&p).unwrap();
-        assert!(all.contains("linia 039"), "cea mai nouă linie e în fișierul curent");
-        assert!(std::fs::read_dir(d.path()).unwrap().count() == 2, "doar curentul și o generație veche");
     }
 
     #[test]

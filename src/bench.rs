@@ -148,6 +148,7 @@ pub fn run_with(emb: &dyn Embed, cfg: &Config, paths: &[String], reference: Opti
     }
     let decode_s = t0.elapsed().as_secs_f64() / imgs.len() as f64;
     emb.wait_ready()?;
+    emb.warm_up(true)?; // grafurile vision se încarcă la cerere: încărcarea lor nu are ce căuta în timpii măsurați (nici cea a bugetului 70)
     emb.embed_images_tokens(&imgs[..1], cfg.image_soft_tokens as usize)?; // încălzire (inițializări leneșe), nemăsurată
     let mut tokens: Vec<usize> = vec![cfg.image_soft_tokens as usize, 70];
     tokens.sort_by(|a, b| b.cmp(a));
